@@ -1,0 +1,72 @@
+# 素材生成プロンプト集（Arena Max 用）
+
+## 共通ルール（毎回守る）
+1. **見本シートを必ず添付**：`assets/reference/style_sheet_jimini_chibi.png`（左上の大きいキャラは使わない）。
+2. キャラ別の見た目の参照（顔絵など）を**もう1枚添付**する。
+3. **すべて右向きで描く**。戦闘の配置は味方が右・敵が左(FF風)で、味方は左右反転して使い、敵はそのまま使う。
+4. 背景は**単色マゼンタ(#FF00FF)**、等間隔の正方形マス、ラベル・文字・パレット・小物アイコンは入れない。
+5. 各マスで**足元の高さと大きさをそろえる**。
+6. 1枚に詰め込みすぎない（シートA/B/C に分ける）。
+
+---
+
+## シートA：フィールド（待機・歩行・走行）
+```
+Using the attached character sheet as the exact style reference (same chibi proportions and pixel style) and the second attached image as the character design reference, create a field movement sprite sheet for an isometric tactical RPG. Use only the small chibi sprites from the style sheet; do NOT use the large character.
+
+Layout: a strict grid of equal-sized cells, 12 columns, no labels, no text, no palette, no equipment icons. Rows (only two diagonal directions: south-east and north-east):
+1) IDLE, south-east x2 frames then north-east x2 frames.
+2) WALK, south-east x6 frames then north-east x6 frames (a clear leg and arm swing, consistent facing angle in all 6 frames).
+3) RUN, south-east x6 frames then north-east x6 frames (leaning forward, cape trailing).
+
+Same character size and the same ground line (feet at the same height) in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
+```
+
+## シートB：戦闘（通常系）※右向き
+`[WEAPON]` はキャラごとに置き換える（ジミニ＝短剣と弓、クロド＝大剣）。
+```
+Using the attached character sheet as the exact style reference (same chibi proportions and pixel style) and the second attached image as the character design reference, create a side-view battle sprite sheet for a turn-based RPG. The character faces RIGHT in every frame. Use only the small chibi sprites; do NOT use the large character.
+
+Layout: strict grid of equal-sized cells, 12 columns, no labels, no text. Rows:
+1) BATTLE IDLE, 4 frames (gentle breathing, weapon held ready).
+2) COMMAND READY, 2 frames (a more alert stance while waiting for orders).
+3) ADVANCE, 4 frames (running to the right toward the enemy), then RETURN, 4 frames (running back to the left, still facing right is NOT needed: draw the return as a backward hop facing right).
+4) ATTACK with [WEAPON], 5 frames (wind-up, strike, follow-through).
+5) SPECIAL ATTACK, 6 frames (a stronger, more dramatic version of the attack with a slight motion blur).
+
+Same character size and same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
+```
+
+## シートC：戦闘（リアクション系）※右向き
+```
+Same style reference and character reference as before. Side-view, the character faces RIGHT in every frame. Strict grid of equal-sized cells, 12 columns, no labels, no text. Rows:
+1) GUARD / PARRY, 3 frames (raise the weapon or arm to block, brace, recover).
+2) HIT, 2 frames (flinch backward).
+3) DOWN, 3 frames (collapse and lie on the ground).
+4) LOW HP, 2 frames (kneeling and panting, idle loop).
+5) VICTORY, 3 frames (a relieved pose, weapon raised or lowered).
+6) USE ITEM, 3 frames (drinking a potion).
+7) FLEE, 4 frames (running to the LEFT, back turned, looking over the shoulder).
+
+Same character size and same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
+```
+
+---
+
+## キャラ別メモ
+| キャラ | 参照画像 | 武器/特徴 | 備考 |
+|---|---|---|---|
+| ジミニ | `assets/characters/jimini/faces/jimini_face_normal.png` | 短剣＋弓、青バンダナ、金髪、茶マント | シートAは完了。B・C未 |
+| クロド | `assets/characters/kurodo/faces/kurodo_face_normal.jpeg` ほか | 大剣、トゲ茶髪、頬の傷、黒い鎧＋緑マント | **バンダナ有無は未決**（序盤は無しが理想） |
+| ロピック | `assets/characters/ropikku/` | 傭兵団長、叩き上げ | 顔絵作り直し検討中。フィールド待機のみで可 |
+| クオン | `assets/characters/kuon/` | 魔法使い、黒衣、東洋人 | 魔法の詠唱モーションが必要なら追加 |
+| エマ | 未作成 | 王国の姫 | 第3幕で使用 |
+
+## 敵スプライト（シートD）※右向き、そのまま使う
+```
+Using the attached character sheet as the exact style reference (same chibi proportions and pixel style), create a side-view enemy sprite sheet for a turn-based RPG. The enemy faces RIGHT in every frame.
+Enemy: an imperial soldier: grey steel helmet with a small red plume, red tabard with a black crescent moon emblem, grey shoulder plates, holding a spear.
+Layout: strict grid of equal-sized cells, 12 columns, no labels. Rows: 1) IDLE 4 frames, 2) ATTACK (spear thrust) 5 frames, 3) HIT 2 frames, 4) DEFEAT 4 frames.
+Same size and ground line in every cell. Solid flat magenta background (#FF00FF).
+```
+置き換え案：帝国の隊長（指揮官の装飾、マント）、黒い月の騎士（全身黒鎧、刃が通らない超常の存在、顔は見えない）。
