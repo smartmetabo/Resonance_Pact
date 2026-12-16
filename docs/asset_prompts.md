@@ -30,7 +30,7 @@ Using the attached character sheet as the exact style reference (same chibi prop
 Layout: strict grid of equal-sized cells, 12 columns, no labels, no text. Rows:
 1) BATTLE IDLE, 4 frames (gentle breathing, weapon held ready).
 2) COMMAND READY, 2 frames (a more alert stance while waiting for orders).
-3) ADVANCE, 4 frames (running to the right toward the enemy), then RETURN, 4 frames (running back to the left, still facing right is NOT needed: draw the return as a backward hop facing right).
+3) ADVANCE, 4 frames (running to the right toward the enemy), then RETURN, 4 frames (a quick backward hop, still facing right).
 4) ATTACK with [WEAPON], 5 frames (wind-up, strike, follow-through).
 5) SPECIAL ATTACK, 6 frames (a stronger, more dramatic version of the attack with a slight motion blur).
 
