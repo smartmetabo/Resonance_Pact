@@ -70,3 +70,20 @@ Layout: strict grid of equal-sized cells, 12 columns, no labels. Rows: 1) IDLE 4
 Same size and ground line in every cell. Solid flat magenta background (#FF00FF).
 ```
 置き換え案：帝国の隊長（指揮官の装飾、マント）、黒い月の騎士（全身黒鎧、刃が通らない超常の存在、顔は見えない）。
+
+---
+
+## クロド用（大剣）：シートBの差し替え
+シートA・Cは、参照画像をクロドにするだけで同じプロンプトを使える。シートBは武器と行構成が違うため、下を使う。
+```
+Using the attached character sheet as the exact style reference (same chibi proportions and pixel style) and the second attached image as the character design reference, create a side-view battle sprite sheet for a turn-based RPG. The character is a mercenary swordsman: messy spiky brown hair, a scar on the cheek, dark armor, a green cloak, and a GREATSWORD. No bandana on the head. He faces RIGHT in every frame. Use only the small chibi sprites; do NOT use the large character.
+
+Layout: strict grid of equal-sized cells, 12 columns, no labels, no text. Rows:
+1) BATTLE IDLE, 4 frames (gentle breathing, greatsword held ready).
+2) COMMAND READY, 2 frames (a more alert stance).
+3) ADVANCE, 4 frames (running to the right), then RETURN, 4 frames (a quick backward hop, still facing right).
+4) ATTACK with the greatsword, 5 frames (wind-up, heavy swing, follow-through, with a slash trail).
+5) SPECIAL ATTACK, 6 frames (an overhead, two-handed power slash with a dramatic impact effect).
+
+Same character size and same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
+```
