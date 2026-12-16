@@ -256,6 +256,7 @@
     </style>
 <div id="app-container">
     <div id="ev-fade"><span id="ev-card"></span></div>
+    <button id="dev-skip" style="display:none;position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:6px;z-index:99999;padding:6px 10px;font-size:12px;border-radius:8px;border:1px solid #fff6;background:#000a;color:#fff;opacity:.75"></button>
     <div id="front">
         <canvas id="front-canvas"></canvas>
         <div id="fr-logo">
@@ -1105,6 +1106,7 @@ function showDialog(speaker, text, face) {
     if (face && typeof flags !== 'undefined' && !flags.done && FACES['nb_' + face]) face = 'nb_' + face;
     dialogFace.hidden = !(face && FACES[face]);
     if (!dialogFace.hidden) dialogFace.src = FACES[face];
+    if (DEV.fast && evActive) setTimeout(() => { if (gameState.mode === 'DIALOG') closeDialog(); }, 140);
     dialogSpeaker.textContent = speaker;
     dialogText.textContent = text;
     dialogBox.classList.remove('hidden');
@@ -2226,6 +2228,7 @@ tapOn('btn-title', () => { if (gameState.mode === 'FIELD') { saveGame(); openFro
 // 台詞・演出・戦闘を「手順の配列」で書く。素材は後から差し替えるだけ。
 const flags = {};
 let evActive = false, dialogNext = null, battleDone = null;
+const DEV = { fast: false };   // 管理用：イベント早送り
 const questEl = document.getElementById('hud-quest');
 const evFade = document.getElementById('ev-fade'), evCard = document.getElementById('ev-card');
 const E = 'ジミニ', H = 'クロド';
@@ -2241,25 +2244,39 @@ function shake(ms) {
 }
 
 // 手順の種類： { say, t, f }（台詞）／{ fn }／{ wait }／{ fade:'out'|'in'|'cut', ms }／{ card, ms }／{ shake }／{ battle }
+function devSkipBattle() { if (B && !B.over) { B.foe.hp = 0; endBattle(); } }
+const devBtn = document.getElementById('dev-skip');
+devBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (gameState.mode === 'BATTLE') devSkipBattle();
+    else if (evActive) { DEV.fast = !DEV.fast; if (DEV.fast && gameState.mode === 'DIALOG') closeDialog(); }
+});
+devBtn.addEventListener('touchstart', e => e.stopPropagation());
+devBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); devBtn.click(); });
+setInterval(() => {
+    const inB = gameState.mode === 'BATTLE';
+    devBtn.style.display = (inB || evActive) ? 'block' : 'none';
+    devBtn.textContent = inB ? '⏩ 戦闘スキップ' : (DEV.fast ? '■ 早送り停止' : '⏩ イベント早送り');
+}, 150);
 function runSteps(steps, done) {
     const q = steps.slice();
     evActive = true;
     const next = () => {
         const s = q.shift();
-        if (!s) { evActive = false; gameState.mode = 'FIELD'; if (done) done(); return; }
+        if (!s) { evActive = false; DEV.fast = false; gameState.mode = 'FIELD'; if (done) done(); return; }
         if (s.say !== undefined) { dialogNext = next; showDialog(s.say, s.t, s.f); return; }
         gameState.mode = 'EVENT';
         if (s.fn) { s.fn(); next(); }
-        else if (s.wait) setTimeout(next, s.wait);
+        else if (s.wait) setTimeout(next, DEV.fast ? 20 : s.wait);
         else if (s.fade) {
-            const ms = s.ms || 800;
+            const ms = DEV.fast ? 30 : (s.ms || 800);
             evFade.style.transition = s.fade === 'cut' ? 'none' : `opacity ${ms}ms`;
             evFade.style.opacity = s.fade === 'in' ? 0 : 1;
             setTimeout(next, s.fade === 'cut' ? 30 : ms);
         }
-        else if (s.card !== undefined) { evCard.textContent = s.card; evCard.style.opacity = s.card ? 1 : 0; setTimeout(next, s.ms || 2500); }
-        else if (s.shake) { shake(s.shake); boom(); setTimeout(next, s.shake); }
-        else if (s.battle) { battleDone = next; startBattle(s.battle); }
+        else if (s.card !== undefined) { evCard.textContent = s.card; evCard.style.opacity = s.card ? 1 : 0; setTimeout(next, DEV.fast ? 60 : (s.ms || 2500)); }
+        else if (s.shake) { shake(s.shake); boom(); setTimeout(next, DEV.fast ? 30 : s.shake); }
+        else if (s.battle) { battleDone = next; startBattle(s.battle); if (DEV.fast) setTimeout(devSkipBattle, 150); }
         else next();
     };
     next();

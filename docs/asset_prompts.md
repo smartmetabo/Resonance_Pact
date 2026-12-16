@@ -138,3 +138,43 @@ Same character size and ground line in every cell. Solid flat magenta background
 `[ENEMY]` を次に置き換えて、シートDのプロンプトの Enemy 行を差し替える。
 - 帝国の隊長：an imperial captain: a plumed helmet with a larger red crest, a dark red cape with a black crescent moon emblem, polished steel armor with gold trim, holding a longsword.
 - 黒い月の騎士：a mysterious black knight: full-body matte black plate armor with a closed helmet, no visible face, a faint crimson glow in the visor slit, a black crescent moon emblem on the chest, holding a huge dark greatsword. Larger than the other sprites (1.5 times the height).
+
+---
+# 追加で欲しい素材（BGM・背景）— ステージ③用
+
+## 【BGM-1】国境の気配（第3章・不穏な静けさ）
+```
+Create an instrumental BGM loop, about 2 minutes, for a dark-fantasy tactical RPG (Tactics Ogre / Final Fantasy Tactics style).
+Mood: eerie calm before a disaster; a deserted border village at dusk. Slow tempo (~70 BPM), minor key.
+Instruments: low sustained strings, soft solo cello or oboe melody, sparse harp plucks, distant low drum. No vocals.
+Dynamics: quiet, tense, gradually building but never loud. Seamless loop.
+```
+
+## 【BGM-2】壊滅戦（第4章・勝てない戦い）
+```
+Create an instrumental BGM loop, about 2 minutes, for a hopeless battle in a dark-fantasy tactical RPG.
+Mood: despair and desperate resistance against an overwhelming, supernatural enemy.
+Tempo ~150 BPM, minor key. Heavy low brass and driving war drums, urgent strings ostinato, dissonant choir-like pads.
+No vocals words. Dark, relentless, not heroic. Seamless loop.
+```
+
+## 【BGM-3】解放軍の野営地（第6章・静かな夜）
+```
+Create an instrumental BGM loop, about 2 minutes, for a night camp scene of a resistance army in a fantasy RPG.
+Mood: weary but warm, quiet hope, a sense of fellowship after loss. Slow tempo (~60 BPM), major-minor mix.
+Instruments: acoustic guitar, soft flute, gentle strings, light hand percussion. No vocals. Seamless loop.
+```
+
+## 【背景-1】傭兵団の野営地（第1〜2章）
+```
+Pixel art style background, 16:9 landscape, for a tactical RPG (Tactics Ogre / FFT style, rich dithering, muted earthy palette).
+Scene: a mercenary band's camp at the edge of a forest at golden afternoon: a campfire, a few canvas tents, a supply wagon, wooden crates, trampled grass.
+No characters, no text, no UI. Open space in the lower half for sprites to stand.
+```
+
+## 【背景-2】国境の町の街道（第3章）
+```
+Pixel art style background, 16:9 landscape, same style as the other game backgrounds.
+Scene: a dusty border-town road under an overcast evening sky, wooden houses with dark windows, an abandoned cart, a faint red glow on the horizon, signs of recent flight.
+No characters, no text. Ominous, quiet. Open ground in the lower half for battle sprites.
+```
