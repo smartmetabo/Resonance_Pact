@@ -1,7 +1,7 @@
 # game_spec.md — ゲーム仕様（確認済みの事実のみ）
 
 最終更新: 2026-12-16 / 情報源: GitHub `smartmetabo/Resonance_Pact` の docs・assets、および作業用ゲームファイル（rpg_page.html）の実読。
-**重要: ゲーム本体のコード（HTML）は GitHub に未登録。** 本体は Claude Artifact（公開版）と単体ファイル `rpg_fixed.html`（作業環境）にのみある。コードの確認は作業ファイルでのみ可能。
+**ゲーム本体のコードは `src/game.html`（2026-12-16 登録、Version 27 相当）。** 埋め込み素材は `src/blobs/`。詳細は `src/README.md`。以下の行番号は `src/game.html` 基準の目安。
 
 ## 1. 基本
 | 項目 | 内容 |
@@ -14,7 +14,7 @@
 | 公開版 | https://claude.ai/artifact/1uE1gLkaHqTgEuyjbvPCbw （Version 27 時点） |
 | 制約 | 公開ページは16MB以下。そのため公開用は `pub/index.html`＋`pub/assets/*` に分割（`build.py`）。単体ファイルは全素材埋め込み(約11MB) |
 
-## 2. ゲーム本体の構成（rpg_page.html 内の節。行番号は目安）
+## 2. ゲーム本体の構成（src/game.html 内の節。行番号は目安）
 | 節 | 行 | 内容 |
 |---|---|---|
 | 1 | ~361 | Web Audio（効果音・BGM_DATA） |
@@ -54,4 +54,4 @@
 
 ## 6. 不明・未確認
 - Google Play 公開方法、BGM/効果音の最終構成、戦闘バランス値の最終案、「レゾナンス」の意味、第5章以降の詳細。
-- GitHub 上にゲーム本体コードのバージョン履歴は存在しない（上記の通り未登録）。
+- 登録前のコードの変更履歴はGitHubにない（登録はVersion 27時点から）。

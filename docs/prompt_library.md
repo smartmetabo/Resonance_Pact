@@ -41,10 +41,10 @@ game_spec.md の該当節だけ見て、原因を特定して。まず原因だ�
 ## セッション開始（新しい会話の最初に貼る）
 ```
 GitHub smartmetabo/Resonance_Pact の docs/progress.md → game_spec.md の順に読んで。
-プロジェクト全体は読まないで。最新のゲームファイルは [単体HTMLを添付/公開URL] 。
+プロジェクト全体は読まないで。コードは src/game.html（必要な節だけ読む。全体は読まない）。
 次回の作業の1番から始めて。口調は相棒風・簡潔・コードはコピペ用ブロック。
 ```
 
 ## 補足ルール
-- ゲーム本体はGitHub未登録 → 新規セッションは単体HTMLの添付か公開URLが必要。
+- ゲーム本体は `src/game.html`。修正→`python3 tools/join.py` で単体HTML生成→テスト→公開→コミット、の順。添付は不要。
 - 素材を足したら `asset_list.md`、台詞を決めたら `story.md` を更新。

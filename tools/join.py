@@ -1,0 +1,7 @@
+# src/game.html ＋ src/blobs/ → 単体HTML（遊べる1ファイル）。 使い方: python3 tools/join.py 出力先.html
+import re, sys, base64, pathlib
+out = pathlib.Path('src'); s = (out/'game.html').read_text()
+b64 = lambda n: base64.b64encode((out/'blobs'/n).read_bytes()).decode()
+s = re.sub(r"@@BLOB:([^:]+):([^@]+)@@", lambda m: 'data:%s;base64,%s' % (m.group(1), b64(m.group(2))), s)
+s = re.sub(r"@@RAWMP3:([^@]+)@@", lambda m: b64(m.group(1)), s)
+pathlib.Path(sys.argv[1]).write_text(s); print('wrote', sys.argv[1], len(s)//1024, 'KB')

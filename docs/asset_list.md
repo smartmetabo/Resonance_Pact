@@ -35,4 +35,4 @@
 `opening1.mp4`（オープニング。ゲームに組込済）
 
 ## ゲーム内埋め込み（作業環境、GitHub外）
-`scratchpad/spr/out/spr_{kurodo,kurodo_nb,jimini,ropikku,kuon,soldier,captain,knight}.{webp,json}`（アトラス）、`spr/slicer.py`・`spr/atlas.py`（切り出し・アトラス生成。**GitHub未登録**）。
+`scratchpad/spr/out/spr_{kurodo,kurodo_nb,jimini,ropikku,kuon,soldier,captain,knight}.{webp,json}`（アトラス。ゲームに埋め込み済みの実体は `src/blobs/`）。切り出し・アトラス生成ツールは `tools/slicer.py`・`tools/atlas.py`。
