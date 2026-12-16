@@ -76,7 +76,7 @@ Same size and ground line in every cell. Solid flat magenta background (#FF00FF)
 ## クロド用（大剣）：シートBの差し替え
 シートA・Cは、参照画像をクロドにするだけで同じプロンプトを使える。シートBは武器と行構成が違うため、下を使う。
 ```
-Using the attached character sheet as the exact style reference (same chibi proportions and pixel style) and the second attached image as the character design reference, create a side-view battle sprite sheet for a turn-based RPG. The character is a mercenary swordsman: messy spiky brown hair, a scar on the cheek, dark armor, a green cloak, and a GREATSWORD. No bandana on the head. He faces RIGHT in every frame. Use only the small chibi sprites; do NOT use the large character.
+Using the attached character sheet as the exact style reference (same chibi proportions and pixel style) and the second attached image as the character design reference, create a side-view battle sprite sheet for a turn-based RPG. The character is a mercenary swordsman: messy spiky brown hair, dark armor, a green cloak, and a GREATSWORD. Keep the character exactly as in the reference, with no added scars. He faces RIGHT in every frame. Use only the small chibi sprites; do NOT use the large character.
 
 Layout: strict grid of equal-sized cells, 12 columns, no labels, no text. Rows:
 1) BATTLE IDLE, 4 frames (gentle breathing, greatsword held ready).
@@ -86,4 +86,19 @@ Layout: strict grid of equal-sized cells, 12 columns, no labels, no text. Rows:
 5) SPECIAL ATTACK, 6 frames (an overhead, two-handed power slash with a dramatic impact effect).
 
 Same character size and same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
+```
+
+---
+
+## クロドのシートA（1枚参照版・盛らない）
+添付は `assets/reference/character_sheet_kurodo_chibi.png` **1枚だけ**。傷は入れない。バンダナはそのまま（なし版は後から加工）。
+```
+Using the attached character sheet as the exact reference, redraw ONLY the small chibi sprites of the character (NOT the large character on the left) as a field movement sprite sheet. Reproduce the same chibi proportions, the same simple chunky pixel style, the same armor, green cloak, scarf, headband and greatsword on the back, with exactly the same level of detail. Do NOT add extra detail, extra armor, scars, tattered edges, gold dots or weathering; keep it as clean and simple as the small sprites in the reference.
+
+Layout: a strict grid of equal-sized cells, 12 columns, no labels, no text, no palette, no equipment icons. Rows (only two diagonal directions: south-east and north-east):
+1) IDLE, south-east x2 frames then north-east x2 frames.
+2) WALK, south-east x6 frames then north-east x6 frames (a clear leg and arm swing, consistent facing angle).
+3) RUN, south-east x6 frames then north-east x6 frames (leaning forward, cape trailing).
+
+Same character size and the same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
 ```
