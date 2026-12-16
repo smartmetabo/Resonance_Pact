@@ -178,3 +178,58 @@ Pixel art style background, 16:9 landscape, same style as the other game backgro
 Scene: a dusty border-town road under an overcast evening sky, wooden houses with dark windows, an abandoned cart, a faint red glow on the horizon, signs of recent flight.
 No characters, no text. Ominous, quiet. Open ground in the lower half for battle sprites.
 ```
+
+---
+# 【汎用】表情差分プロンプト（顔グラ・5種）
+※ ジミニの顔差分で使った元のプロンプトは会話履歴から復元できなかったため、同じ考え方（基準1枚＋表情だけ変える）で書き直した版。元のプロンプトを持っていたら、この下に貼って差し替えてください。
+使い方: 基準になる顔絵（`assets/characters/<name>/faces/<name>_face_normal.png` など）を**1枚だけ**添付し、`[ ]` を埋めて貼る。表情は1回の依頼で1枚ずつ作ると安定する。
+
+```
+Using the attached portrait as the exact reference, redraw the SAME character with a different facial expression.
+Keep EXACTLY the same: pixel-art style, line weight, color palette, hairstyle, headband/accessories, clothing, head angle, framing, background color and image size. Do not add scars, extra detail, or change the face shape.
+Change ONLY the expression, using the eyes, eyebrows and mouth:
+[EXPRESSION]
+Output one single portrait image, no text, no border.
+```
+
+## [EXPRESSION] に入れる文（コピペ用）
+```
+SMILE: eyes slightly narrowed and relaxed, eyebrows soft and slightly raised, a gentle open smile showing a little teeth.
+```
+```
+SAD: eyebrows tilted up in the middle, eyes slightly lowered and glossy, mouth small and turned down. Head tilted down a little.
+```
+```
+SURPRISE: eyes wide open with small pupils, eyebrows raised high, mouth open in a small circle.
+```
+```
+ANGRY: eyebrows pulled down and inward, eyes sharp and narrowed, teeth clenched or mouth in a hard frown.
+```
+```
+NORMAL / SERIOUS: eyebrows level, eyes calm and steady, mouth closed in a straight line.
+```
+ポイント: 目と眉の描き込み量を基準絵と同じにする（盛らない）。髪・服・背景が変わったら「Keep EXACTLY the same」を強めて再生成。
+
+---
+# 【フィールド用スプライトシートの作り直し】（方向表現・切り出しの安定化）
+問題: 現行は SE/NE の2方向のみ（SW/NW は反転）で、上下左右へ動く操作と見た目が合わない。切り出しも罫線・間隔のばらつきで苦戦した。
+方針: **5方向（下・右下・右・右上・上。左系は反転）× 待機2/歩き6/走り6**、**罫線なし・固定サイズのセル**。
+使い方: 絵柄見本（`style_sheet_jimini_chibi.png`）と、対象キャラのキャラ参照（クロドなら `character_sheet_kurodo_chibi.png`）を添付。キャラごとに1回ずつ。
+
+```
+Using the attached character sheet as the exact style reference (same chibi proportions and pixel style) and the character reference, create a top-down 3/4 view field-walking sprite sheet for an isometric RPG. Use only the small chibi sprites; do NOT use the large character. Do not add scars or extra detail.
+
+Canvas: flat solid magenta (#FF00FF) background, NO grid lines, NO labels, NO text, NO shadows.
+Layout: a strict grid of equal-sized square cells, 14 columns x 5 rows. Each sprite is centered horizontally in its cell, and the FEET of every sprite sit on exactly the same baseline (about 85% down the cell). Leave generous empty magenta margin so that no sprite touches the cell edge or another sprite.
+
+Each row is one facing direction (the character is shown in the same chibi size in every cell):
+Row 1: facing DOWN (toward the viewer).
+Row 2: facing DOWN-RIGHT.
+Row 3: facing RIGHT (side view).
+Row 4: facing UP-RIGHT (seen from behind and to the right).
+Row 5: facing UP (back view).
+
+Columns in each row: columns 1-2 = IDLE (2 frames, gentle breathing); columns 3-8 = WALK cycle (6 frames); columns 9-14 = RUN cycle (6 frames, leaning forward).
+Keep the character design identical in every frame.
+```
+実装側の対応（次回）: `tools/slicer.py` を「固定グリッド切り出し」に簡素化し、`drawSpr` の方向を5方向（+左右反転）に拡張する。

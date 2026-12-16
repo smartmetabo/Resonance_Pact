@@ -215,7 +215,8 @@
         #battle-screen { position:absolute; inset:0; padding:0; display:none; z-index:20; }
         #battle-canvas { display:block; width:100%; height:100%; }
         #battle-pad { position:absolute; left:0; right:0; bottom:0; height:25%; display:none; gap:12px; padding:8px 12px; box-sizing:border-box; background:#050506; border-top:2px solid #2c2a29; z-index:40; touch-action:none; user-select:none; -webkit-user-select:none; }
-        #cmd-list { width:52%; display:flex; flex-direction:column; gap:5px; }
+        #action-btn { display:none !important; }
+        #cmd-list { width:100%; display:flex; flex-direction:column; gap:5px; }
         #cmd-list button { flex:1; min-height:0; max-height:46px; display:flex; justify-content:space-between; align-items:center; padding:0 12px; border-radius:8px; border:2px solid #c8b68e; background:#3a3630; color:#fff; font:16px 'DotGothic16',sans-serif; touch-action:none; }
         #cmd-list button small { font-size:11px; opacity:.75; }
         #cmd-list button.atk { background:#7a2b24; }
@@ -633,13 +634,11 @@ function gridToScreen(gx, gy, gz = 0) {
 
 // 画面移動ベクトル -> グリッド移動ベクトル逆変換（直感的な360°操作のため）
 function screenVecToGridVec(dx, dy) {
-    const gx = (dx / (TILE_W / 2) + dy / (TILE_H / 2)) * 0.5;
-    const gy = (dy / (TILE_H / 2) - dx / (TILE_W / 2)) * 0.5;
-    const len = Math.hypot(gx, gy);
+    const len = Math.hypot(dx, dy);
     if (len === 0) return { x: 0, y: 0 };
-    // 方向はアイソメトリック変換、速さはスティックの倒し具合で決める
-    const power = Math.min(1, Math.hypot(dx, dy));
-    return { x: (gx / len) * power, y: (gy / len) * power };
+    // 画面上の速さを全方向で一定にする（アイソメは縦が潰れるので、従来は上下だけ遅く感じた）
+    const ux = dx / len, uy = dy / len, power = Math.min(1, len), C = 36;
+    return { x: (ux / (TILE_W / 2) + uy / (TILE_H / 2)) * 0.5 * C * power, y: (uy / (TILE_H / 2) - ux / (TILE_W / 2)) * 0.5 * C * power };
 }
 
 // 質感のあるドット絵スプライト生成関数
@@ -1219,7 +1218,7 @@ function startBattle(kind) {
     const L = layout();
     B = {
         t: 0, over: null, overT: 0, tp: 30, mp: MP_MAX, herbs: 3, ethers: 2, pops: [], fx: [], act: null, shake: 0,
-        msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main',
+        msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
         bg: e.boss ? 'ruins' : NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)],
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
         hero: { x: L.hx, y: L.hy, anim: 'idle', fi: 0, flip: true, ghosts: [] },
@@ -1247,8 +1246,11 @@ function pop(x, y, text, color) { B.pops.push({ x, y, text, color, t: 0 }); }
 // ---- コマンド欄 ----
 function showMenu(name) {
     B.menu = name;
-    const p = gameState.player, full = p.hp >= p.maxHp;
-    const items = {
+    const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
+    const items = ally ? {
+        main: [['attack', 'こうげき（弓）', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
+        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['back', 'もどる', '', '']]
+    }[name] : {
         main: [['attack', 'こうげき', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['magic', '魔法', 'MP' + B.mp, 'mag'], ['item', 'アイテム', '', 'itm']],
         magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full], ['back', 'もどる', '', '']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= MP_MAX], ['back', 'もどる', '', '']]
@@ -1256,7 +1258,7 @@ function showMenu(name) {
     const lock = !!(B.act || B.over);
     cmdList.innerHTML = items.map(([k, label, sub, cls, off]) =>
         `<button data-key="${k}" class="${cls}" ${off || lock ? 'disabled' : ''}>${label}<small>${sub}</small></button>`).join('');
-    fleeBtn.disabled = lock;
+    fleeBtn.disabled = lock || ally;
 }
 
 function setActionButton(text, cls) {
@@ -1276,8 +1278,14 @@ function command(key) {
     if (key === 'back') return showMenu('main');
     if (key === 'magic' || key === 'item') return showMenu(key);
     sound.playBlip(520);
-    if (key === 'attack') begin('attack', 'こうげき！');
-    else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('skill', '疾風剣！ リングが重なったらタップ'); }
+    if (B.turn === 'ally') {
+        if (key === 'attack') begin('ally_bow', 'ジミニの弓！');
+        else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('ally_skill', 'ジミニの連続斬り！'); }
+        else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('ally_herb', 'ジミニがキュアハーブを使った！'); }
+        return;
+    }
+    if (key === 'attack') begin('attack', 'クロドのこうげき！');
+    else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('skill', '疾風剣！'); }
     else if (key === 'fire' && B.mp >= 6) { B.mp -= 6; begin('fire', 'ファイア！'); }
     else if (key === 'cure' && B.mp >= 5) { B.mp -= 5; begin('cure', 'ヒール！'); }
     else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('herb', 'キュアハーブを使った！'); }
@@ -1292,12 +1300,7 @@ function flee() {
 }
 
 // タイミング入力（コンボ／防御）
-function timingTap() {
-    const a = B && B.act;
-    if (!a || a.tap !== null) return;
-    if (a.type === 'skill' && a.phase === 'ring' && a.ct > 0.12) a.tap = a.ct;
-    if (a.type === 'enemy' && a.t > 0) { a.tap = a.t; actionBtn.classList.add('used'); }
-}
+function timingTap() { /* タイミングタップは廃止（良い案が出るまで保留） */ }
 
 function damageFoe(dmg, slash) {
     const f = B.foe;
@@ -1314,70 +1317,28 @@ const HF = (h, anim, i) => { h.anim = anim; h.fi = i; };
 const idleAnim = h => { const p = gameState.player; HF(h, p.hp < p.maxHp * 0.3 ? 'lowhp' : 'idle', Math.floor(B.t * 5)); };
 const front = L => ({ x: B.foe.x + 62 + 18 * B.foe.size, y: L.fy + 14 });
 
+// その場で攻撃する（近づかない）
 function heroAttack(a, L) {
-    const h = B.hero, t = a.t, { x: tx, y: ty } = front(L);
-    if (t < 0.30) {
-        const k = ease(t / 0.30);
-        h.x = mix(L.hx, tx, k); h.y = mix(L.hy, ty, k); HF(h, 'advance', Math.floor(t * 14));
-    } else if (t < 0.80) {
-        const fr = Math.min(4, Math.floor((t - 0.30) / 0.10));
-        HF(h, 'attack', fr); h.x = tx; h.y = ty;
-        if (a.step === 0 && fr >= 3) { a.step = 1; damageFoe(rand(24, 30), -0.8); B.tp = Math.min(100, B.tp + 15); }
-    } else {
-        const k = ease((t - 0.80) / 0.40);
-        h.x = mix(tx, L.hx, k); h.y = mix(ty, L.hy, k); HF(h, 'return', Math.min(3, Math.floor(k * 4)));
-    }
-    return t >= 1.22;
+    const h = B.hero, t = a.t;
+    const fr = Math.min(4, Math.floor(t / 0.10));
+    HF(h, 'attack', fr);
+    if (a.step === 0 && fr >= 3) { a.step = 1; damageFoe(rand(24, 30), -0.8); B.tp = Math.min(100, B.tp + 15); }
+    return t >= 0.75;
 }
 
-// 必殺：ためる → 踏み込み → リングに合わせてタップした分だけ斬る → 戻る
-function heroSkill(a, L, dt) {
-    const h = B.hero, t = a.t, { x: tx, y: ty } = front(L);
-    if (a.phase === 'dash') {
-        if (t < 0.40) { h.x = L.hx + ease(t / 0.4) * 10; h.y = L.hy; HF(h, 'ready', Math.floor(t * 6) % 2); }
-        else {
-            const k = ease((t - 0.40) / 0.26);
-            h.x = mix(L.hx + 10, tx, k); h.y = mix(L.hy, ty, k); HF(h, 'advance', Math.floor(t * 14));
-            if (k >= 1) { a.phase = 'ring'; a.ct = 0; a.tap = null; setActionButton('斬る！', 'slash'); }
-        }
-        return false;
+// 必殺：その場で3連撃（コマ1・3・5で命中）
+function heroSkill(a, L) {
+    const h = B.hero, t = a.t;
+    const fr = Math.min(5, Math.floor(t / 0.13));
+    HF(h, 'special', fr);
+    const hits = [[1, 14, -0.9], [3, 14, 0.7], [5, 24, -0.1]];
+    if (a.step < 3 && fr >= hits[a.step][0]) {
+        const [, d, ang] = hits[a.step];
+        damageFoe(d, ang);
+        if (a.step === 2) pop(h.x, h.y - 130, 'FULL COMBO!', '#8fe3ff');
+        a.step++;
     }
-    a.ct += dt;
-    const goal = COMBO_TIME[a.i];
-    if (a.phase === 'ring') {
-        HF(h, 'special', Math.min(5, a.i * 2));
-        const tooEarly = a.tap !== null && a.tap < goal - COMBO_WINDOW;
-        const tooLate = a.tap === null && a.ct > goal + COMBO_WINDOW;
-        if (tooEarly || tooLate) {
-            a.phase = 'miss'; a.ct = 0; setActionButton();
-            B.msg = a.i === 0 ? 'ミス！ かすり当たり…' : `ミス！ コンボは${a.i}回で止まった`;
-            if (a.i === 0) damageFoe(5, -0.2);
-            sound.playBlip(150);
-        } else if (a.tap !== null) {
-            const i = a.i;
-            a.phase = 'cut'; a.ct = 0; a.tap = null;
-            HF(h, 'special', Math.min(5, i * 2 + 1));
-            damageFoe(COMBO_DMG[i], [-0.9, 0.7, -0.1][i]);
-            pop(h.x, h.y - 130, i === 2 ? 'FULL COMBO!' : (i + 1) + ' HIT!', '#8fe3ff');
-            if (B.foe.hp <= 0) { a.i = 2; }
-        }
-    } else if (a.phase === 'cut') {
-        HF(h, 'special', Math.min(5, Math.min(2, a.step) * 2 + 1));
-        h.x = tx - (a.step + ease(a.ct / 0.2)) * 13;
-        if (a.ct > 0.3) {
-            a.step++; a.ct = 0;
-            if (a.i >= 2) { a.phase = 'back'; a.from = h.x; setActionButton(); }
-            else { a.i++; a.phase = 'ring'; a.tap = null; }
-        }
-    } else if (a.phase === 'miss') {
-        HF(h, 'hit', 0);
-        if (a.ct > 0.45) { a.phase = 'back'; a.ct = 0; a.from = h.x; }
-    } else {
-        const k = ease(a.ct / 0.4);
-        h.x = mix(a.from, L.hx, k); h.y = mix(ty, L.hy, k); HF(h, 'return', Math.min(3, Math.floor(k * 4)));
-        return a.ct >= 0.4;
-    }
-    return false;
+    return t >= 0.95;
 }
 
 function heroFire(a, L) {
@@ -1422,66 +1383,66 @@ function heroFlee(a) {
     return false;
 }
 
-// ジミニの援護射撃（序章の戦闘のみ）。矢の絵は bow の4コマ目
-function allyAct(a, L) {
+// ジミニの行動（コマンド選択式・その場で行う）。矢の絵は bow の4コマ目
+function allyBow(a, L) {
     const al = B.ally, f = B.foe, t = a.t;
     HF(al, 'bow', t < 0.6 ? Math.min(2, Math.floor(t / 0.2)) : 4);
     if (a.step === 0 && t >= 0.6) { a.step = 1; sound.playBlip(900); }
     if (a.step === 1) {
         const k = Math.min(1, (t - 0.6) / 0.25);
         al.arrow = { x: mix(al.x - 40, f.x + 20, k), y: mix(al.y - 64, f.y - 48, k) };
-        if (k >= 1) { a.step = 2; al.arrow = null; damageFoe(rand(10, 14), 0.4); }
+        if (k >= 1) { a.step = 2; al.arrow = null; damageFoe(rand(12, 16), 0.4); B.tp = Math.min(100, B.tp + 10); }
     }
     return t >= 1.1;
+}
+function allySkill(a, L) {
+    const al = B.ally, t = a.t, fr = Math.min(5, Math.floor(t / 0.13));
+    HF(al, 'special', fr);
+    const hits = [[1, 10], [3, 10], [5, 18]];
+    if (a.step < 3 && fr >= hits[a.step][0]) { damageFoe(hits[a.step][1], 0.5 - a.step * 0.6); a.step++; }
+    return t >= 0.95;
+}
+function allyHerb(a, L) {
+    const al = B.ally, p = gameState.player;
+    HF(al, 'item', Math.min(2, Math.floor(a.t * 4)));
+    if (a.step === 0 && a.t > 0.25) {
+        a.step = 1;
+        const v = Math.min(30, p.maxHp - p.hp); p.hp += v;
+        pop(B.hero.x, B.hero.y - 130, '+' + v, '#7dff9a'); sound.playBlip(720);
+        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: B.hero.x + (Math.random() - 0.5) * 80, y: B.hero.y - Math.random() * 100, t: -Math.random() * 0.25 });
+    }
+    return a.t >= 0.9;
 }
 
 // 敵の攻撃：命中の瞬間に合わせて「防御」を押すとダメージ軽減
 function foeAttack(a, L) {
-    const f = B.foe, p = gameState.player, t = a.t, tx = L.hx - 62 - 18 * f.size, ty = L.hy - 2;
-    const charge = a.charge, hit = charge + 0.45, J = f.spr ? 0.12 : 1;
+    const f = B.foe, p = gameState.player, t = a.t;
+    const charge = a.charge, dur = 0.5;
     idleAnim(B.hero);
     if (t < 0) return false;
-    a.hit = hit;
     const nA = f.spr ? SPR[f.spr].anims.attack.length : 5;
     if (t < charge) { f.state = 'charge'; f.anim = 'attack'; f.fi = 0; }
-    else if (t < hit) {
-        const k = (t - charge) / 0.45;
-        f.state = 'jump'; f.anim = 'attack'; f.fi = k > 0.5 ? 1 : 0;
-        f.x = mix(L.fx, tx, k); f.y = mix(L.fy, ty, k); f.lift = Math.sin(k * Math.PI) * 90 * J;
-    } else {
-        if (a.step === 0 && (a.tap !== null || t >= hit + 0.06)) {
+    else {
+        const k = Math.min(1, (t - charge) / dur);
+        f.state = 'jump'; f.anim = 'attack'; f.fi = Math.min(nA - 1, 1 + Math.floor(k * (nA - 1)));
+        if (!f.spr) f.lift = Math.sin(k * Math.PI) * 40;
+        if (a.step === 0 && k >= 0.5) {
             a.step = 1;
-            const raw = f.power + rand(0, 3);
-            const ok = a.tap !== null && a.tap >= hit - 0.18 && a.tap <= hit + 0.08;
-            let v = raw;
-            if (ok) {
-                const rate = 0.8 + 0.2 * Math.max(0, Math.min(1, HERO_DEF / f.power - 0.5));
-                v = Math.round(raw * (1 - rate));
-                a.guarded = true;
-                B.msg = `パリィ成功！ ${Math.round(rate * 100)}%カット`;
-                pop(B.hero.x, B.hero.y - 150, 'PARRY!', '#8fe3ff');
-                B.fx.push({ kind: 'slash', x: B.hero.x - 40, y: B.hero.y - 60, a: 1.57, t: 0 });
-                sound.playBlip(1200);
-                B.tp = Math.min(100, B.tp + 10);
-            } else { sound.playHit(); B.shake = 0.25; }
+            const v = f.power + rand(0, 3);
             p.hp = Math.max(0, p.hp - v);
-            pop(B.hero.x, B.hero.y - 125, String(v), ok ? '#cfe9ff' : '#ff8a80');
-            setActionButton();
+            pop(B.hero.x, B.hero.y - 125, String(v), '#ff8a80');
+            sound.playHit(); B.shake = 0.25; B.tp = Math.min(100, B.tp + 8);
         }
-        const k = ease((t - hit) / 0.4);
-        f.state = 'jump'; f.anim = 'attack'; f.fi = Math.min(nA - 1, 2 + Math.floor(((t - hit) / 0.4) * (nA - 2)));
-        f.x = mix(tx, L.fx, k); f.y = mix(ty, L.fy, k); f.lift = Math.sin(k * Math.PI) * 50 * J;
-        if (t < hit + 0.3) { if (a.guarded) HF(B.hero, 'guard', Math.min(2, Math.floor((t - hit) * 10))); else HF(B.hero, 'hit', Math.floor((t - hit) * 12) % 2); }
+        if (a.step === 1 && t < charge + dur + 0.3) HF(B.hero, 'hit', Math.floor((t - charge) * 12) % 2);
     }
-    return t >= hit + 0.45;
+    return t >= charge + dur + 0.25;
 }
 
 function startEnemyTurn() {
+    B.turn = 'hero';
     begin('enemy', B.foe.name + ' のこうげき！');
     B.act.t = -0.5;
-    // 溜め時間を毎回ずらして、押すタイミングを覚えゲーにしない
-    B.act.charge = 0.45 + Math.random() * (B.foe.boss ? 0.9 : 0.4);
-    setActionButton('防御', 'guard');
+    B.act.charge = 0.35 + Math.random() * (B.foe.boss ? 0.5 : 0.25);
 }
 
 function updateBattle(dt) {
@@ -1494,7 +1455,7 @@ function updateBattle(dt) {
     B.pops.forEach(o => o.t += dt); B.pops = B.pops.filter(o => o.t < 0.9);
     B.fx.forEach(o => o.t += dt); B.fx = B.fx.filter(o => o.t < 0.5);
     h.ghosts.forEach(g => g.t += dt); h.ghosts = h.ghosts.filter(g => g.t < 0.18);
-    if (al && !(B.act && B.act.type === 'ally')) { al.x = L.ax; al.y = L.ay; al.arrow = null; HF(al, 'idle', Math.floor(B.t * 5)); }
+    if (al && !(B.act && B.act.type.startsWith('ally'))) { al.x = L.ax; al.y = L.ay; al.arrow = null; HF(al, 'idle', Math.floor(B.t * 5)); }
 
     if (B.over) {
         B.overT += dt;
@@ -1508,10 +1469,10 @@ function updateBattle(dt) {
 
     const px = h.x;
     a.t += dt;
-    const fn = { attack: heroAttack, skill: heroSkill, fire: heroFire, cure: heroSupport, herb: heroSupport, ether: heroSupport, flee: heroFlee, fail: heroFlee, enemy: foeAttack, ally: allyAct }[a.type];
+    const fn = { attack: heroAttack, skill: heroSkill, fire: heroFire, cure: heroSupport, herb: heroSupport, ether: heroSupport, flee: heroFlee, fail: heroFlee, enemy: foeAttack, ally_bow: allyBow, ally_skill: allySkill, ally_herb: allyHerb }[a.type];
     const done = a.type === 'cure' || a.type === 'herb' || a.type === 'ether' || a.type === 'flee' || a.type === 'fail' ? fn(a) : fn(a, L, dt);
     if (!B) return;   // 逃走成功
-    if (a.type !== 'enemy' && a.type !== 'ally' && Math.abs(h.x - px) > 3) h.ghosts.push({ x: px, y: h.y, anim: h.anim, fi: h.fi, flip: h.flip, t: 0 });
+    if (a.type !== 'enemy' && !a.type.startsWith('ally') && Math.abs(h.x - px) > 3) h.ghosts.push({ x: px, y: h.y, anim: h.anim, fi: h.fi, flip: h.flip, t: 0 });
     if (!done) return;
 
     B.act = null;
@@ -1524,8 +1485,9 @@ function updateBattle(dt) {
         p.gold += f.gold;
         document.getElementById('hud-gold').textContent = p.gold;
         showMenu('main');
-    } else if (a.type === 'enemy') { B.msg = 'コマンドは？'; showMenu('main'); }
-    else if (a.type !== 'ally' && al) begin('ally', 'ジミニの援護射撃！');
+    } else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのコマンドは？'; showMenu('main'); }
+    else if (a.type.startsWith('ally')) startEnemyTurn();
+    else if (al) { B.turn = 'ally'; B.msg = 'ジミニのコマンドは？'; showMenu('main'); }
     else startEnemyTurn();
 }
 
@@ -1610,23 +1572,6 @@ function renderBattle() {
             bctx.restore();
         }
     });
-
-    const a = B.act;
-    const ring = (x, y, k, good) => {
-        bctx.lineWidth = 4;
-        bctx.strokeStyle = '#111'; bctx.beginPath(); bctx.arc(x, y, 30, 0, 7); bctx.stroke();
-        bctx.lineWidth = 2; bctx.strokeStyle = '#fff'; bctx.beginPath(); bctx.arc(x, y, 30, 0, 7); bctx.stroke();
-        bctx.lineWidth = 4; bctx.strokeStyle = good ? '#ffe14d' : '#4cd2ff';
-        bctx.beginPath(); bctx.arc(x, y, 30 + Math.max(-10, k) , 0, 7); bctx.stroke();
-    };
-    if (a && a.type === 'skill' && a.phase === 'ring') {
-        const left = COMBO_TIME[a.i] - a.ct;
-        ring(f.x, f.y - 36 * f.size, left * 90, Math.abs(left) <= COMBO_WINDOW);
-    }
-    if (a && a.type === 'enemy' && a.step === 0 && a.hit && a.t > a.charge) {
-        const left = a.hit - a.t;
-        ring(h.x - 10, h.y - 60, left * 130, left < 0.18);
-    }
 
     bctx.textAlign = 'center';
     bctx.font = 'bold 20px DotGothic16, sans-serif';
