@@ -121,3 +121,20 @@ Layout: strict grid of equal-sized cells, 12 columns, every row using the same c
 
 Same character size and same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
 ```
+
+---
+
+## NPC用（待機のみ）シートN：ロピック・クオンなど
+NPCはフィールドで立っているだけなので、待機4コマで足りる。参照は「ジミニの見本シート」＋「そのNPCの顔絵」の2枚。
+```
+Using the first attached image as the exact style reference (same chibi proportions and simple chunky pixel style, use only the small chibi sprites, NOT the large character) and the second attached image as the character design reference, create an idle sprite sheet of this character for an isometric RPG. Keep the character's outfit, hair and colors exactly as in the second image. Do NOT add extra detail, scars, tattered edges or weathering.
+
+Layout: a strict grid of equal-sized cells, 12 columns, no labels, no text. One row: IDLE, south-east x2 frames (gentle breathing), then north-east x2 frames (seen from behind and to the right, face not visible).
+
+Same character size and ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
+```
+
+## 敵：帝国の隊長／黒い月の騎士（シートDの派生）
+`[ENEMY]` を次に置き換えて、シートDのプロンプトの Enemy 行を差し替える。
+- 帝国の隊長：an imperial captain: a plumed helmet with a larger red crest, a dark red cape with a black crescent moon emblem, polished steel armor with gold trim, holding a longsword.
+- 黒い月の騎士：a mysterious black knight: full-body matte black plate armor with a closed helmet, no visible face, a faint crimson glow in the visor slit, a black crescent moon emblem on the chest, holding a huge dark greatsword. Larger than the other sprites (1.5 times the height).
