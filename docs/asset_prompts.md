@@ -102,3 +102,22 @@ Layout: a strict grid of equal-sized cells, 12 columns, no labels, no text, no p
 
 Same character size and the same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
 ```
+
+---
+
+## クロドのシートC（リアクション・1枚参照版）
+添付は `assets/reference/character_sheet_kurodo_chibi.png` 1枚だけ。
+```
+Using the attached character sheet as the exact reference, redraw ONLY the small chibi sprites of the character (NOT the large character on the left) as a side-view battle reaction sprite sheet. The character faces RIGHT in every frame. Reproduce the same chibi proportions, the same simple chunky pixel style, the same armor, green cloak, scarf, headband and greatsword, with exactly the same level of detail. Do NOT add extra detail, extra armor, scars, tattered edges, gold dots or weathering; keep it as clean and simple as the small sprites in the reference.
+
+Layout: strict grid of equal-sized cells, 12 columns, every row using the same cell size, no labels, no text. Rows:
+1) GUARD / PARRY, 3 frames (raise the greatsword in front of the body to block, brace, recover).
+2) HIT, 2 frames (flinch backward).
+3) DOWN, 3 frames (collapse and lie on the ground).
+4) LOW HP, 2 frames (kneeling on one knee and panting, leaning on the greatsword, idle loop).
+5) VICTORY, 3 frames (plant the greatsword in the ground, a relieved pose).
+6) USE ITEM, 3 frames (drinking a potion).
+7) FLEE, 4 frames (running to the LEFT, looking back over the shoulder).
+
+Same character size and same ground line in every cell. Solid flat magenta background (#FF00FF). Clean pixel edges.
+```
