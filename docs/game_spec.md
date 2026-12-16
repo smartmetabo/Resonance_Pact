@@ -22,7 +22,7 @@
 | 3 | ~570 | クォータービューのマップ（`gridToScreen`, `buildMapImage`, `interactables`） |
 | 4 | ~1002 | 下部1/4の仮想パッド操作（ドラッグ＝斜め4方向移動、タップ＝会話/宝箱） |
 | 5 | ~1089 | 会話（`showDialog(speaker,text,face)`, `FACES`）、`handleActionTap` |
-| 6 | ~1154 | ターン制戦闘（`ENEMIES`, `startBattle`, `command`, `heroAttack/Skill`, `foeAttack`, `renderBattle`）。**旧仕様: 主人公左下/敵右上、旧ジェミニ絵＋スライム/兵士の描き込み** |
+| 6 | ~1154 | ターン制戦闘（`ENEMIES`, `startBattle`, `command`, `heroAttack/Skill`, `foeAttack`, `renderBattle`）。**FF風（味方=右/敵=左）。クロド＋(序章のみ)ジミニ援護射撃。敵=`drawFoeSpr`(soldier/captain/knight)、スライム=`drawSlime`。管理用スキップボタンあり** |
 | 7 | ~1703 | メイン描画 `renderField`・ループ `animate` |
 | 8 | ~1928 | タイトル・プロローグ(`PROLOGUE`)・セーブ・設定 |
 | 9 | ~2224 | イベント進行（序章）`flags`, `runSteps`, `setGoal`, スプライト `SPR/SPRD/drawSpr`, `talk*`, `runWar`, `applyWorld`, `startStory` |
@@ -34,7 +34,7 @@
 - NPC: 隊商の商人（旧ドット）、ジミニ、団長ロピック、クオン（ジミニ/ロピック/クオンは `flags.done` 後に消える。ロピック・クオンの台詞は**仮**）。
 - 会話は「顔グラ＋文字」のみ。`!flags.done` のクロド顔は `nb_*`（傷あり・緑スカーフ）に自動切替。
 - 序章（グレイボックス）: 商人依頼→ジミニ会話→帝国兵2戦（帝国兵・帝国の隊長）→ジミニ死亡→バンダナ→カード表示→フィールドへ。**台詞は暫定。後で書き換える前提。**
-- 戦闘（旧仕様）: コマンド（こうげき/必殺/魔法/アイテム/逃げる）、タイミングリング式コンボ、パリィ、MP/TP、ストーリー戦は逃走不可。
+- 戦闘: コマンド（こうげき/必殺/魔法/アイテム/逃げる）、タイミングリング式コンボ、パリィ、MP/TP、ストーリー戦は逃走不可。
 
 ## 4. データ
 | 項目 | 内容 |
@@ -43,7 +43,7 @@
 | flags | `intro, m(商人受注), war(戦闘開始), done(序章終了), bandana, goal` |
 | スプライト | `SPRD`にアトラス(WebP data URI＋JSON)を埋込: kurodo, kurodo_nb, jimini, ropikku, kuon。`drawSpr(g,who,anim,i,x,y,sc,flip)`、足元(ax,ay)基準。`FIELD_SC=0.45` |
 | アニメ名(フィールド) | idle_se/ne, walk_se/ne, run_se/ne |
-| アニメ名(戦闘, 未組込) | idle, ready, advance, return, attack, special, guard, hit, down, lowhp, victory, item, flee（ジミニの bow は4コマ目が矢の弾） |
+| アニメ名(戦闘, 組込済) | idle, ready, advance, return, attack, special, guard, hit, down, lowhp, victory, item, flee（ジミニの bow は4コマ目が矢の弾） |
 
 ## 5. 設計方針（決定済み）
 - 戦闘: **FF風 味方=右、敵=左**。絵は右向き1種類。味方はコードで左右反転、敵は反転しない。クロドのflee絵は右向き（反転せず右へ走り去る）、ジミニのflee絵は左向き（反転して使う）。

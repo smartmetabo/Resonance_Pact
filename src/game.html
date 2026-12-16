@@ -1153,7 +1153,7 @@ function handleActionTap() {
 }
 
 // ==========================================
-// 6. ターン制コマンド戦闘（左下：主人公／右上：敵）
+// 6. ターン制コマンド戦闘（FF風：味方=右 / 敵=左。絵は右向きで、味方だけ左右反転）
 // ==========================================
 const battleScreen = document.getElementById('battle-screen');
 const bCanvas = document.getElementById('battle-canvas');
@@ -1186,8 +1186,9 @@ const COMBO_TIME = [0.80, 0.70, 0.65];     // 各コンボでリングが重な�
 const COMBO_WINDOW = 0.14;                 // タイミング判定の許容（秒）
 const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、通常攻撃(24〜30)より低くなる
 const ENEMIES = {
-    soldier: { name: '帝国兵', hp: 90, size: 1, look: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
-    captain: { name: '帝国の隊長', hp: 170, size: 1.25, look: 'soldier', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
+    soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
+    captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
+    knight: { name: '黒い月の騎士', hp: 400, size: 1, spr: 'knight', story: true, power: 22, gold: 0, msg: '黒い月の騎士が、音もなく立ちはだかる……' },
     green: { name: 'もりスライム', hp: 100, size: 1,   color: ['#7fcf6a', '#2f7a45'], power: 10, gold: 35 },
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
     boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
@@ -1199,7 +1200,7 @@ const NORMAL_BGS = ['grass', 'forest', 'town'];
 
 function layout() {
     const W = battleScreen.clientWidth, H = battleScreen.clientHeight;
-    return { W, H, hx: W * 0.23, hy: H * 0.90, fx: W * 0.72, fy: H * 0.71 };
+    return { W, H, hx: W * 0.70, hy: H * 0.80, fx: W * 0.27, fy: H * 0.70, ax: W * 0.87, ay: H * 0.66 };   // FF風：味方=右、敵=左
 }
 
 function startBattle(kind) {
@@ -1220,8 +1221,10 @@ function startBattle(kind) {
         t: 0, over: null, overT: 0, tp: 30, mp: MP_MAX, herbs: 3, ethers: 2, pops: [], fx: [], act: null, shake: 0,
         msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main',
         bg: e.boss ? 'ruins' : NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)],
-        hero: { x: L.hx, y: L.hy, pose: 'skill0', flip: false, ghosts: [] },
-        foe: Object.assign({ x: L.fx, y: L.fy, dir: -1, state: 'walk', st: 0, flash: 0, lift: 0, max: e.hp }, e)
+        who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
+        hero: { x: L.hx, y: L.hy, anim: 'idle', fi: 0, flip: true, ghosts: [] },
+        ally: (typeof flags !== 'undefined' && !flags.done) ? { x: L.ax, y: L.ay, anim: 'idle', fi: 0, arrow: null } : null,
+        foe: Object.assign({ x: L.fx, y: L.fy, dir: 1, anim: 'idle', fi: 0, state: 'walk', st: 0, flash: 0, lift: 0, max: e.hp }, e)
     };
     showMenu('main');
 }
@@ -1306,32 +1309,35 @@ function damageFoe(dmg, slash) {
     sound.playHit();
 }
 
-const front = L => ({ x: L.fx - 52 - 30 * B.foe.size, y: L.fy + 16 });
+const BSC = 1.0;   // 戦闘スプライト倍率（アトラスは待機=高さ約120px）
+const HF = (h, anim, i) => { h.anim = anim; h.fi = i; };
+const idleAnim = h => { const p = gameState.player; HF(h, p.hp < p.maxHp * 0.3 ? 'lowhp' : 'idle', Math.floor(B.t * 5)); };
+const front = L => ({ x: B.foe.x + 62 + 18 * B.foe.size, y: L.fy + 14 });
 
 function heroAttack(a, L) {
     const h = B.hero, t = a.t, { x: tx, y: ty } = front(L);
-    if (t < 0.34) {
-        const k = ease(t / 0.34);
-        h.x = mix(L.hx, tx, k); h.y = mix(L.hy, ty, k); h.pose = 'run' + Math.floor(t * 14) % 4;
-    } else if (t < 0.90) {
-        h.pose = t < 0.48 ? 'atk1' : t < 0.58 ? 'atk2' : 'atk3';
-        h.x = tx + ease((t - 0.52) / 0.12) * 24; h.y = ty;
-        if (a.step === 0 && t >= 0.58) { a.step = 1; damageFoe(rand(24, 30), -0.8); B.tp = Math.min(100, B.tp + 15); }
+    if (t < 0.30) {
+        const k = ease(t / 0.30);
+        h.x = mix(L.hx, tx, k); h.y = mix(L.hy, ty, k); HF(h, 'advance', Math.floor(t * 14));
+    } else if (t < 0.80) {
+        const fr = Math.min(4, Math.floor((t - 0.30) / 0.10));
+        HF(h, 'attack', fr); h.x = tx; h.y = ty;
+        if (a.step === 0 && fr >= 3) { a.step = 1; damageFoe(rand(24, 30), -0.8); B.tp = Math.min(100, B.tp + 15); }
     } else {
-        const k = ease((t - 0.90) / 0.36);
-        h.x = mix(tx + 24, L.hx, k); h.y = mix(ty, L.hy, k) - Math.sin(k * Math.PI) * 36; h.pose = 'atk0';
+        const k = ease((t - 0.80) / 0.40);
+        h.x = mix(tx, L.hx, k); h.y = mix(ty, L.hy, k); HF(h, 'return', Math.min(3, Math.floor(k * 4)));
     }
-    return t >= 1.28;
+    return t >= 1.22;
 }
 
 // 必殺：ためる → 踏み込み → リングに合わせてタップした分だけ斬る → 戻る
 function heroSkill(a, L, dt) {
     const h = B.hero, t = a.t, { x: tx, y: ty } = front(L);
     if (a.phase === 'dash') {
-        if (t < 0.40) { h.x = L.hx - ease(t / 0.4) * 10; h.y = L.hy; h.pose = 'skill0'; }
+        if (t < 0.40) { h.x = L.hx + ease(t / 0.4) * 10; h.y = L.hy; HF(h, 'ready', Math.floor(t * 6) % 2); }
         else {
             const k = ease((t - 0.40) / 0.26);
-            h.x = mix(L.hx - 10, tx, k); h.y = mix(L.hy, ty, k); h.pose = 'skill1';
+            h.x = mix(L.hx + 10, tx, k); h.y = mix(L.hy, ty, k); HF(h, 'advance', Math.floor(t * 14));
             if (k >= 1) { a.phase = 'ring'; a.ct = 0; a.tap = null; setActionButton('斬る！', 'slash'); }
         }
         return false;
@@ -1339,7 +1345,7 @@ function heroSkill(a, L, dt) {
     a.ct += dt;
     const goal = COMBO_TIME[a.i];
     if (a.phase === 'ring') {
-        h.pose = a.i === 0 ? 'skill1' : 'skill' + (1 + a.i);
+        HF(h, 'special', Math.min(5, a.i * 2));
         const tooEarly = a.tap !== null && a.tap < goal - COMBO_WINDOW;
         const tooLate = a.tap === null && a.ct > goal + COMBO_WINDOW;
         if (tooEarly || tooLate) {
@@ -1350,25 +1356,25 @@ function heroSkill(a, L, dt) {
         } else if (a.tap !== null) {
             const i = a.i;
             a.phase = 'cut'; a.ct = 0; a.tap = null;
-            h.pose = 'skill' + (2 + i);
+            HF(h, 'special', Math.min(5, i * 2 + 1));
             damageFoe(COMBO_DMG[i], [-0.9, 0.7, -0.1][i]);
-            pop(h.x, h.y - 120, i === 2 ? 'FULL COMBO!' : (i + 1) + ' HIT!', '#8fe3ff');
+            pop(h.x, h.y - 130, i === 2 ? 'FULL COMBO!' : (i + 1) + ' HIT!', '#8fe3ff');
             if (B.foe.hp <= 0) { a.i = 2; }
         }
     } else if (a.phase === 'cut') {
-        h.pose = 'skill' + (2 + Math.min(2, a.step));
-        h.x = tx + (a.step + ease(a.ct / 0.2)) * 13;
+        HF(h, 'special', Math.min(5, Math.min(2, a.step) * 2 + 1));
+        h.x = tx - (a.step + ease(a.ct / 0.2)) * 13;
         if (a.ct > 0.3) {
             a.step++; a.ct = 0;
             if (a.i >= 2) { a.phase = 'back'; a.from = h.x; setActionButton(); }
             else { a.i++; a.phase = 'ring'; a.tap = null; }
         }
     } else if (a.phase === 'miss') {
-        h.pose = 'skill5';
+        HF(h, 'hit', 0);
         if (a.ct > 0.45) { a.phase = 'back'; a.ct = 0; a.from = h.x; }
     } else {
         const k = ease(a.ct / 0.4);
-        h.x = mix(a.from, L.hx, k); h.y = mix(ty, L.hy, k) - Math.sin(k * Math.PI) * 40; h.pose = 'skill0';
+        h.x = mix(a.from, L.hx, k); h.y = mix(ty, L.hy, k); HF(h, 'return', Math.min(3, Math.floor(k * 4)));
         return a.ct >= 0.4;
     }
     return false;
@@ -1376,10 +1382,10 @@ function heroSkill(a, L, dt) {
 
 function heroFire(a, L) {
     const h = B.hero, f = B.foe, t = a.t;
-    h.pose = t < 0.5 ? 'skill0' : 'atk3';
+    HF(h, 'ready', t < 0.5 ? 0 : 1);
     if (t > 0.5 && t < 0.95) {
         const k = (t - 0.5) / 0.45;
-        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(h.x + 30, f.x, k) + rand(-8, 8), y: mix(h.y - 50, f.y - 35, k) + rand(-8, 8), t: 0.1 * Math.random() });
+        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(h.x - 30, f.x, k) + rand(-8, 8), y: mix(h.y - 60, f.y - 35, k) + rand(-8, 8), t: 0.1 * Math.random() });
     }
     if (a.step === 0 && t >= 0.95) {
         a.step = 1;
@@ -1391,40 +1397,57 @@ function heroFire(a, L) {
 
 function heroSupport(a) {
     const h = B.hero, p = gameState.player;
-    h.pose = 'win1';
+    HF(h, 'item', Math.min(2, Math.floor(a.t * 4)));
     if (a.step === 0 && a.t > 0.25) {
         a.step = 1;
         if (a.type === 'ether') {
             const v = Math.min(10, MP_MAX - B.mp);
-            B.mp += v; pop(h.x, h.y - 120, 'MP+' + v, '#8fe3ff');
+            B.mp += v; pop(h.x, h.y - 130, 'MP+' + v, '#8fe3ff');
         } else {
             const v = Math.min(a.type === 'herb' ? 30 : 25, p.maxHp - p.hp);
-            p.hp += v; pop(h.x, h.y - 120, '+' + v, '#7dff9a');
+            p.hp += v; pop(h.x, h.y - 130, '+' + v, '#7dff9a');
         }
         sound.playBlip(720);
-        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: h.x + (Math.random() - 0.5) * 80, y: h.y - Math.random() * 90, t: -Math.random() * 0.25 });
+        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: h.x + (Math.random() - 0.5) * 80, y: h.y - Math.random() * 100, t: -Math.random() * 0.25 });
     }
     return a.t >= 0.9;
 }
 
 function heroFlee(a) {
     const h = B.hero;
-    if (a.type === 'fail') { h.pose = 'dmg0'; return a.t >= 0.8; }
-    h.flip = true; h.pose = 'run' + Math.floor(a.t * 14) % 4; h.x -= 6;
+    if (a.type === 'fail') { HF(h, 'hit', Math.floor(a.t * 8) % 2); return a.t >= 0.8; }
+    h.flip = false;   // クロドの逃走絵は右向き＝反転せず、右へ走り去る
+    HF(h, 'flee', Math.floor(a.t * 12) % 4); h.x += 7;
     if (a.t >= 0.8) { endBattle(); }
     return false;
 }
 
+// ジミニの援護射撃（序章の戦闘のみ）。矢の絵は bow の4コマ目
+function allyAct(a, L) {
+    const al = B.ally, f = B.foe, t = a.t;
+    HF(al, 'bow', t < 0.6 ? Math.min(2, Math.floor(t / 0.2)) : 4);
+    if (a.step === 0 && t >= 0.6) { a.step = 1; sound.playBlip(900); }
+    if (a.step === 1) {
+        const k = Math.min(1, (t - 0.6) / 0.25);
+        al.arrow = { x: mix(al.x - 40, f.x + 20, k), y: mix(al.y - 64, f.y - 48, k) };
+        if (k >= 1) { a.step = 2; al.arrow = null; damageFoe(rand(10, 14), 0.4); }
+    }
+    return t >= 1.1;
+}
+
 // 敵の攻撃：命中の瞬間に合わせて「防御」を押すとダメージ軽減
 function foeAttack(a, L) {
-    const f = B.foe, p = gameState.player, t = a.t, tx = L.hx + 30 + 26 * f.size, ty = L.hy - 6;
-    const charge = a.charge, hit = charge + 0.45;
+    const f = B.foe, p = gameState.player, t = a.t, tx = L.hx - 62 - 18 * f.size, ty = L.hy - 2;
+    const charge = a.charge, hit = charge + 0.45, J = f.spr ? 0.12 : 1;
+    idleAnim(B.hero);
     if (t < 0) return false;
     a.hit = hit;
-    if (t < charge) { f.state = 'charge'; }
+    const nA = f.spr ? SPR[f.spr].anims.attack.length : 5;
+    if (t < charge) { f.state = 'charge'; f.anim = 'attack'; f.fi = 0; }
     else if (t < hit) {
         const k = (t - charge) / 0.45;
-        f.state = 'jump'; f.x = mix(L.fx, tx, k); f.y = mix(L.fy, ty, k); f.lift = Math.sin(k * Math.PI) * 90;
+        f.state = 'jump'; f.anim = 'attack'; f.fi = k > 0.5 ? 1 : 0;
+        f.x = mix(L.fx, tx, k); f.y = mix(L.fy, ty, k); f.lift = Math.sin(k * Math.PI) * 90 * J;
     } else {
         if (a.step === 0 && (a.tap !== null || t >= hit + 0.06)) {
             a.step = 1;
@@ -1436,18 +1459,19 @@ function foeAttack(a, L) {
                 v = Math.round(raw * (1 - rate));
                 a.guarded = true;
                 B.msg = `パリィ成功！ ${Math.round(rate * 100)}%カット`;
-                pop(B.hero.x, B.hero.y - 145, 'PARRY!', '#8fe3ff');
-                B.fx.push({ kind: 'slash', x: B.hero.x + 40, y: B.hero.y - 50, a: 1.57, t: 0 });
+                pop(B.hero.x, B.hero.y - 150, 'PARRY!', '#8fe3ff');
+                B.fx.push({ kind: 'slash', x: B.hero.x - 40, y: B.hero.y - 60, a: 1.57, t: 0 });
                 sound.playBlip(1200);
                 B.tp = Math.min(100, B.tp + 10);
             } else { sound.playHit(); B.shake = 0.25; }
             p.hp = Math.max(0, p.hp - v);
-            pop(B.hero.x, B.hero.y - 115, String(v), ok ? '#cfe9ff' : '#ff8a80');
+            pop(B.hero.x, B.hero.y - 125, String(v), ok ? '#cfe9ff' : '#ff8a80');
             setActionButton();
         }
         const k = ease((t - hit) / 0.4);
-        f.state = 'jump'; f.x = mix(tx, L.fx, k); f.y = mix(ty, L.fy, k); f.lift = Math.sin(k * Math.PI) * 50;
-        B.hero.pose = t < hit + 0.3 ? (a.guarded ? 'atk0' : 'dmg0') : 'skill0';
+        f.state = 'jump'; f.anim = 'attack'; f.fi = Math.min(nA - 1, 2 + Math.floor(((t - hit) / 0.4) * (nA - 2)));
+        f.x = mix(tx, L.fx, k); f.y = mix(ty, L.fy, k); f.lift = Math.sin(k * Math.PI) * 50 * J;
+        if (t < hit + 0.3) { if (a.guarded) HF(B.hero, 'guard', Math.min(2, Math.floor((t - hit) * 10))); else HF(B.hero, 'hit', Math.floor((t - hit) * 12) % 2); }
     }
     return t >= hit + 0.45;
 }
@@ -1462,7 +1486,7 @@ function startEnemyTurn() {
 
 function updateBattle(dt) {
     if (!B) return;
-    const L = layout(), h = B.hero, f = B.foe, p = gameState.player;
+    const L = layout(), h = B.hero, f = B.foe, p = gameState.player, al = B.ally;
     B.t += dt;
     B.shake = Math.max(0, B.shake - dt);
     B.warn = Math.max(0, B.warn - dt);
@@ -1470,36 +1494,39 @@ function updateBattle(dt) {
     B.pops.forEach(o => o.t += dt); B.pops = B.pops.filter(o => o.t < 0.9);
     B.fx.forEach(o => o.t += dt); B.fx = B.fx.filter(o => o.t < 0.5);
     h.ghosts.forEach(g => g.t += dt); h.ghosts = h.ghosts.filter(g => g.t < 0.18);
+    if (al && !(B.act && B.act.type === 'ally')) { al.x = L.ax; al.y = L.ay; al.arrow = null; HF(al, 'idle', Math.floor(B.t * 5)); }
 
     if (B.over) {
         B.overT += dt;
-        if (B.over === 'win') h.pose = 'win' + (B.overT < 0.3 ? 1 : 0);
+        if (B.over === 'win') { HF(h, 'victory', Math.floor(B.overT * 5) % 3); if (al) HF(al, 'victory', Math.floor(B.overT * 5) % 3); }
+        else HF(h, 'down', Math.min(2, Math.floor(B.overT * 4)));
         if (B.overT > 2.2) endBattle();
         return;
     }
     const a = B.act;
-    if (!a) { h.x = L.hx; h.y = L.hy; f.x = L.fx; f.y = L.fy; return; }
+    if (!a) { h.x = L.hx; h.y = L.hy; f.x = L.fx; f.y = L.fy; idleAnim(h); return; }
 
     const px = h.x;
     a.t += dt;
-    const fn = { attack: heroAttack, skill: heroSkill, fire: heroFire, cure: heroSupport, herb: heroSupport, ether: heroSupport, flee: heroFlee, fail: heroFlee, enemy: foeAttack }[a.type];
+    const fn = { attack: heroAttack, skill: heroSkill, fire: heroFire, cure: heroSupport, herb: heroSupport, ether: heroSupport, flee: heroFlee, fail: heroFlee, enemy: foeAttack, ally: allyAct }[a.type];
     const done = a.type === 'cure' || a.type === 'herb' || a.type === 'ether' || a.type === 'flee' || a.type === 'fail' ? fn(a) : fn(a, L, dt);
     if (!B) return;   // 逃走成功
-    if (a.type !== 'enemy' && Math.abs(h.x - px) > 3) h.ghosts.push({ x: px, y: h.y, pose: h.pose, t: 0 });
+    if (a.type !== 'enemy' && a.type !== 'ally' && Math.abs(h.x - px) > 3) h.ghosts.push({ x: px, y: h.y, anim: h.anim, fi: h.fi, flip: h.flip, t: 0 });
     if (!done) return;
 
     B.act = null;
     setActionButton();
-    h.x = L.hx; h.y = L.hy; h.pose = 'skill0';
-    f.x = L.fx; f.y = L.fy; f.lift = 0; f.state = 'walk';
-    if (p.hp <= 0) { B.over = 'lose'; h.pose = 'down0'; showMenu('main'); }
+    h.x = L.hx; h.y = L.hy; h.flip = true; idleAnim(h);
+    f.x = L.fx; f.y = L.fy; f.lift = 0; f.state = 'walk'; f.anim = 'idle';
+    if (p.hp <= 0) { B.over = 'lose'; HF(h, 'down', 0); showMenu('main'); }
     else if (f.hp <= 0) {
         B.over = 'win';
         p.gold += f.gold;
         document.getElementById('hud-gold').textContent = p.gold;
         showMenu('main');
-    } else if (a.type !== 'enemy') startEnemyTurn();
-    else { B.msg = 'コマンドは？'; showMenu('main'); }
+    } else if (a.type === 'enemy') { B.msg = 'コマンドは？'; showMenu('main'); }
+    else if (a.type !== 'ally' && al) begin('ally', 'ジミニの援護射撃！');
+    else startEnemyTurn();
 }
 
 function bar(x, y, w, rate, color) {
@@ -1529,12 +1556,10 @@ function renderBattle() {
         bctx.imageSmoothingEnabled = true;
         bctx.drawImage(bg, (W - bg.width * s) / 2, H + 8 - bg.height * s, bg.width * s, bg.height * s);
     }
-    bctx.fillStyle = 'rgba(0,0,0,.3)';
-    bctx.beginPath(); bctx.ellipse(h.x, L.hy, 46, 9, 0, 0, 7); bctx.fill();
-
+    const shadow = (x, y, rx) => { bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(x, y + 2, rx, 9, 0, 0, 7); bctx.fill(); };
     const foe = () => {
-        if (B.over === 'win') return;
-        bctx.save(); bctx.translate(0, -f.lift); (f.look === 'soldier' ? drawSoldier : drawSlime)(f, f.y);
+        if (B.over === 'win' && !f.spr) return;
+        bctx.save(); bctx.translate(0, -f.lift); (f.spr ? drawFoeSpr : drawSlime)(f, f.y);
         if (f.boss) {
             const cy = f.y - 46 * f.size * 1.7 + 6;
             bctx.fillStyle = '#ffd23f'; bctx.beginPath();
@@ -1544,7 +1569,8 @@ function renderBattle() {
         bctx.restore();
     };
     const hero = () => {
-        h.ghosts.forEach(g => { bctx.globalAlpha = 0.35 * (1 - g.t / 0.18); drawHero(bctx, g.pose, g.x, g.y, h.flip, 1); });
+        shadow(h.x, L.hy, 40);
+        h.ghosts.forEach(g => { bctx.globalAlpha = 0.35 * (1 - g.t / 0.18); drawSpr(bctx, B.who, g.anim, g.fi, g.x, g.y, BSC, g.flip); });
         bctx.globalAlpha = 1;
         if (B.act && B.act.type === 'skill' && B.act.t < 0.4) {
             bctx.strokeStyle = 'rgba(120,200,255,.8)'; bctx.lineWidth = 3;
@@ -1553,9 +1579,18 @@ function renderBattle() {
                 bctx.beginPath(); bctx.ellipse(h.x, h.y - k * 50, 60 * (1 - k) + 14, 14 * (1 - k) + 4, 0, 0, 7); bctx.stroke();
             }
         }
-        drawHero(bctx, h.pose, h.x, h.y, h.flip, 1);
+        drawSpr(bctx, B.who, h.anim, h.fi, h.x, h.y, BSC, h.flip);
     };
-    if (f.y < h.y) { foe(); hero(); } else { hero(); foe(); }
+    const ally = () => {
+        const al = B.ally; if (!al) return;
+        shadow(al.x, L.ay, 36);
+        drawSpr(bctx, 'jimini', al.anim, al.fi, al.x, al.y, BSC, true);
+        if (al.arrow) {
+            const s = SPR.jimini, fr = s && s.anims.bow[3];
+            if (fr && s.img.complete) { bctx.save(); bctx.translate(al.arrow.x, al.arrow.y); bctx.scale(-1, 1); bctx.imageSmoothingEnabled = false; bctx.drawImage(s.img, fr.x, fr.y, fr.w, fr.h, -fr.w / 2, -fr.h / 2, fr.w, fr.h); bctx.restore(); }
+        }
+    };
+    [[f.y, foe], [h.y, hero], [B.ally ? B.ally.y : -1e9, ally]].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
 
     B.fx.forEach(o => {
         if (o.t < 0) return;
@@ -1590,7 +1625,7 @@ function renderBattle() {
     }
     if (a && a.type === 'enemy' && a.step === 0 && a.hit && a.t > a.charge) {
         const left = a.hit - a.t;
-        ring(h.x + 10, h.y - 55, left * 130, left < 0.18);
+        ring(h.x - 10, h.y - 60, left * 130, left < 0.18);
     }
 
     bctx.textAlign = 'center';
@@ -1661,6 +1696,18 @@ function drawSoldier(f, ground) {
     bctx.beginPath(); bctx.ellipse(f.x, ground + 2, 22 * s, 6, 0, 0, 7); bctx.fill();
     bctx.imageSmoothingEnabled = false;
     bctx.drawImage(c, f.x - 11 * s, ground - 32 * s * sy, 22 * s, 32 * s * sy);
+}
+
+function drawFoeSpr(f, ground) {
+    const sc = f.size;
+    bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(f.x, ground + 2, 40 * sc, 9 * sc, 0, 0, 7); bctx.fill();
+    let anim = 'idle', fi = Math.floor(B.t * 5);
+    if (B.over === 'win') { anim = 'defeat'; fi = Math.min(3, Math.floor(B.overT * 6)); }
+    else if (f.flash > 0) { anim = 'hit'; fi = Math.floor(B.t * 20) % 2; }
+    else if (f.anim === 'attack' && B.act && B.act.type === 'enemy') { anim = 'attack'; fi = f.fi; }
+    if (B.over === 'win' && B.overT > 1.2) bctx.globalAlpha = Math.max(0, 1 - (B.overT - 1.2) / 0.7);
+    drawSpr(bctx, f.spr, anim, fi, f.x, ground, sc, false);
+    bctx.globalAlpha = 1;
 }
 
 function drawSlime(f, ground) {
@@ -2256,6 +2303,7 @@ devBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault
 setInterval(() => {
     const inB = gameState.mode === 'BATTLE';
     devBtn.style.display = (inB || evActive) ? 'block' : 'none';
+    devBtn.style.top = inB ? 'calc(94px + env(safe-area-inset-top,0px))' : 'calc(6px + env(safe-area-inset-top,0px))';
     devBtn.textContent = inB ? '⏩ 戦闘スキップ' : (DEV.fast ? '■ 早送り停止' : '⏩ イベント早送り');
 }, 150);
 function runSteps(steps, done) {
@@ -2285,7 +2333,7 @@ function runSteps(steps, done) {
 
 // ---- スプライト（チビキャラ・アトラス） ----
 const SPR = {};
-const SPRD = {"kurodo":{"src":"@@BLOB:image/webp:96b69fd36d.webp@@","anims":{"idle_se":[{"x":768,"y":683,"w":75,"h":120,"ax":35.1,"ay":120.0},{"x":845,"y":683,"w":74,"h":120,"ax":34.4,"ay":120.0}],"idle_ne":[{"x":161,"y":557,"w":75,"h":123,"ax":40.7,"ay":120.7},{"x":238,"y":557,"w":76,"h":123,"ax":37.9,"ay":120.7}],"walk_se":[{"x":941,"y":557,"w":78,"h":122,"ax":39.3,"ay":122.1},{"x":0,"y":557,"w":78,"h":124,"ax":49.8,"ay":122.8},{"x":333,"y":683,"w":79,"h":121,"ax":50.9,"ay":120.7},{"x":316,"y":557,"w":77,"h":123,"ax":48.4,"ay":122.1},{"x":395,"y":557,"w":79,"h":123,"ax":50.5,"ay":122.1},{"x":921,"y":683,"w":78,"h":120,"ax":52.6,"ay":120.0}],"walk_ne":[{"x":0,"y":683,"w":74,"h":122,"ax":37.2,"ay":121.4},{"x":80,"y":557,"w":79,"h":124,"ax":35.8,"ay":122.8},{"x":414,"y":683,"w":77,"h":121,"ax":51.9,"ay":120.0},{"x":493,"y":683,"w":72,"h":121,"ax":31.9,"ay":120.7},{"x":76,"y":683,"w":74,"h":122,"ax":44.9,"ay":122.1},{"x":567,"y":683,"w":74,"h":121,"ax":36.5,"ay":120.7}],"run_se":[{"x":489,"y":929,"w":98,"h":102,"ax":65.3,"ay":101.8},{"x":119,"y":1035,"w":97,"h":98,"ax":62.5,"ay":98.2},{"x":687,"y":929,"w":95,"h":100,"ax":37.2,"ay":99.6},{"x":218,"y":1035,"w":95,"h":98,"ax":54.0,"ay":98.2},{"x":784,"y":929,"w":94,"h":100,"ax":29.5,"ay":99.6},{"x":880,"y":929,"w":98,"h":100,"ax":26.0,"ay":99.6}],"run_ne":[{"x":0,"y":929,"w":96,"h":104,"ax":30.9,"ay":103.2},{"x":197,"y":929,"w":97,"h":103,"ax":28.8,"ay":102.5},{"x":98,"y":929,"w":97,"h":104,"ax":40.0,"ay":103.2},{"x":296,"y":929,"w":94,"h":103,"ax":37.2,"ay":102.5},{"x":589,"y":929,"w":96,"h":102,"ax":27.4,"ay":101.1},{"x":392,"y":929,"w":95,"h":103,"ax":30.2,"ay":102.5}],"idle":[{"x":561,"y":428,"w":148,"h":125,"ax":57.4,"ay":124.2},{"x":0,"y":807,"w":148,"h":120,"ax":53.2,"ay":119.0},{"x":150,"y":807,"w":148,"h":120,"ax":53.2,"ay":119.0},{"x":300,"y":807,"w":148,"h":120,"ax":53.2,"ay":119.0}],"ready":[{"x":476,"y":557,"w":148,"h":123,"ax":54.3,"ay":122.1},{"x":643,"y":683,"w":123,"h":121,"ax":48.0,"ay":119.0}],"advance":[{"x":711,"y":428,"w":134,"h":125,"ax":53.2,"ay":125.2},{"x":626,"y":557,"w":133,"h":123,"ax":29.2,"ay":123.1},{"x":0,"y":428,"w":127,"h":127,"ax":38.6,"ay":126.3},{"x":129,"y":428,"w":128,"h":126,"ax":51.1,"ay":125.2}],"return":[{"x":453,"y":154,"w":122,"h":134,"ax":53.2,"ay":132.5},{"x":0,"y":296,"w":130,"h":130,"ax":60.5,"ay":129.4},{"x":132,"y":296,"w":120,"h":130,"ax":57.9,"ay":129.4},{"x":737,"y":296,"w":115,"h":128,"ax":54.3,"ay":127.3}],"attack":[{"x":667,"y":0,"w":150,"h":146,"ax":47.5,"ay":145.0},{"x":854,"y":296,"w":147,"h":128,"ax":40.7,"ay":127.3},{"x":340,"y":0,"w":135,"h":148,"ax":49.6,"ay":147.1},{"x":477,"y":0,"w":188,"h":147,"ax":90.8,"ay":144.0},{"x":152,"y":683,"w":179,"h":122,"ax":99.1,"ay":116.9}],"special":[{"x":146,"y":0,"w":192,"h":150,"ax":59.5,"ay":148.2},{"x":0,"y":0,"w":144,"h":152,"ax":33.4,"ay":152.3},{"x":689,"y":154,"w":177,"h":133,"ax":72.0,"ay":129.4},{"x":819,"y":0,"w":186,"h":146,"ax":90.8,"ay":146.1},{"x":679,"y":807,"w":163,"h":107,"ax":106.4,"ay":107.5},{"x":761,"y":557,"w":178,"h":123,"ax":47.0,"ay":121.0}],"guard":[{"x":138,"y":154,"w":104,"h":138,"ax":36.8,"ay":136.5},{"x":0,"y":154,"w":136,"h":140,"ax":45.1,"ay":139.7},{"x":244,"y":154,"w":99,"h":136,"ax":35.7,"ay":135.5}],"hit":[{"x":847,"y":428,"w":103,"h":125,"ax":53.6,"ay":123.9},{"x":450,"y":807,"w":114,"h":119,"ax":56.7,"ay":117.6}],"down":[{"x":0,"y":1035,"w":117,"h":99,"ax":56.7,"ay":97.7},{"x":315,"y":1035,"w":127,"h":78,"ax":60.9,"ay":76.7},{"x":444,"y":1035,"w":142,"h":62,"ax":68.2,"ay":60.9}],"lowhp":[{"x":566,"y":807,"w":111,"h":109,"ax":52.5,"ay":108.2},{"x":844,"y":807,"w":114,"h":106,"ax":48.3,"ay":105.0}],"victory":[{"x":868,"y":154,"w":123,"h":133,"ax":80.9,"ay":132.3},{"x":345,"y":154,"w":106,"h":135,"ax":67.2,"ay":134.4},{"x":577,"y":154,"w":110,"h":134,"ax":64.0,"ay":132.3}],"item":[{"x":259,"y":428,"w":97,"h":126,"ax":38.9,"ay":125.0},{"x":358,"y":428,"w":99,"h":126,"ax":39.9,"ay":125.0},{"x":459,"y":428,"w":100,"h":126,"ax":37.8,"ay":125.0}],"flee":[{"x":617,"y":296,"w":118,"h":129,"ax":27.3,"ay":129.2},{"x":254,"y":296,"w":119,"h":130,"ax":26.2,"ay":129.2},{"x":375,"y":296,"w":121,"h":130,"ax":32.6,"ay":128.1},{"x":498,"y":296,"w":117,"h":130,"ax":24.2,"ay":129.2}]}},"kurodo_nb":{"src":"@@BLOB:image/webp:f47a5106c7.webp@@","anims":{"idle_se":[{"x":712,"y":681,"w":75,"h":120,"ax":34.1,"ay":120.0},{"x":789,"y":681,"w":74,"h":120,"ax":35.3,"ay":120.0}],"idle_ne":[{"x":0,"y":556,"w":76,"h":123,"ax":40.8,"ay":120.6},{"x":78,"y":556,"w":76,"h":123,"ax":37.8,"ay":120.6}],"walk_se":[{"x":156,"y":556,"w":78,"h":122,"ax":38.4,"ay":122.4},{"x":236,"y":556,"w":78,"h":122,"ax":49.3,"ay":121.8},{"x":181,"y":681,"w":80,"h":121,"ax":51.2,"ay":120.6},{"x":316,"y":556,"w":77,"h":122,"ax":48.7,"ay":121.8},{"x":395,"y":556,"w":80,"h":122,"ax":50.6,"ay":121.8},{"x":609,"y":805,"w":77,"h":119,"ax":51.8,"ay":119.4}],"walk_ne":[{"x":477,"y":556,"w":73,"h":122,"ax":36.5,"ay":121.2},{"x":552,"y":556,"w":79,"h":122,"ax":35.9,"ay":121.8},{"x":865,"y":681,"w":77,"h":120,"ax":51.2,"ay":119.4},{"x":263,"y":681,"w":72,"h":121,"ax":32.3,"ay":120.6},{"x":633,"y":556,"w":74,"h":122,"ax":46.9,"ay":121.8},{"x":337,"y":681,"w":74,"h":121,"ax":36.5,"ay":120.6}],"run_se":[{"x":652,"y":927,"w":98,"h":102,"ax":65.5,"ay":101.7},{"x":414,"y":1036,"w":97,"h":98,"ax":62.1,"ay":98.1},{"x":752,"y":927,"w":95,"h":101,"ax":37.2,"ay":99.9},{"x":318,"y":1036,"w":94,"h":99,"ax":54.2,"ay":98.7},{"x":849,"y":927,"w":94,"h":101,"ax":29.8,"ay":99.9},{"x":219,"y":1036,"w":97,"h":100,"ax":25.6,"ay":99.3}],"run_ne":[{"x":164,"y":927,"w":96,"h":104,"ax":30.5,"ay":102.9},{"x":262,"y":927,"w":96,"h":104,"ax":28.6,"ay":102.9},{"x":360,"y":927,"w":96,"h":104,"ax":39.6,"ay":102.9},{"x":458,"y":927,"w":93,"h":104,"ax":36.5,"ay":102.9},{"x":0,"y":1036,"w":96,"h":101,"ax":27.4,"ay":100.5},{"x":553,"y":927,"w":97,"h":103,"ax":30.5,"ay":102.3}],"idle":[{"x":0,"y":805,"w":151,"h":120,"ax":58.6,"ay":119.1},{"x":153,"y":805,"w":150,"h":120,"ax":54.1,"ay":119.1},{"x":305,"y":805,"w":149,"h":120,"ax":53.2,"ay":119.1},{"x":456,"y":805,"w":151,"h":120,"ax":54.1,"ay":119.1}],"ready":[{"x":670,"y":427,"w":151,"h":124,"ax":55.0,"ay":122.7},{"x":709,"y":556,"w":125,"h":122,"ax":50.5,"ay":120.9}],"advance":[{"x":823,"y":427,"w":135,"h":124,"ax":54.1,"ay":123.6},{"x":836,"y":556,"w":134,"h":122,"ax":29.8,"ay":121.8},{"x":101,"y":427,"w":127,"h":126,"ax":37.9,"ay":125.4},{"x":230,"y":427,"w":129,"h":126,"ax":51.4,"ay":124.5}],"return":[{"x":701,"y":154,"w":121,"h":134,"ax":52.3,"ay":131.7},{"x":0,"y":296,"w":129,"h":129,"ax":60.5,"ay":128.1},{"x":131,"y":296,"w":119,"h":129,"ax":57.7,"ay":128.1},{"x":739,"y":296,"w":115,"h":128,"ax":54.1,"ay":126.3}],"attack":[{"x":672,"y":0,"w":152,"h":145,"ax":46.9,"ay":144.4},{"x":856,"y":296,"w":149,"h":128,"ax":42.4,"ay":127.2},{"x":537,"y":0,"w":133,"h":147,"ax":45.1,"ay":146.2},{"x":146,"y":0,"w":193,"h":149,"ax":93.8,"ay":146.2},{"x":413,"y":681,"w":179,"h":121,"ax":98.3,"ay":116.4}],"special":[{"x":341,"y":0,"w":194,"h":149,"ax":60.5,"ay":147.1},{"x":0,"y":0,"w":144,"h":152,"ax":33.4,"ay":151.6},{"x":824,"y":154,"w":175,"h":131,"ax":61.8,"ay":129.0},{"x":826,"y":0,"w":186,"h":144,"ax":91.1,"ay":144.4},{"x":0,"y":927,"w":162,"h":107,"ax":107.4,"ay":106.5},{"x":0,"y":681,"w":179,"h":122,"ax":47.8,"ay":120.0}],"guard":[{"x":491,"y":154,"w":106,"h":135,"ax":40.9,"ay":135.4},{"x":0,"y":154,"w":140,"h":140,"ax":45.1,"ay":138.8},{"x":599,"y":154,"w":100,"h":135,"ax":35.8,"ay":134.5}],"hit":[{"x":361,"y":427,"w":105,"h":126,"ax":53.6,"ay":125.1},{"x":594,"y":681,"w":116,"h":121,"ax":57.0,"ay":119.2}],"down":[{"x":98,"y":1036,"w":119,"h":101,"ax":57.9,"ay":100.5},{"x":513,"y":1036,"w":128,"h":78,"ax":61.3,"ay":77.5},{"x":643,"y":1036,"w":136,"h":63,"ax":65.6,"ay":62.1}],"lowhp":[{"x":688,"y":805,"w":114,"h":112,"ax":52.8,"ay":111.5},{"x":804,"y":805,"w":116,"h":110,"ax":48.5,"ay":109.0}],"victory":[{"x":251,"y":154,"w":124,"h":136,"ax":81.7,"ay":135.4},{"x":142,"y":154,"w":107,"h":138,"ax":68.1,"ay":137.1},{"x":377,"y":154,"w":112,"h":136,"ax":64.7,"ay":135.4}],"item":[{"x":468,"y":427,"w":97,"h":126,"ax":40.0,"ay":125.1},{"x":0,"y":427,"w":99,"h":127,"ax":40.9,"ay":126.0},{"x":567,"y":427,"w":101,"h":126,"ax":38.3,"ay":125.1}],"flee":[{"x":252,"y":296,"w":120,"h":129,"ax":27.2,"ay":128.6},{"x":374,"y":296,"w":120,"h":129,"ax":27.2,"ay":128.6},{"x":496,"y":296,"w":122,"h":129,"ax":32.8,"ay":127.7},{"x":620,"y":296,"w":117,"h":129,"ax":24.7,"ay":128.6}]}},"jimini":{"src":"@@BLOB:image/webp:b4bd68075f.webp@@","anims":{"idle_se":[{"x":612,"y":281,"w":65,"h":120,"ax":29.0,"ay":118.7},{"x":679,"y":281,"w":64,"h":120,"ax":29.0,"ay":118.7}],"idle_ne":[{"x":112,"y":530,"w":61,"h":117,"ax":37.6,"ay":117.4},{"x":175,"y":530,"w":61,"h":117,"ax":37.6,"ay":117.4}],"walk_se":[{"x":622,"y":650,"w":63,"h":115,"ax":44.2,"ay":115.4},{"x":211,"y":408,"w":66,"h":119,"ax":40.2,"ay":118.0},{"x":239,"y":650,"w":70,"h":116,"ax":44.2,"ay":115.4},{"x":238,"y":530,"w":69,"h":117,"ax":38.9,"ay":116.0},{"x":311,"y":650,"w":63,"h":116,"ax":42.9,"ay":116.0},{"x":279,"y":408,"w":66,"h":119,"ax":31.6,"ay":118.0}],"walk_ne":[{"x":795,"y":408,"w":66,"h":118,"ax":37.6,"ay":117.4},{"x":863,"y":408,"w":71,"h":118,"ax":31.0,"ay":117.4},{"x":936,"y":408,"w":66,"h":118,"ax":36.9,"ay":117.4},{"x":309,"y":530,"w":74,"h":117,"ax":36.3,"ay":114.7},{"x":385,"y":530,"w":67,"h":117,"ax":36.3,"ay":116.7},{"x":687,"y":650,"w":65,"h":115,"ax":41.5,"ay":114.7}],"run_se":[{"x":154,"y":769,"w":75,"h":113,"ax":46.8,"ay":111.4},{"x":717,"y":769,"w":73,"h":107,"ax":49.5,"ay":106.8},{"x":792,"y":769,"w":75,"h":107,"ax":50.1,"ay":107.5},{"x":112,"y":885,"w":70,"h":106,"ax":22.4,"ay":106.2},{"x":869,"y":769,"w":73,"h":107,"ax":48.1,"ay":107.5},{"x":643,"y":769,"w":72,"h":109,"ax":47.5,"ay":108.1}],"run_ne":[{"x":567,"y":769,"w":74,"h":111,"ax":31.0,"ay":111.4},{"x":231,"y":769,"w":73,"h":113,"ax":29.0,"ay":112.1},{"x":306,"y":769,"w":75,"h":113,"ax":29.0,"ay":112.1},{"x":383,"y":769,"w":75,"h":113,"ax":31.0,"ay":112.1},{"x":827,"y":650,"w":71,"h":114,"ax":34.9,"ay":114.1},{"x":754,"y":650,"w":71,"h":115,"ax":27.7,"ay":114.1}],"idle":[{"x":745,"y":281,"w":92,"h":120,"ax":41.4,"ay":118.9},{"x":839,"y":281,"w":89,"h":120,"ax":35.0,"ay":118.9},{"x":930,"y":281,"w":91,"h":120,"ax":40.4,"ay":118.9},{"x":0,"y":408,"w":92,"h":120,"ax":37.2,"ay":118.9}],"ready":[{"x":347,"y":408,"w":110,"h":119,"ax":41.4,"ay":117.9},{"x":459,"y":408,"w":113,"h":119,"ax":66.9,"ay":117.9}],"advance":[{"x":454,"y":530,"w":107,"h":117,"ax":62.7,"ay":114.7},{"x":563,"y":530,"w":105,"h":117,"ax":74.3,"ay":116.8},{"x":670,"y":530,"w":108,"h":117,"ax":18.1,"ay":116.8},{"x":900,"y":650,"w":107,"h":114,"ax":54.2,"ay":113.6}],"return":[{"x":122,"y":149,"w":101,"h":128,"ax":59.5,"ay":125.3},{"x":460,"y":769,"w":105,"h":112,"ax":46.7,"ay":111.5},{"x":574,"y":408,"w":104,"h":119,"ax":48.8,"ay":116.8},{"x":791,"y":0,"w":93,"h":130,"ax":45.7,"ay":126.4}],"attack":[{"x":780,"y":530,"w":117,"h":117,"ax":64.8,"ay":115.8},{"x":225,"y":149,"w":118,"h":128,"ax":39.3,"ay":127.4},{"x":0,"y":650,"w":124,"h":117,"ax":70.1,"ay":115.8},{"x":0,"y":769,"w":152,"h":114,"ax":35.0,"ay":113.6},{"x":0,"y":530,"w":110,"h":118,"ax":36.1,"ay":117.9}],"bow":[{"x":388,"y":281,"w":106,"h":121,"ax":42.5,"ay":120.0},{"x":263,"y":281,"w":123,"h":124,"ax":66.4,"ay":123.2},{"x":0,"y":281,"w":122,"h":125,"ax":50.4,"ay":123.2},{"x":943,"y":885,"w":76,"h":21,"ax":45.9,"ay":21.2},{"x":496,"y":281,"w":114,"h":121,"ax":38.2,"ay":118.9}],"special":[{"x":0,"y":885,"w":110,"h":107,"ax":72.2,"ay":107.3},{"x":184,"y":885,"w":118,"h":106,"ax":38.8,"ay":104.1},{"x":515,"y":0,"w":151,"h":133,"ax":14.9,"ay":131.7},{"x":345,"y":149,"w":165,"h":128,"ax":17.0,"ay":128.5},{"x":0,"y":0,"w":173,"h":147,"ax":82.3,"ay":144.4},{"x":376,"y":650,"w":125,"h":116,"ax":78.6,"ay":113.6}],"guard":[{"x":126,"y":650,"w":111,"h":117,"ax":38.4,"ay":116.4},{"x":124,"y":281,"w":137,"h":125,"ax":38.4,"ay":123.9},{"x":503,"y":650,"w":117,"h":116,"ax":30.4,"ay":115.3}],"hit":[{"x":94,"y":408,"w":115,"h":120,"ax":55.5,"ay":118.5},{"x":680,"y":408,"w":113,"h":119,"ax":61.4,"ay":117.5}],"down":[{"x":543,"y":885,"w":119,"h":96,"ax":59.3,"ay":95.0},{"x":664,"y":885,"w":124,"h":77,"ax":64.1,"ay":75.8},{"x":790,"y":885,"w":151,"h":58,"ax":53.4,"ay":52.3}],"lowhp":[{"x":304,"y":885,"w":122,"h":97,"ax":54.5,"ay":96.1},{"x":428,"y":885,"w":113,"h":97,"ax":45.9,"ay":96.1}],"victory":[{"x":512,"y":149,"w":81,"h":126,"ax":40.6,"ay":124.9},{"x":175,"y":0,"w":113,"h":143,"ax":38.4,"ay":142.0},{"x":595,"y":149,"w":119,"h":126,"ax":41.6,"ay":124.9}],"item":[{"x":716,"y":149,"w":99,"h":126,"ax":39.5,"ay":124.9},{"x":886,"y":0,"w":91,"h":130,"ax":38.4,"ay":129.2},{"x":817,"y":149,"w":93,"h":126,"ax":39.5,"ay":124.9}],"flee":[{"x":0,"y":149,"w":120,"h":130,"ax":22.4,"ay":130.3},{"x":290,"y":0,"w":116,"h":136,"ax":31.0,"ay":132.4},{"x":668,"y":0,"w":121,"h":132,"ax":34.2,"ay":132.4},{"x":408,"y":0,"w":105,"h":135,"ax":48.1,"ay":131.3}]}},"ropikku":{"src":"@@BLOB:image/webp:2fefa03577.webp@@","anims":{"idle_se":[{"x":0,"y":0,"w":72,"h":122,"ax":31.8,"ay":122.0},{"x":74,"y":0,"w":71,"h":122,"ax":32.8,"ay":122.0},{"x":147,"y":0,"w":72,"h":122,"ax":37.7,"ay":122.0},{"x":221,"y":0,"w":71,"h":122,"ax":31.8,"ay":121.5},{"x":294,"y":0,"w":72,"h":122,"ax":42.6,"ay":122.0},{"x":368,"y":0,"w":71,"h":122,"ax":31.8,"ay":122.0}],"idle_ne":[{"x":441,"y":0,"w":66,"h":120,"ax":40.7,"ay":119.6},{"x":509,"y":0,"w":67,"h":120,"ax":41.6,"ay":119.6},{"x":578,"y":0,"w":67,"h":120,"ax":41.2,"ay":119.6},{"x":647,"y":0,"w":67,"h":120,"ax":41.2,"ay":119.6},{"x":716,"y":0,"w":66,"h":120,"ax":40.7,"ay":119.6},{"x":784,"y":0,"w":67,"h":120,"ax":41.2,"ay":119.6}]}},"kuon":{"src":"@@BLOB:image/webp:973fd2ea6b.webp@@","anims":{"idle_se":[{"x":0,"y":0,"w":83,"h":119,"ax":41.5,"ay":118.7},{"x":256,"y":0,"w":84,"h":117,"ax":44.3,"ay":117.3}],"idle_ne":[{"x":85,"y":0,"w":83,"h":118,"ax":39.6,"ay":116.8},{"x":170,"y":0,"w":84,"h":118,"ax":40.1,"ay":117.5}]}}};
+const SPRD = {"kurodo":{"src":"@@BLOB:image/webp:96b69fd36d.webp@@","anims":{"idle_se":[{"x":768,"y":683,"w":75,"h":120,"ax":35.1,"ay":120.0},{"x":845,"y":683,"w":74,"h":120,"ax":34.4,"ay":120.0}],"idle_ne":[{"x":161,"y":557,"w":75,"h":123,"ax":40.7,"ay":120.7},{"x":238,"y":557,"w":76,"h":123,"ax":37.9,"ay":120.7}],"walk_se":[{"x":941,"y":557,"w":78,"h":122,"ax":39.3,"ay":122.1},{"x":0,"y":557,"w":78,"h":124,"ax":49.8,"ay":122.8},{"x":333,"y":683,"w":79,"h":121,"ax":50.9,"ay":120.7},{"x":316,"y":557,"w":77,"h":123,"ax":48.4,"ay":122.1},{"x":395,"y":557,"w":79,"h":123,"ax":50.5,"ay":122.1},{"x":921,"y":683,"w":78,"h":120,"ax":52.6,"ay":120.0}],"walk_ne":[{"x":0,"y":683,"w":74,"h":122,"ax":37.2,"ay":121.4},{"x":80,"y":557,"w":79,"h":124,"ax":35.8,"ay":122.8},{"x":414,"y":683,"w":77,"h":121,"ax":51.9,"ay":120.0},{"x":493,"y":683,"w":72,"h":121,"ax":31.9,"ay":120.7},{"x":76,"y":683,"w":74,"h":122,"ax":44.9,"ay":122.1},{"x":567,"y":683,"w":74,"h":121,"ax":36.5,"ay":120.7}],"run_se":[{"x":489,"y":929,"w":98,"h":102,"ax":65.3,"ay":101.8},{"x":119,"y":1035,"w":97,"h":98,"ax":62.5,"ay":98.2},{"x":687,"y":929,"w":95,"h":100,"ax":37.2,"ay":99.6},{"x":218,"y":1035,"w":95,"h":98,"ax":54.0,"ay":98.2},{"x":784,"y":929,"w":94,"h":100,"ax":29.5,"ay":99.6},{"x":880,"y":929,"w":98,"h":100,"ax":26.0,"ay":99.6}],"run_ne":[{"x":0,"y":929,"w":96,"h":104,"ax":30.9,"ay":103.2},{"x":197,"y":929,"w":97,"h":103,"ax":28.8,"ay":102.5},{"x":98,"y":929,"w":97,"h":104,"ax":40.0,"ay":103.2},{"x":296,"y":929,"w":94,"h":103,"ax":37.2,"ay":102.5},{"x":589,"y":929,"w":96,"h":102,"ax":27.4,"ay":101.1},{"x":392,"y":929,"w":95,"h":103,"ax":30.2,"ay":102.5}],"idle":[{"x":561,"y":428,"w":148,"h":125,"ax":57.4,"ay":124.2},{"x":0,"y":807,"w":148,"h":120,"ax":53.2,"ay":119.0},{"x":150,"y":807,"w":148,"h":120,"ax":53.2,"ay":119.0},{"x":300,"y":807,"w":148,"h":120,"ax":53.2,"ay":119.0}],"ready":[{"x":476,"y":557,"w":148,"h":123,"ax":54.3,"ay":122.1},{"x":643,"y":683,"w":123,"h":121,"ax":48.0,"ay":119.0}],"advance":[{"x":711,"y":428,"w":134,"h":125,"ax":53.2,"ay":125.2},{"x":626,"y":557,"w":133,"h":123,"ax":29.2,"ay":123.1},{"x":0,"y":428,"w":127,"h":127,"ax":38.6,"ay":126.3},{"x":129,"y":428,"w":128,"h":126,"ax":51.1,"ay":125.2}],"return":[{"x":453,"y":154,"w":122,"h":134,"ax":53.2,"ay":132.5},{"x":0,"y":296,"w":130,"h":130,"ax":60.5,"ay":129.4},{"x":132,"y":296,"w":120,"h":130,"ax":57.9,"ay":129.4},{"x":737,"y":296,"w":115,"h":128,"ax":54.3,"ay":127.3}],"attack":[{"x":667,"y":0,"w":150,"h":146,"ax":47.5,"ay":145.0},{"x":854,"y":296,"w":147,"h":128,"ax":40.7,"ay":127.3},{"x":340,"y":0,"w":135,"h":148,"ax":49.6,"ay":147.1},{"x":477,"y":0,"w":188,"h":147,"ax":90.8,"ay":144.0},{"x":152,"y":683,"w":179,"h":122,"ax":99.1,"ay":116.9}],"special":[{"x":146,"y":0,"w":192,"h":150,"ax":59.5,"ay":148.2},{"x":0,"y":0,"w":144,"h":152,"ax":33.4,"ay":152.3},{"x":689,"y":154,"w":177,"h":133,"ax":72.0,"ay":129.4},{"x":819,"y":0,"w":186,"h":146,"ax":90.8,"ay":146.1},{"x":679,"y":807,"w":163,"h":107,"ax":106.4,"ay":107.5},{"x":761,"y":557,"w":178,"h":123,"ax":47.0,"ay":121.0}],"guard":[{"x":138,"y":154,"w":104,"h":138,"ax":36.8,"ay":136.5},{"x":0,"y":154,"w":136,"h":140,"ax":45.1,"ay":139.7},{"x":244,"y":154,"w":99,"h":136,"ax":35.7,"ay":135.5}],"hit":[{"x":847,"y":428,"w":103,"h":125,"ax":53.6,"ay":123.9},{"x":450,"y":807,"w":114,"h":119,"ax":56.7,"ay":117.6}],"down":[{"x":0,"y":1035,"w":117,"h":99,"ax":56.7,"ay":97.7},{"x":315,"y":1035,"w":127,"h":78,"ax":60.9,"ay":76.7},{"x":444,"y":1035,"w":142,"h":62,"ax":68.2,"ay":60.9}],"lowhp":[{"x":566,"y":807,"w":111,"h":109,"ax":52.5,"ay":108.2},{"x":844,"y":807,"w":114,"h":106,"ax":48.3,"ay":105.0}],"victory":[{"x":868,"y":154,"w":123,"h":133,"ax":80.9,"ay":132.3},{"x":345,"y":154,"w":106,"h":135,"ax":67.2,"ay":134.4},{"x":577,"y":154,"w":110,"h":134,"ax":64.0,"ay":132.3}],"item":[{"x":259,"y":428,"w":97,"h":126,"ax":38.9,"ay":125.0},{"x":358,"y":428,"w":99,"h":126,"ax":39.9,"ay":125.0},{"x":459,"y":428,"w":100,"h":126,"ax":37.8,"ay":125.0}],"flee":[{"x":617,"y":296,"w":118,"h":129,"ax":27.3,"ay":129.2},{"x":254,"y":296,"w":119,"h":130,"ax":26.2,"ay":129.2},{"x":375,"y":296,"w":121,"h":130,"ax":32.6,"ay":128.1},{"x":498,"y":296,"w":117,"h":130,"ax":24.2,"ay":129.2}]}},"kurodo_nb":{"src":"@@BLOB:image/webp:f47a5106c7.webp@@","anims":{"idle_se":[{"x":712,"y":681,"w":75,"h":120,"ax":34.1,"ay":120.0},{"x":789,"y":681,"w":74,"h":120,"ax":35.3,"ay":120.0}],"idle_ne":[{"x":0,"y":556,"w":76,"h":123,"ax":40.8,"ay":120.6},{"x":78,"y":556,"w":76,"h":123,"ax":37.8,"ay":120.6}],"walk_se":[{"x":156,"y":556,"w":78,"h":122,"ax":38.4,"ay":122.4},{"x":236,"y":556,"w":78,"h":122,"ax":49.3,"ay":121.8},{"x":181,"y":681,"w":80,"h":121,"ax":51.2,"ay":120.6},{"x":316,"y":556,"w":77,"h":122,"ax":48.7,"ay":121.8},{"x":395,"y":556,"w":80,"h":122,"ax":50.6,"ay":121.8},{"x":609,"y":805,"w":77,"h":119,"ax":51.8,"ay":119.4}],"walk_ne":[{"x":477,"y":556,"w":73,"h":122,"ax":36.5,"ay":121.2},{"x":552,"y":556,"w":79,"h":122,"ax":35.9,"ay":121.8},{"x":865,"y":681,"w":77,"h":120,"ax":51.2,"ay":119.4},{"x":263,"y":681,"w":72,"h":121,"ax":32.3,"ay":120.6},{"x":633,"y":556,"w":74,"h":122,"ax":46.9,"ay":121.8},{"x":337,"y":681,"w":74,"h":121,"ax":36.5,"ay":120.6}],"run_se":[{"x":652,"y":927,"w":98,"h":102,"ax":65.5,"ay":101.7},{"x":414,"y":1036,"w":97,"h":98,"ax":62.1,"ay":98.1},{"x":752,"y":927,"w":95,"h":101,"ax":37.2,"ay":99.9},{"x":318,"y":1036,"w":94,"h":99,"ax":54.2,"ay":98.7},{"x":849,"y":927,"w":94,"h":101,"ax":29.8,"ay":99.9},{"x":219,"y":1036,"w":97,"h":100,"ax":25.6,"ay":99.3}],"run_ne":[{"x":164,"y":927,"w":96,"h":104,"ax":30.5,"ay":102.9},{"x":262,"y":927,"w":96,"h":104,"ax":28.6,"ay":102.9},{"x":360,"y":927,"w":96,"h":104,"ax":39.6,"ay":102.9},{"x":458,"y":927,"w":93,"h":104,"ax":36.5,"ay":102.9},{"x":0,"y":1036,"w":96,"h":101,"ax":27.4,"ay":100.5},{"x":553,"y":927,"w":97,"h":103,"ax":30.5,"ay":102.3}],"idle":[{"x":0,"y":805,"w":151,"h":120,"ax":58.6,"ay":119.1},{"x":153,"y":805,"w":150,"h":120,"ax":54.1,"ay":119.1},{"x":305,"y":805,"w":149,"h":120,"ax":53.2,"ay":119.1},{"x":456,"y":805,"w":151,"h":120,"ax":54.1,"ay":119.1}],"ready":[{"x":670,"y":427,"w":151,"h":124,"ax":55.0,"ay":122.7},{"x":709,"y":556,"w":125,"h":122,"ax":50.5,"ay":120.9}],"advance":[{"x":823,"y":427,"w":135,"h":124,"ax":54.1,"ay":123.6},{"x":836,"y":556,"w":134,"h":122,"ax":29.8,"ay":121.8},{"x":101,"y":427,"w":127,"h":126,"ax":37.9,"ay":125.4},{"x":230,"y":427,"w":129,"h":126,"ax":51.4,"ay":124.5}],"return":[{"x":701,"y":154,"w":121,"h":134,"ax":52.3,"ay":131.7},{"x":0,"y":296,"w":129,"h":129,"ax":60.5,"ay":128.1},{"x":131,"y":296,"w":119,"h":129,"ax":57.7,"ay":128.1},{"x":739,"y":296,"w":115,"h":128,"ax":54.1,"ay":126.3}],"attack":[{"x":672,"y":0,"w":152,"h":145,"ax":46.9,"ay":144.4},{"x":856,"y":296,"w":149,"h":128,"ax":42.4,"ay":127.2},{"x":537,"y":0,"w":133,"h":147,"ax":45.1,"ay":146.2},{"x":146,"y":0,"w":193,"h":149,"ax":93.8,"ay":146.2},{"x":413,"y":681,"w":179,"h":121,"ax":98.3,"ay":116.4}],"special":[{"x":341,"y":0,"w":194,"h":149,"ax":60.5,"ay":147.1},{"x":0,"y":0,"w":144,"h":152,"ax":33.4,"ay":151.6},{"x":824,"y":154,"w":175,"h":131,"ax":61.8,"ay":129.0},{"x":826,"y":0,"w":186,"h":144,"ax":91.1,"ay":144.4},{"x":0,"y":927,"w":162,"h":107,"ax":107.4,"ay":106.5},{"x":0,"y":681,"w":179,"h":122,"ax":47.8,"ay":120.0}],"guard":[{"x":491,"y":154,"w":106,"h":135,"ax":40.9,"ay":135.4},{"x":0,"y":154,"w":140,"h":140,"ax":45.1,"ay":138.8},{"x":599,"y":154,"w":100,"h":135,"ax":35.8,"ay":134.5}],"hit":[{"x":361,"y":427,"w":105,"h":126,"ax":53.6,"ay":125.1},{"x":594,"y":681,"w":116,"h":121,"ax":57.0,"ay":119.2}],"down":[{"x":98,"y":1036,"w":119,"h":101,"ax":57.9,"ay":100.5},{"x":513,"y":1036,"w":128,"h":78,"ax":61.3,"ay":77.5},{"x":643,"y":1036,"w":136,"h":63,"ax":65.6,"ay":62.1}],"lowhp":[{"x":688,"y":805,"w":114,"h":112,"ax":52.8,"ay":111.5},{"x":804,"y":805,"w":116,"h":110,"ax":48.5,"ay":109.0}],"victory":[{"x":251,"y":154,"w":124,"h":136,"ax":81.7,"ay":135.4},{"x":142,"y":154,"w":107,"h":138,"ax":68.1,"ay":137.1},{"x":377,"y":154,"w":112,"h":136,"ax":64.7,"ay":135.4}],"item":[{"x":468,"y":427,"w":97,"h":126,"ax":40.0,"ay":125.1},{"x":0,"y":427,"w":99,"h":127,"ax":40.9,"ay":126.0},{"x":567,"y":427,"w":101,"h":126,"ax":38.3,"ay":125.1}],"flee":[{"x":252,"y":296,"w":120,"h":129,"ax":27.2,"ay":128.6},{"x":374,"y":296,"w":120,"h":129,"ax":27.2,"ay":128.6},{"x":496,"y":296,"w":122,"h":129,"ax":32.8,"ay":127.7},{"x":620,"y":296,"w":117,"h":129,"ax":24.7,"ay":128.6}]}},"jimini":{"src":"@@BLOB:image/webp:b4bd68075f.webp@@","anims":{"idle_se":[{"x":612,"y":281,"w":65,"h":120,"ax":29.0,"ay":118.7},{"x":679,"y":281,"w":64,"h":120,"ax":29.0,"ay":118.7}],"idle_ne":[{"x":112,"y":530,"w":61,"h":117,"ax":37.6,"ay":117.4},{"x":175,"y":530,"w":61,"h":117,"ax":37.6,"ay":117.4}],"walk_se":[{"x":622,"y":650,"w":63,"h":115,"ax":44.2,"ay":115.4},{"x":211,"y":408,"w":66,"h":119,"ax":40.2,"ay":118.0},{"x":239,"y":650,"w":70,"h":116,"ax":44.2,"ay":115.4},{"x":238,"y":530,"w":69,"h":117,"ax":38.9,"ay":116.0},{"x":311,"y":650,"w":63,"h":116,"ax":42.9,"ay":116.0},{"x":279,"y":408,"w":66,"h":119,"ax":31.6,"ay":118.0}],"walk_ne":[{"x":795,"y":408,"w":66,"h":118,"ax":37.6,"ay":117.4},{"x":863,"y":408,"w":71,"h":118,"ax":31.0,"ay":117.4},{"x":936,"y":408,"w":66,"h":118,"ax":36.9,"ay":117.4},{"x":309,"y":530,"w":74,"h":117,"ax":36.3,"ay":114.7},{"x":385,"y":530,"w":67,"h":117,"ax":36.3,"ay":116.7},{"x":687,"y":650,"w":65,"h":115,"ax":41.5,"ay":114.7}],"run_se":[{"x":154,"y":769,"w":75,"h":113,"ax":46.8,"ay":111.4},{"x":717,"y":769,"w":73,"h":107,"ax":49.5,"ay":106.8},{"x":792,"y":769,"w":75,"h":107,"ax":50.1,"ay":107.5},{"x":112,"y":885,"w":70,"h":106,"ax":22.4,"ay":106.2},{"x":869,"y":769,"w":73,"h":107,"ax":48.1,"ay":107.5},{"x":643,"y":769,"w":72,"h":109,"ax":47.5,"ay":108.1}],"run_ne":[{"x":567,"y":769,"w":74,"h":111,"ax":31.0,"ay":111.4},{"x":231,"y":769,"w":73,"h":113,"ax":29.0,"ay":112.1},{"x":306,"y":769,"w":75,"h":113,"ax":29.0,"ay":112.1},{"x":383,"y":769,"w":75,"h":113,"ax":31.0,"ay":112.1},{"x":827,"y":650,"w":71,"h":114,"ax":34.9,"ay":114.1},{"x":754,"y":650,"w":71,"h":115,"ax":27.7,"ay":114.1}],"idle":[{"x":745,"y":281,"w":92,"h":120,"ax":41.4,"ay":118.9},{"x":839,"y":281,"w":89,"h":120,"ax":35.0,"ay":118.9},{"x":930,"y":281,"w":91,"h":120,"ax":40.4,"ay":118.9},{"x":0,"y":408,"w":92,"h":120,"ax":37.2,"ay":118.9}],"ready":[{"x":347,"y":408,"w":110,"h":119,"ax":41.4,"ay":117.9},{"x":459,"y":408,"w":113,"h":119,"ax":66.9,"ay":117.9}],"advance":[{"x":454,"y":530,"w":107,"h":117,"ax":62.7,"ay":114.7},{"x":563,"y":530,"w":105,"h":117,"ax":74.3,"ay":116.8},{"x":670,"y":530,"w":108,"h":117,"ax":18.1,"ay":116.8},{"x":900,"y":650,"w":107,"h":114,"ax":54.2,"ay":113.6}],"return":[{"x":122,"y":149,"w":101,"h":128,"ax":59.5,"ay":125.3},{"x":460,"y":769,"w":105,"h":112,"ax":46.7,"ay":111.5},{"x":574,"y":408,"w":104,"h":119,"ax":48.8,"ay":116.8},{"x":791,"y":0,"w":93,"h":130,"ax":45.7,"ay":126.4}],"attack":[{"x":780,"y":530,"w":117,"h":117,"ax":64.8,"ay":115.8},{"x":225,"y":149,"w":118,"h":128,"ax":39.3,"ay":127.4},{"x":0,"y":650,"w":124,"h":117,"ax":70.1,"ay":115.8},{"x":0,"y":769,"w":152,"h":114,"ax":35.0,"ay":113.6},{"x":0,"y":530,"w":110,"h":118,"ax":36.1,"ay":117.9}],"bow":[{"x":388,"y":281,"w":106,"h":121,"ax":42.5,"ay":120.0},{"x":263,"y":281,"w":123,"h":124,"ax":66.4,"ay":123.2},{"x":0,"y":281,"w":122,"h":125,"ax":50.4,"ay":123.2},{"x":943,"y":885,"w":76,"h":21,"ax":45.9,"ay":21.2},{"x":496,"y":281,"w":114,"h":121,"ax":38.2,"ay":118.9}],"special":[{"x":0,"y":885,"w":110,"h":107,"ax":72.2,"ay":107.3},{"x":184,"y":885,"w":118,"h":106,"ax":38.8,"ay":104.1},{"x":515,"y":0,"w":151,"h":133,"ax":14.9,"ay":131.7},{"x":345,"y":149,"w":165,"h":128,"ax":17.0,"ay":128.5},{"x":0,"y":0,"w":173,"h":147,"ax":82.3,"ay":144.4},{"x":376,"y":650,"w":125,"h":116,"ax":78.6,"ay":113.6}],"guard":[{"x":126,"y":650,"w":111,"h":117,"ax":38.4,"ay":116.4},{"x":124,"y":281,"w":137,"h":125,"ax":38.4,"ay":123.9},{"x":503,"y":650,"w":117,"h":116,"ax":30.4,"ay":115.3}],"hit":[{"x":94,"y":408,"w":115,"h":120,"ax":55.5,"ay":118.5},{"x":680,"y":408,"w":113,"h":119,"ax":61.4,"ay":117.5}],"down":[{"x":543,"y":885,"w":119,"h":96,"ax":59.3,"ay":95.0},{"x":664,"y":885,"w":124,"h":77,"ax":64.1,"ay":75.8},{"x":790,"y":885,"w":151,"h":58,"ax":53.4,"ay":52.3}],"lowhp":[{"x":304,"y":885,"w":122,"h":97,"ax":54.5,"ay":96.1},{"x":428,"y":885,"w":113,"h":97,"ax":45.9,"ay":96.1}],"victory":[{"x":512,"y":149,"w":81,"h":126,"ax":40.6,"ay":124.9},{"x":175,"y":0,"w":113,"h":143,"ax":38.4,"ay":142.0},{"x":595,"y":149,"w":119,"h":126,"ax":41.6,"ay":124.9}],"item":[{"x":716,"y":149,"w":99,"h":126,"ax":39.5,"ay":124.9},{"x":886,"y":0,"w":91,"h":130,"ax":38.4,"ay":129.2},{"x":817,"y":149,"w":93,"h":126,"ax":39.5,"ay":124.9}],"flee":[{"x":0,"y":149,"w":120,"h":130,"ax":22.4,"ay":130.3},{"x":290,"y":0,"w":116,"h":136,"ax":31.0,"ay":132.4},{"x":668,"y":0,"w":121,"h":132,"ax":34.2,"ay":132.4},{"x":408,"y":0,"w":105,"h":135,"ax":48.1,"ay":131.3}]}},"ropikku":{"src":"@@BLOB:image/webp:2fefa03577.webp@@","anims":{"idle_se":[{"x":0,"y":0,"w":72,"h":122,"ax":31.8,"ay":122.0},{"x":74,"y":0,"w":71,"h":122,"ax":32.8,"ay":122.0},{"x":147,"y":0,"w":72,"h":122,"ax":37.7,"ay":122.0},{"x":221,"y":0,"w":71,"h":122,"ax":31.8,"ay":121.5},{"x":294,"y":0,"w":72,"h":122,"ax":42.6,"ay":122.0},{"x":368,"y":0,"w":71,"h":122,"ax":31.8,"ay":122.0}],"idle_ne":[{"x":441,"y":0,"w":66,"h":120,"ax":40.7,"ay":119.6},{"x":509,"y":0,"w":67,"h":120,"ax":41.6,"ay":119.6},{"x":578,"y":0,"w":67,"h":120,"ax":41.2,"ay":119.6},{"x":647,"y":0,"w":67,"h":120,"ax":41.2,"ay":119.6},{"x":716,"y":0,"w":66,"h":120,"ax":40.7,"ay":119.6},{"x":784,"y":0,"w":67,"h":120,"ax":41.2,"ay":119.6}]}},"kuon":{"src":"@@BLOB:image/webp:973fd2ea6b.webp@@","anims":{"idle_se":[{"x":0,"y":0,"w":83,"h":119,"ax":41.5,"ay":118.7},{"x":256,"y":0,"w":84,"h":117,"ax":44.3,"ay":117.3}],"idle_ne":[{"x":85,"y":0,"w":83,"h":118,"ax":39.6,"ay":116.8},{"x":170,"y":0,"w":84,"h":118,"ax":40.1,"ay":117.5}]}},"soldier":{"src":"@@BLOB:image/webp:fffa62d934.webp@@","anims":{"idle":[{"x":293,"y":0,"w":88,"h":116,"ax":45.0,"ay":115.6},{"x":383,"y":0,"w":88,"h":116,"ax":45.0,"ay":115.6},{"x":473,"y":0,"w":88,"h":116,"ax":45.0,"ay":115.6},{"x":563,"y":0,"w":88,"h":116,"ax":44.2,"ay":115.6}],"attack":[{"x":198,"y":0,"w":93,"h":121,"ax":40.4,"ay":119.8},{"x":653,"y":0,"w":127,"h":111,"ax":26.3,"ay":111.3},{"x":889,"y":0,"w":128,"h":107,"ax":24.6,"ay":106.2},{"x":111,"y":130,"w":152,"h":82,"ax":54.4,"ay":81.6},{"x":95,"y":0,"w":101,"h":122,"ax":45.9,"ay":120.7}],"hit":[{"x":0,"y":0,"w":93,"h":128,"ax":45.9,"ay":126.6},{"x":782,"y":0,"w":105,"h":108,"ax":40.8,"ay":106.2}],"defeat":[{"x":0,"y":130,"w":109,"h":107,"ax":31.0,"ay":104.5},{"x":265,"y":130,"w":136,"h":72,"ax":61.2,"ay":69.7},{"x":403,"y":130,"w":148,"h":47,"ax":74.8,"ay":46.8},{"x":553,"y":130,"w":141,"h":42,"ax":66.3,"ay":41.6}]}},"captain":{"src":"@@BLOB:image/webp:0b8e13e3ff.webp@@","anims":{"idle":[{"x":582,"y":0,"w":133,"h":123,"ax":47.5,"ay":122.3},{"x":717,"y":0,"w":134,"h":123,"ax":47.5,"ay":122.3},{"x":853,"y":0,"w":135,"h":123,"ax":48.4,"ay":122.3},{"x":0,"y":135,"w":134,"h":123,"ax":48.4,"ay":122.3}],"attack":[{"x":117,"y":0,"w":142,"h":129,"ax":50.2,"ay":128.5},{"x":398,"y":0,"w":182,"h":125,"ax":57.2,"ay":124.1},{"x":414,"y":135,"w":152,"h":115,"ax":38.3,"ay":114.4},{"x":704,"y":135,"w":170,"h":88,"ax":29.0,"ay":88.0},{"x":136,"y":135,"w":138,"h":122,"ax":44.9,"ay":121.4},{"x":261,"y":0,"w":135,"h":127,"ax":46.6,"ay":125.8}],"hit":[{"x":0,"y":0,"w":115,"h":133,"ax":44.0,"ay":132.0},{"x":568,"y":135,"w":134,"h":104,"ax":62.5,"ay":103.0}],"defeat":[{"x":276,"y":135,"w":136,"h":116,"ax":46.6,"ay":114.4},{"x":0,"y":260,"w":149,"h":83,"ax":68.6,"ay":81.0},{"x":151,"y":260,"w":153,"h":50,"ax":65.1,"ay":49.3},{"x":306,"y":260,"w":151,"h":45,"ax":56.8,"ay":44.0}]}},"knight":{"src":"@@BLOB:image/webp:8442972c40.webp@@","anims":{"idle":[{"x":545,"y":0,"w":133,"h":131,"ax":54.1,"ay":131.2},{"x":136,"y":0,"w":134,"h":132,"ax":62.3,"ay":130.4},{"x":272,"y":0,"w":134,"h":132,"ax":62.3,"ay":130.4},{"x":680,"y":0,"w":134,"h":131,"ax":59.0,"ay":130.4}],"attack":[{"x":0,"y":0,"w":134,"h":133,"ax":73.8,"ay":132.0},{"x":408,"y":0,"w":135,"h":132,"ax":73.8,"ay":131.2},{"x":816,"y":0,"w":121,"h":130,"ax":47.6,"ay":129.6},{"x":526,"y":135,"w":203,"h":93,"ax":101.7,"ay":92.7},{"x":731,"y":135,"w":243,"h":93,"ax":93.5,"ay":92.7}],"hit":[{"x":0,"y":135,"w":133,"h":130,"ax":49.2,"ay":129.6},{"x":135,"y":135,"w":131,"h":121,"ax":54.1,"ay":120.5}],"defeat":[{"x":268,"y":135,"w":124,"h":115,"ax":49.2,"ay":113.2},{"x":394,"y":135,"w":130,"h":107,"ax":62.3,"ay":105.0},{"x":0,"y":267,"w":135,"h":77,"ax":63.1,"ay":76.3},{"x":137,"y":267,"w":273,"h":61,"ax":132.0,"ay":60.7}]}}};
 for (const [n, d] of Object.entries(SPRD)) { const img = new Image(); img.src = d.src; SPR[n] = { img, anims: d.anims }; }
 const FACES_EXTRA = {"jimini_normal":"@@BLOB:image/webp:27a9108636.webp@@","jimini_smile":"@@BLOB:image/webp:22f99809be.webp@@","jimini_sad":"@@BLOB:image/webp:f7851b9601.webp@@","jimini_surprise":"@@BLOB:image/webp:8c93b28d5f.webp@@","jimini_angry":"@@BLOB:image/webp:5ef147949c.webp@@","nb_normal":"@@BLOB:image/webp:5939971568.webp@@","nb_smile":"@@BLOB:image/webp:f7b69dbd42.webp@@","nb_sad":"@@BLOB:image/webp:f29c316122.webp@@","nb_surprise":"@@BLOB:image/webp:f8cc5aa3aa.webp@@","nb_angry":"@@BLOB:image/webp:ed31620b90.webp@@","ropikku_normal":"@@BLOB:image/webp:1d71d18996.webp@@","kuon_normal":"@@BLOB:image/webp:184a55152c.webp@@"};
 Object.assign(FACES, FACES_EXTRA);
