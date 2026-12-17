@@ -1,3 +1,4 @@
+import os
 import numpy as np, json, sys
 from PIL import Image
 from scipy import ndimage as ndi
@@ -106,6 +107,7 @@ def slice_sheet(name):
             def gap(k):
                 a0,a1=bx(k); b0,b1=bx(i); return max(0,max(a0,b0)-min(a1,b1))
             j=min(keep,key=lambda k:(gap(k),abs(cx[k]-cx[i])))
+            if eff[i] and os.environ.get('DROP_FX'): continue   # 絵に焼き込まれた斬撃エフェクトは捨て、ゲーム側のエフェクトを使う
             if gap(j)<=(60 if eff[i] else 14): groups[j].append(i)
         frames=[]
         for k in keep:

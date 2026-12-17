@@ -233,3 +233,10 @@ Columns in each row: columns 1-2 = IDLE (2 frames, gentle breathing); columns 3-
 Keep the character design identical in every frame.
 ```
 実装側の対応（次回）: `tools/slicer.py` を「固定グリッド切り出し」に簡素化し、`drawSpr` の方向を5方向（+左右反転）に拡張する。
+
+---
+# 【注意】戦闘シートに斬撃エフェクトを焼き込まない
+クロド/ジミニ/敵の戦闘シート（B・C）を再生成するときは、プロンプトの末尾に次の1行を足す。エフェクトが絵に入っていると、左右反転したときに「自分の後ろ」に出てしまうため。エフェクトはゲーム側で描く。
+```
+Do NOT draw any slash arcs, motion trails, sparkles, dust or impact effects. Draw only the character and weapon.
+```
