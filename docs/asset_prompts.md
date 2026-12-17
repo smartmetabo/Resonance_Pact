@@ -181,7 +181,36 @@ No characters, no text. Ominous, quiet. Open ground in the lower half for battle
 
 ---
 # 【汎用】表情差分プロンプト（顔グラ・5種）
-※ ジミニの顔差分で使った元のプロンプトは会話履歴から復元できなかったため、同じ考え方（基準1枚＋表情だけ変える）で書き直した版。元のプロンプトを持っていたら、この下に貼って差し替えてください。
+
+## 【実績版】Arena Max用 表情5種（ジミニで使用・成功）
+使い方: 先に基準の顔絵（ジミニなら `jimini_portrait_ref.png`＝金髪の絵）を画像として添付 → 共通指示を貼る → 表情の1行を足して、5回に分けて生成。
+他キャラに流用するときは、共通指示の **髪・服の特徴（括弧内）だけ**そのキャラのものに書き換える（例: ロピック=巻き毛の赤茶髪・赤いマント、クオン=黒髪・黒いローブ・金の三日月刺繍）。
+
+【共通指示（最初に貼る）】
+```
+Using the attached image as the exact character reference, create a new portrait of the SAME character (same face shape, golden-blond messy hair, blue headband, brown hooded cloak, dark green high-collar tunic, brown leather straps with gold buttons). Keep the exact same art style: detailed retro pixel art portrait, Tactics Ogre / Final Fantasy Tactics style, muted earthy palette, realistic adult proportions (NOT chibi, NOT anime-cute). Same framing: bust-up, head slightly turned three-quarter view, 1:1 square, plain flat olive-gray background. Only change the facial expression as described below.
+```
+【表情（共通指示のあとに1行ずつ足す）】
+```
+Expression: NORMAL. Calm and relaxed, a faint gentle smile, eyes looking slightly to the side.
+```
+```
+Expression: SMILE. Bright, cheerful, open grin, eyes crinkled with warmth, friendly and carefree.
+```
+```
+Expression: SAD. Sorrowful and weak, eyebrows raised at the inner ends, eyes downcast and glistening with a few tears, a faint pained half-smile, slightly pale.
+```
+```
+Expression: SURPRISE. Eyes wide open, eyebrows high, mouth slightly open, startled.
+```
+```
+Expression: ANGRY. Determined and fierce, eyebrows furrowed, sharp eyes, teeth slightly clenched.
+```
+キャラの性格に合わせて表情の説明だけ調整してよい（例: ロピックのANGRYは「stern, commanding」、クオンのSMILEは「a small, composed smile」）。
+
+---
+## 簡易版（予備）
+※ 下の【実績版】がジミニの顔差分で実際に使って成功したプロンプト（ユーザーが履歴から発見）。**まずこちらを使う**。その下の「簡易版」は、基準絵が1枚しかないときの予備。
 使い方: 基準になる顔絵（`assets/characters/<name>/faces/<name>_face_normal.png` など）を**1枚だけ**添付し、`[ ]` を埋めて貼る。表情は1回の依頼で1枚ずつ作ると安定する。
 
 ```
