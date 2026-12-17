@@ -53,7 +53,7 @@ CH['1'] = dict(title='第1章　灰の依頼', bgm='journey', parts=[
   ('s','J','ほら、こうなる。的中率100%じゃねえか？','surprise'),
   ('s','H','無駄口は後にしろ。やるぞ。','angry'),
   ('battle','bandit','クロド＋ジミニ vs 野盗','journey'),
-  ('s','J','畜生、まーたクロドに全部持ってかれた！ ……お前と依頼をこなしてると分け前が支払われるかどうかの方が心配になるよ。おれ、流石にタダ働きは嫌だぜ…？','smile'),
+  ('s','J','お前と依頼をこなしてると分け前が支払われるかどうかの方が心配になるよ。おれ、流石にタダ働きは嫌だぜ…？','smile'),
   ('s','H','どうだろうな。今の働きじゃ怪しいんじゃないか。','normal'),
   ('scene','ハルデンの宿・夜'),
   ('s','S','無事に着いた。礼を言う。……そうだ、最近は街道が物騒でな。北から兵が増えている。',''),
@@ -87,7 +87,7 @@ CH['2'] = dict(title='第2章　万能の相棒', bgm='journey', parts=[[
   ('fn', "bgm('yaei');", 'BGM: yaei'),
   ('n', '焚き火。団員たちは先に寝ている。二人だけ。'),
   ('s','H','……お前、なんでも出来るんだな。','normal'),
-  ('s','J','ん？ 弓も、料理も、交渉も？ 全部、副団長に教わったんだ。','smile'),
+  ('s','J','全部、副団長に教わったんだ。','smile'),
   ('s','H','副団長？','normal'),
   ('s','J','ああ。俺さ、元は戦災孤児なんだ。ゴミを漁って、物乞いして……とうとう食うものもなくなって、死にかけてた。','normal'),
   ('s','J','そんなとき拾ってくれたのが、その人だった。','smile'),
@@ -149,10 +149,12 @@ CH['4'] = dict(title='第4章　壊滅', bgm='kaimetu', parts=[[
   ('s','R','団長命令だ。……お前たちが、一番生き延びる目がある。行け。','sad'),
   ('s','K','ちょっと、勝手に決めないでよ。……まあ、付き合ってあげるけど。','smile'),
   ('s','K','行きなさい。戻ったら一杯奢りなさいよ？','sad'),
+  ('fn', "evFade.style.background = '#fff';", '画面が白転'),
   ('fade','out'),
-  ('s','T','――画面が白くなり、音が途切れた。',''),
-  ('fn', "bgm('');", 'BGM停止'),
+  ('fn', "bgm('');", '音が途切れる（BGM停止）'),
+  ('wait', 900),
   ('n', '森の入口。ここから先は、ジミニとクロドだけ。'),
+  ('fn', "evFade.style.background = '#000';", ''),
   ('fade','in'),
   ('s','T','――放たれた矢が、ジミニの背を貫いた。',''),
   ('fn', "bgm('last');", 'BGM: giminis_last_breath'),
@@ -184,6 +186,7 @@ def js_steps(steps):
         elif k == 'battle':
             out.append(json.dumps({'battle': it[1]}))
             if len(it) > 3: out.append('{ fn: () => bgm(%s) }' % json.dumps(it[3]))
+        elif k == 'wait': out.append(json.dumps({'wait': it[1]}))
         elif k == 'fade': out.append(json.dumps({'fade': it[1], 'ms': 900}))
         elif k == 'fn': out.append('{ fn: () => { ' + it[1] + ' } }')
         elif k == 'n': pass
@@ -231,6 +234,7 @@ def gen_md():
                 elif k == 'scene': L.append('- 【暗転・場面転換】「%s」' % it[1])
                 elif k == 'battle': L.append('- 【戦闘】' + it[2])
                 elif k == 'card': L.append('- 【カード】' + (it[1] or '（消す）'))
+                elif k == 'wait': pass
                 elif k == 'fade': L.append('- 【画面】' + ('暗転' if it[1] == 'out' else '明転'))
                 elif k == 'fn' and it[2]: L.append('- 【演出】' + it[2])
             L.append('')

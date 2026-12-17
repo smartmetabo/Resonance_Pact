@@ -253,6 +253,7 @@
         #story-box b { display:block; font-size:13px; color:#f3dc9a; }
         #story-box p { margin:4px 0 0; font-size:17px; line-height:1.8; white-space:pre-wrap; }
         #ev-fade { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:28; display:flex; align-items:center; justify-content:center; transition:opacity .8s; }
+        #ev-card.narr { display:block; max-width:84%; text-align:left; color:#fff; font:20px/2 'DotGothic16',monospace; letter-spacing:.06em; text-shadow:none; -webkit-font-smoothing:none; font-smooth:never; }
         #ev-card { color:#f3dc9a; font:22px/1.9 'Shippori Mincho B1',serif; letter-spacing:.15em; text-align:center; white-space:pre-line; opacity:0; transition:opacity .6s; text-shadow:0 2px 8px #000; }
     </style>
 <div id="app-container">
@@ -1168,20 +1169,25 @@ function getNearbyInteractable() {
 }
 
 const NARR = { on: false, timer: null, full: '', i: 0, typing: false };
-function narrFinish() { clearInterval(NARR.timer); NARR.typing = false; evCard.textContent = NARR.full; }
+function narrDraw(n) { const e = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); evCard.innerHTML = e(NARR.full.slice(0, n)) + '<span style="visibility:hidden">' + e(NARR.full.slice(n)) + '</span>'; }
+function narrFinish() { clearInterval(NARR.timer); NARR.typing = false; narrDraw(NARR.full.length); NARR.doneAt = performance.now(); }
 function showNarration(text) {
     gameState.mode = 'DIALOG';
     dialogBox.classList.add('hidden');
     if (!NARR.on) { NARR.on = true; evFade.style.transition = 'opacity .25s'; evFade.style.opacity = 1; }
-    NARR.full = text; NARR.i = 0; NARR.typing = true; evCard.textContent = ''; evCard.style.opacity = 1;
+    NARR.full = text; NARR.i = 0; NARR.typing = true; NARR.t0 = performance.now(); NARR.doneAt = 1e15; evCard.classList.add('narr'); narrDraw(0); evCard.style.opacity = 1;
     clearInterval(NARR.timer);
     if (DEV.fast) { narrFinish(); setTimeout(() => { if (gameState.mode === 'DIALOG') closeDialog(); }, 140); return; }
-    NARR.timer = setInterval(() => { NARR.i++; evCard.textContent = NARR.full.slice(0, NARR.i); if (NARR.i % 2) sound.playBlip(420); if (NARR.i >= NARR.full.length) narrFinish(); }, 60);
+    NARR.timer = setInterval(() => { NARR.i++; narrDraw(NARR.i); if (NARR.i % 2) sound.playBlip(420); if (NARR.i >= NARR.full.length) narrFinish(); }, 75);
 }
-function narrEnd() { if (!NARR.on) return; NARR.on = false; clearInterval(NARR.timer); NARR.typing = false; evCard.textContent = ''; evCard.style.opacity = 0; evFade.style.transition = 'opacity .4s'; evFade.style.opacity = 0; }
+function narrEnd() { evCard.classList.remove('narr'); if (!NARR.on) return; NARR.on = false; clearInterval(NARR.timer); NARR.typing = false; evCard.textContent = ''; evCard.style.opacity = 0; evFade.style.transition = 'opacity .4s'; evFade.style.opacity = 0; }
 
 function handleActionTap() {
-    if (NARR.on && gameState.mode === 'DIALOG' && NARR.typing) { narrFinish(); return; }
+    if (NARR.on && gameState.mode === 'DIALOG') {
+        const now = performance.now();
+        if (NARR.typing) { if (now - NARR.t0 > 400) narrFinish(); return; }   // 誤タップで一瞬で全文が出ないように
+        if (now - NARR.doneAt < 350) return;
+    }
     if (gameState.mode === 'DIALOG') {
         closeDialog();
         return;
@@ -2302,7 +2308,7 @@ tapOn('fr-movie', () => {});
 // 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 右へドラッグ=決定 / 左へドラッグ=もどる / 空きをタップ=カーソル位置を決定
 const FM = { sel: 0, cur: 0, mode: 'main', tab: 0, cmds: [
     ['items','アイテム'],['magic','まほう'],['equip','そうび','準備中'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['save','セーブ'],['close','とじる']] };
-const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニが最期に託した青い布。まだ微かに熱を帯びている。' } : null].filter(Boolean);
+const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].filter(Boolean);
 function fmParty() {
     const p = gameState.player, mp = typeof flags.mp === 'number' ? flags.mp : MP_MAX;
     const L = [{ id: 'kurodo', name: 'クロド', job: '風使いの戦士', face: flags.done ? 'normal' : 'nb_normal', hp: p.hp, mhp: p.maxHp, mp, mmp: MP_MAX }];
@@ -2342,6 +2348,16 @@ function fmSub(title, rows, onRow, tabs, keep) {
         const els = fmEls(); FM.cur = Math.max(0, els.indexOf(t)); fmCur();
         if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); fmItems(true); } else onRow(+t.dataset.r); };
     fmCur();
+}
+function fmHoriz(dir) {
+    const el = fmEls()[FM.cur]; if (!el) return;
+    if (el.classList.contains('fm-tab')) {          // 横に並ぶ列（タブ）: 行ける所まで横移動、行けなければ「もどる」
+        const n = fmEls().filter(x => x.classList.contains('fm-tab')).length, nt = (+el.dataset.r.slice(3)) + dir;
+        if (nt >= 0 && nt < n) { sound.playBlip(500); FM.tab = nt; FM.cur = nt; fmMsg(''); fmItems(true); }
+        else if (dir < 0) fmBack();
+        return;
+    }
+    if (dir > 0) el.click(); else fmBack();         // 列が1つなら 右=決定 / 左=もどる（メイン画面ならメニューを閉じる）
 }
 function fmBack() { if (FM.mode === 'main') return closeMenu(); fmMsg(''); fmRenderMain(); }
 function fmItems(keep) {
@@ -2391,9 +2407,7 @@ fmEl('fm-cmds').addEventListener('click', e => { const t = e.target.closest('.fm
         if (!d.moved) return;
         while (e.clientY - d.ay >= STEP) { fmMove(1); d.ay += STEP; }
         while (e.clientY - d.ay <= -STEP) { fmMove(-1); d.ay -= STEP; }
-        if (!d.fired && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.6) {
-            d.fired = true; if (dx > 0) { const el = fmEls()[FM.cur]; if (el) el.click(); } else fmBack();
-        }
+        if (!d.fired && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.6) { d.fired = true; fmHoriz(dx > 0 ? 1 : -1); }
     });
     const up = e => {
         if (!d) return; const w = d; d = null;
@@ -2456,13 +2470,13 @@ function runSteps(steps, done) {
         if (s.fn) { s.fn(); next(); }
         else if (s.wait) setTimeout(next, DEV.fast ? 20 : s.wait);
         else if (s.fade) {
-            NARR.on = false; clearInterval(NARR.timer); if (s.fade === 'in') evCard.textContent = '';
+            NARR.on = false; clearInterval(NARR.timer); evCard.classList.remove('narr'); if (s.fade === 'in') evCard.textContent = '';
             const ms = DEV.fast ? 30 : (s.ms || 800);
             evFade.style.transition = s.fade === 'cut' ? 'none' : `opacity ${ms}ms`;
             evFade.style.opacity = s.fade === 'in' ? 0 : 1;
             setTimeout(next, s.fade === 'cut' ? 30 : ms);
         }
-        else if (s.card !== undefined) { NARR.on = false; clearInterval(NARR.timer); evCard.textContent = s.card; evCard.style.opacity = s.card ? 1 : 0; setTimeout(next, DEV.fast ? 60 : (s.ms || 2500)); }
+        else if (s.card !== undefined) { NARR.on = false; clearInterval(NARR.timer); evCard.classList.remove('narr'); evCard.textContent = s.card; evCard.style.opacity = s.card ? 1 : 0; setTimeout(next, DEV.fast ? 60 : (s.ms || 2500)); }
         else if (s.shake) { shake(s.shake); boom(); setTimeout(next, DEV.fast ? 30 : s.shake); }
         else if (s.battle) { battleDone = next; startBattle(s.battle); if (DEV.fast) setTimeout(devSkipBattle, 150); }
         else next();
@@ -2539,7 +2553,7 @@ const CHAPTERS = {
         {"say": "クロド", "t": "無駄口は後にしろ。やるぞ。", "f": "angry"},
         {"battle": "bandit"},
         { fn: () => bgm("journey") },
-        {"say": "ジミニ", "t": "畜生、まーたクロドに全部持ってかれた！ ……お前と依頼をこなしてると分け前が支払われるかどうかの方が心配になるよ。おれ、流石にタダ働きは嫌だぜ…？", "f": "jimini_smile"},
+        {"say": "ジミニ", "t": "お前と依頼をこなしてると分け前が支払われるかどうかの方が心配になるよ。おれ、流石にタダ働きは嫌だぜ…？", "f": "jimini_smile"},
         {"say": "クロド", "t": "どうだろうな。今の働きじゃ怪しいんじゃないか。", "f": "normal"},
         {"fade": "out", "ms": 600},
         {"card": "ハルデンの宿・夜", "ms": 1600},
@@ -2583,7 +2597,7 @@ const CHAPTERS = {
         {"fade": "in", "ms": 700},
         { fn: () => { bgm('yaei'); } },
         {"say": "クロド", "t": "……お前、なんでも出来るんだな。", "f": "normal"},
-        {"say": "ジミニ", "t": "ん？ 弓も、料理も、交渉も？ 全部、副団長に教わったんだ。", "f": "jimini_smile"},
+        {"say": "ジミニ", "t": "全部、副団長に教わったんだ。", "f": "jimini_smile"},
         {"say": "クロド", "t": "副団長？", "f": "normal"},
         {"say": "ジミニ", "t": "ああ。俺さ、元は戦災孤児なんだ。ゴミを漁って、物乞いして……とうとう食うものもなくなって、死にかけてた。", "f": "jimini_normal"},
         {"say": "ジミニ", "t": "そんなとき拾ってくれたのが、その人だった。", "f": "jimini_smile"},
@@ -2651,9 +2665,11 @@ const CHAPTERS = {
         {"say": "ロピック", "t": "団長命令だ。……お前たちが、一番生き延びる目がある。行け。", "f": "ropikku_sad"},
         {"say": "クオン", "t": "ちょっと、勝手に決めないでよ。……まあ、付き合ってあげるけど。", "f": "kuon_smile"},
         {"say": "クオン", "t": "行きなさい。戻ったら一杯奢りなさいよ？", "f": "kuon_sad"},
+        { fn: () => { evFade.style.background = '#fff'; } },
         {"fade": "out", "ms": 900},
-        {"say": "", "t": "――画面が白くなり、音が途切れた。"},
         { fn: () => { bgm(''); } },
+        {"wait": 900},
+        { fn: () => { evFade.style.background = '#000'; } },
         {"fade": "in", "ms": 900},
         {"say": "", "t": "――放たれた矢が、ジミニの背を貫いた。"},
         { fn: () => { bgm('last'); } },
