@@ -10,6 +10,9 @@
 | ロピック ropikku | `ropikku_face_normal.png` | `ropikku_field_idle_sheet.png` | 顔1枚・待機のみ（団長の戦闘絵なし） |
 | クオン kuon | `kuon_face_normal.png` | `kuon_field_idle_sheet.png` | 顔1枚・待機のみ |
 | エマ（姫） | なし | なし | 未作成（第3幕） |
+| メエタ meeta | `meeta_face_normal.png`（予定の置き場） | なし | 顔は生成済み・アップロード待ち |
+| ミストラ mistora | `mistora_face_normal.png`（予定の置き場） | なし | 同上 |
+| モブ団員 mob | `mob_a_face.png` / `mob_b_face.png` / `mob_c_face.png`（予定） | なし | 同上 |
 
 シート構成: A=フィールド（idle/walk/run×SE・NE）、B=戦闘（idle,ready,advance,return,attack,special）、C=戦闘（guard,hit,down,lowhp,victory,item,flee）。
 

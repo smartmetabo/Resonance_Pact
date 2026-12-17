@@ -271,7 +271,7 @@ Do NOT draw any slash arcs, motion trails, sparkles, dust or impact effects. Dra
 ```
 
 ---
-# 【顔グラ】モブ団員・メタボル・ミストラ（Arena Max・実績版の書式）
+# 【顔グラ】モブ団員・メエタ・ミストラ（Arena Max・実績版の書式）
 使い方: 先に**絵柄見本としてクロドかジミニの顔絵を1枚添付**（`kurodo_nb_face_normal.png` など）→ 共通指示を貼る → 下のキャラの1行を足す。「固有キャラに見えない、よくいる団員」にするため、目元は影で隠し、特徴を絞っている。
 
 【共通指示】
@@ -290,7 +290,7 @@ Character: a young mercenary wearing a plain dark-brown hood that casts a deep s
 ```
 Character: a lean mercenary with short dark hair and a faded blue cloth wrapped across his forehead that casts a shadow over his eyes, sun-weathered skin, plain gray tunic and leather straps. Neutral expression.
 ```
-【メタボル（固有）】
+【メエタ（固有）】
 ```
 Character: a big, round-faced, heavy-set male mercenary around 30 with a thick neck, short brown hair, a light stubble and a big good-natured face, cheeks full as if he is always eating, plain leather vest over a stained shirt, a small blue cloth tied at his arm. Cheerful, slightly sheepish look. Eyes clearly visible and friendly.
 ```
