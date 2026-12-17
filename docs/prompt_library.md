@@ -48,3 +48,5 @@ GitHub smartmetabo/Resonance_Pact の docs/progress.md → game_spec.md の順�
 ## 補足ルール
 - ゲーム本体は `src/game.html`。修正→`python3 tools/join.py` で単体HTML生成→テスト→公開→コミット、の順。添付は不要。
 - 素材を足したら `asset_list.md`、台詞を決めたら `story.md` を更新。
+
+- 単体HTML(zip)は、ユーザーが求めたときだけ送る。普段は公開版の更新だけでよい。

@@ -269,3 +269,33 @@ Keep the character design identical in every frame.
 ```
 Do NOT draw any slash arcs, motion trails, sparkles, dust or impact effects. Draw only the character and weapon.
 ```
+
+---
+# 【顔グラ】モブ団員・メタボル・ミストラ（Arena Max・実績版の書式）
+使い方: 先に**絵柄見本としてクロドかジミニの顔絵を1枚添付**（`kurodo_nb_face_normal.png` など）→ 共通指示を貼る → 下のキャラの1行を足す。「固有キャラに見えない、よくいる団員」にするため、目元は影で隠し、特徴を絞っている。
+
+【共通指示】
+```
+Using the attached portrait only as a STYLE reference (do NOT copy its character), create a new portrait of a different, generic background character. Keep the exact same art style: detailed retro pixel art portrait, Tactics Ogre / Final Fantasy Tactics style, muted earthy palette, realistic adult proportions (NOT chibi, NOT anime-cute). Same framing: bust-up, head slightly turned three-quarter view, 1:1 square, plain flat olive-gray background. The character should look like an ordinary, forgettable mercenary extra, not a hero: weathered, plain, no distinctive accessories, no scars, no dramatic features.
+```
+【モブ団員A（兜）】
+```
+Character: a middle-aged male mercenary wearing a plain dented iron helmet whose brim casts a deep shadow over his eyes (eyes barely visible), stubble, worn leather armor with a dull blue cloth tied at the shoulder. Neutral expression, mouth in a flat line.
+```
+【モブ団員B（フード）】
+```
+Character: a young mercenary wearing a plain dark-brown hood that casts a deep shadow over the upper half of his face (eyes in shadow), thin short beard, simple leather jerkin with a dull blue cloth around the neck. Neutral expression.
+```
+【モブ団員C（バンダナ）】
+```
+Character: a lean mercenary with short dark hair and a faded blue cloth wrapped across his forehead that casts a shadow over his eyes, sun-weathered skin, plain gray tunic and leather straps. Neutral expression.
+```
+【メタボル（固有）】
+```
+Character: a big, round-faced, heavy-set male mercenary around 30 with a thick neck, short brown hair, a light stubble and a big good-natured face, cheeks full as if he is always eating, plain leather vest over a stained shirt, a small blue cloth tied at his arm. Cheerful, slightly sheepish look. Eyes clearly visible and friendly.
+```
+【ミストラ（固有）】
+```
+Character: a young woman mercenary around 25, brown hair tied back in a short ponytail, a few freckles, a practical scolding-big-sister look (eyebrows slightly raised, a small exasperated smile), plain leather vest over a gray shirt, a small blue cloth tied at her wrist. Eyes clearly visible and warm.
+```
+表情差分は上の【実績版】（表情の1行を足す方式）を使う。
