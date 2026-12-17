@@ -7,12 +7,17 @@ def face(k, f):
     if k == 'H': return f
     if k == 'J': return 'jimini_' + f
     if k in 'RK': return ('ropikku_' if k == 'R' else 'kuon_') + ('normal' if f == 'n' else f)
+    if k == 'B': return 'meeta_normal'
+    if k == 'M': return 'mistora_normal'
+    if k == 'D':
+        face.n = getattr(face, 'n', 0) + 1
+        return ['mob_a', 'mob_b', 'mob_c'][face.n % 3]
     return None
-HEAL = "gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp;"
+HEAL = "gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20;"
 
 CH = {}
 CH['1'] = dict(title='第1章　灰の依頼', bgm='journey', parts=[
- [('n', '藍鴉団の野営地、朝。にぎやかな団員たち。'),
+ [('n', 'アルゴ傭兵団の野営地、朝。にぎやかな団員たち。'),
   ('fn', HEAL, ''),
   ('s','D','おーい、飯まだかー！',''),
   ('s','B','おい、俺のパン食っただろ！',''),
@@ -33,7 +38,7 @@ CH['1'] = dict(title='第1章　灰の依頼', bgm='journey', parts=[
   ('s','M','あーあ、また怒られた。あんたの食費で団の財布が泣いてるのよ。',''),
   ('fn', "flags.c1a = 1; setGoal('隊商の商人と話す');", '目的表示：商人と話す（ここから自由に歩ける。商人に話しかけると続き）')],
  [('n', '荷馬車の商人に話しかけたあと。'),
-  ('s','S','傭兵団の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。',''),
+  ('s','S','アルゴ傭兵団の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。',''),
   ('s','S','報酬は前金で半分、残りは町に着いてからだ。……頼んだぞ。',''),
   ('s','H','……承知した。','normal'),
   ('scene','街道'),
@@ -168,7 +173,7 @@ def js_steps(steps):
     for it in steps:
         k = it[0]
         if k == 's':
-            sp, t, f = SPK[it[1]], it[2], face(it[1], it[3]) if len(it) > 3 and it[3] else None
+            sp, t, f = SPK[it[1]], it[2], (face(it[1], it[3] if len(it) > 3 else '') if (len(it) > 3 and it[3]) or it[1] in 'BMD' else None)
             o = {'say': sp, 't': t}
             if f: o['f'] = f
             out.append(json.dumps(o, ensure_ascii=False))

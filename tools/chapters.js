@@ -1,28 +1,28 @@
 const CHAPTERS = {
   1: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; } },
-        {"say": "団員の声", "t": "おーい、飯まだかー！"},
-        {"say": "メエタ", "t": "おい、俺のパン食っただろ！"},
-        {"say": "ミストラ", "t": "食べてないわよ。……あんた、夜中にこっそり食べてたじゃない。口の端、パンくずついてるわよ。"},
-        {"say": "メエタ", "t": "えっ。……いや、これは、その、犬が！"},
-        {"say": "ミストラ", "t": "はいはい。"},
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "団員の声", "t": "おーい、飯まだかー！", "f": "mob_b"},
+        {"say": "メエタ", "t": "おい、俺のパン食っただろ！", "f": "meeta_normal"},
+        {"say": "ミストラ", "t": "食べてないわよ。……あんた、夜中にこっそり食べてたじゃない。口の端、パンくずついてるわよ。", "f": "mistora_normal"},
+        {"say": "メエタ", "t": "えっ。……いや、これは、その、犬が！", "f": "meeta_normal"},
+        {"say": "ミストラ", "t": "はいはい。", "f": "mistora_normal"},
         {"say": "ジミニ", "t": "おーい！ やっと来た。……もしかして、また寝坊か？", "f": "jimini_smile"},
         {"say": "クロド", "t": "……起きてた。", "f": "normal"},
         {"say": "ジミニ", "t": "はいはい。起きてたけど動かなかった、ね。団長が呼んでるぞ。", "f": "jimini_smile"},
-        {"say": "団員の声", "t": "今日の依頼、なんだろうなー。"},
+        {"say": "団員の声", "t": "今日の依頼、なんだろうなー。", "f": "mob_c"},
         {"say": "ロピック", "t": "来たな、二人とも。仕事だ。隊商をハルデンまで護衛する。三日の道のり、報酬は前金で半分だ。", "f": "ropikku_normal"},
         {"say": "クオン", "t": "ずいぶん条件のいい話ね。裏があるんじゃないの、団長？", "f": "kuon_normal"},
         {"say": "ロピック", "t": "疑うなら商人の顔を見てからにしろ。お前らの愛想が悪いと、相手がビビる。ジミニ、頼んだぞ。", "f": "ropikku_smile"},
         {"say": "ジミニ", "t": "任せてください。クロドの分まで笑っときます。", "f": "jimini_smile"},
         {"say": "クロド", "t": "……頼んでない。", "f": "normal"},
-        {"say": "メエタ", "t": "団長ー！ 今月の酒代、前借りできませんかー！"},
+        {"say": "メエタ", "t": "団長ー！ 今月の酒代、前借りできませんかー！", "f": "meeta_normal"},
         {"say": "ロピック", "t": "できるか！ 稼いでから言え！", "f": "ropikku_angry"},
-        {"say": "ミストラ", "t": "あーあ、また怒られた。あんたの食費で団の財布が泣いてるのよ。"},
+        {"say": "ミストラ", "t": "あーあ、また怒られた。あんたの食費で団の財布が泣いてるのよ。", "f": "mistora_normal"},
         { fn: () => { flags.c1a = 1; setGoal('隊商の商人と話す'); } }
     ],
     [
-        {"say": "商人", "t": "傭兵団の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。"},
+        {"say": "商人", "t": "アルゴ傭兵団の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。"},
         {"say": "商人", "t": "報酬は前金で半分、残りは町に着いてからだ。……頼んだぞ。"},
         {"say": "クロド", "t": "……承知した。", "f": "normal"},
         {"fade": "out", "ms": 600},
@@ -49,7 +49,7 @@ const CHAPTERS = {
         {"fade": "in", "ms": 700},
         {"say": "商人", "t": "無事に着いた。礼を言う。……そうだ、最近は街道が物騒でな。北から兵が増えている。"},
         {"say": "ロピック", "t": "帝国か。徴発の季節には、まだ早いな。", "f": "ropikku_normal"},
-        {"say": "メエタ", "t": "団長ー！ 難しい顔してないで飲みましょうよー！ ついでに肉もー！"},
+        {"say": "メエタ", "t": "団長ー！ 難しい顔してないで飲みましょうよー！ ついでに肉もー！", "f": "meeta_normal"},
         {"say": "ジミニ", "t": "ほら、ご飯！ 俺のおごりです！", "f": "jimini_smile"},
         {"say": "クロド", "t": "……お前の金じゃない。団の金だろ。", "f": "normal"},
         {"say": "ジミニ", "t": "細けえなあ。", "f": "jimini_smile"},
@@ -59,7 +59,7 @@ const CHAPTERS = {
   ] },
   2: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
         {"say": "村長", "t": "森のスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。"},
         {"say": "クロド", "t": "……安いな。", "f": "normal"},
         {"say": "ジミニ", "t": "まあまあ。村長さん、その報酬に加えて、薬草の束を少し分けてもらうってのはどうです？ 現物払いなら、そちらも助かるでしょ？", "f": "jimini_smile"},
@@ -100,7 +100,7 @@ const CHAPTERS = {
   ] },
   3: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
         {"say": "ロピック", "t": "ミナト村。ここで荷を受け取って、ハルデンへ戻る。……ん？ 妙だな。", "f": "ropikku_normal"},
         {"say": "ジミニ", "t": "静かすぎる。犬の鳴き声も、煙も。", "f": "jimini_surprise"},
         {"say": "クオン", "t": "様子が変ね。この辺だけ、異質な空気を感じるわ。", "f": "kuon_surprise"},
@@ -130,13 +130,13 @@ const CHAPTERS = {
   ] },
   4: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; bgm('kaimetu'); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; bgm('kaimetu'); } },
         {"say": "ロピック", "t": "長年傭兵稼業をしているが、あんな連中は見たことがない。足音すら立てず、着実にこちらへ迫ってくる。", "f": "ropikku_normal"},
-        {"say": "メエタ", "t": "だ、団長……！ 後ろから、何か——"},
+        {"say": "メエタ", "t": "だ、団長……！ 後ろから、何か——", "f": "meeta_normal"},
         {"say": "", "t": "遠くで悲鳴が上がり、ふつりと途切れた。"},
-        {"say": "ミストラ", "t": "えっ、うそ！？ ……メエタ！？"},
+        {"say": "ミストラ", "t": "えっ、うそ！？ ……メエタ！？", "f": "mistora_normal"},
         {"say": "", "t": "ミストラは、何が起きたのか分からないまま立ち尽くしている。"},
-        {"say": "団員の声", "t": "う、うわあああ！"},
+        {"say": "団員の声", "t": "う、うわあああ！", "f": "mob_a"},
         {"say": "ジミニ", "t": "団長。馬車はもう捨てましょう。", "f": "jimini_normal"},
         {"say": "", "t": "黒い鎧の騎士が、道の先に立っていた。"},
         {"say": "クオン", "t": "なんなの、あれは。", "f": "kuon_surprise"},
