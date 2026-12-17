@@ -768,7 +768,7 @@ const interactables = [
         gy: 7.0,
         h: 2,
         spr: 'ropikku', flip: false,
-        talk: () => showDialog('団長ロピック', '来たな、クロド。今日の依頼は護衛だ。気ぃ抜くなよ。', 'ropikku_normal')
+        talk: () => showDialog('ロピック', flags.c1a && !flags.c1b ? 'まずは商人に挨拶してこい。荷馬車のそばだ。' : '気ぃ抜くなよ。', 'ropikku_normal')
     },
     {
         type: 'NPC',
@@ -777,7 +777,7 @@ const interactables = [
         gy: 7.2,
         h: 2,
         spr: 'kuon', flip: true,
-        talk: () => showDialog('クオン', '……風が、少し騒がしいですね。気のせいだとよいのですが。', 'kuon_normal')
+        talk: () => showDialog('クオン', 'さっさと行ってきなさいよ。のんびりしてると日が暮れるわ。', 'kuon_normal')
     },
     {
         type: 'CHEST',
@@ -1187,7 +1187,10 @@ const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、�
 const ENEMIES = {
     soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
     captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
-    knight: { name: '黒い月の騎士', hp: 400, size: 1, spr: 'knight', story: true, power: 22, gold: 0, msg: '黒い月の騎士が、音もなく立ちはだかる……' },
+    knight: { name: '黒い月の騎士', hp: 400, size: 1, spr: 'knight', story: true, power: 9, gold: 0, scripted: 3, bgm: 'kaimetu', msg: '黒い月の騎士が、音もなく立ちはだかる……' },
+    bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
+    hollow: { name: '光なき帝国兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
+    slimeQ: { name: 'もりスライム', hp: 70, size: 1, color: ['#7fcf6a', '#2f7a45'], power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
     green: { name: 'もりスライム', hp: 100, size: 1,   color: ['#7fcf6a', '#2f7a45'], power: 10, gold: 35 },
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
     boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
@@ -1214,7 +1217,8 @@ function startBattle(kind) {
     battleScreen.style.display = 'block';
     battlePad.style.display = 'flex';
     const e = ENEMIES[kind] || (Math.random() < 0.35 ? ENEMIES.red : ENEMIES.green);
-    sound.startBgm(e.boss ? 'boss' : 'normal');
+    sound.stopBgm(0.2);
+    sound.startBgm(e.bgm || (e.boss ? 'boss' : 'normal'));
     const L = layout();
     B = {
         t: 0, over: null, overT: 0, tp: 30, mp: MP_MAX, herbs: 3, ethers: 2, pops: [], fx: [], act: null, shake: 0,
@@ -1304,6 +1308,7 @@ function timingTap() { /* タイミングタップは廃止（良い案が出る
 
 function damageFoe(dmg, slash) {
     const f = B.foe;
+    if (f.scripted) dmg = Math.min(dmg, 1);   // 勝てない戦い：刃も矢もほぼ通らない
     f.hp = Math.max(0, f.hp - dmg);
     f.flash = 0.14;
     B.shake = 0.18;
@@ -1485,7 +1490,8 @@ function updateBattle(dt) {
         p.gold += f.gold;
         document.getElementById('hud-gold').textContent = p.gold;
         showMenu('main');
-    } else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのコマンドは？'; showMenu('main'); }
+    } else if (a.type === 'enemy' && f.scripted && (B.rounds = (B.rounds || 0) + 1) >= f.scripted) { endBattle(); return; }
+    else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのコマンドは？'; showMenu('main'); }
     else if (a.type.startsWith('ally')) startEnemyTurn();
     else if (al) { B.turn = 'ally'; B.msg = 'ジミニのコマンドは？'; showMenu('main'); }
     else startEnemyTurn();
@@ -1925,14 +1931,14 @@ function animate(now) {
 const ASSETS = {
     img: { title: null, s1: null, s2: '@@BLOB:image/jpeg:05a70b888f.jpg@@', s3: null, s4: '@@BLOB:image/webp:2e151e9f63.webp@@', s5: null, s6: '@@BLOB:image/jpeg:71956d1429.jpg@@', s7: null },   // 画像（data:URI）
     video: { opening: '@@BLOB:video/mp4:c0e0d28e51.mp4@@' },
-    music: { title: null, prologue: '@@RAWMP3:0e411c0681.mp3@@', prologue2: null }                                                       // MP3（base64）
+    music: { title: null, prologue: '@@RAWMP3:0e411c0681.mp3@@', prologue2: null, journey: '@@RAWMP3:07c140a729.mp3@@', kehai: '@@RAWMP3:f6310deeda.mp3@@', kaimetu: '@@RAWMP3:3d6a37c350.mp3@@', yaei: '@@RAWMP3:675a08371a.mp3@@', last: '@@RAWMP3:b536f34d4b.mp3@@' }                                                       // MP3（base64）
 };
 const PROLOGUE = [
     { slot: 's1', bg: 'ruins',  tint: 'rgba(0,0,0,.93)',       speaker: '', text: '――遠くで、砲声が鳴っている。', fx: 'boom' },
     { slot: 's3', bg: 'forest', tint: 'rgba(10,10,30,.5)',     speaker: '', text: 'その日も、ただの護衛の依頼のはずだった。', hero: 'run' },
     { slot: 's2', bg: 'ruins',  tint: 'rgba(120,20,0,.55)',    delay: 4, speaker: '', text: 'だが、国境を越えた先は、もう戦場だった。', fx: 'fire' },
     { slot: 's5', bg: 'ruins',  tint: 'rgba(40,0,0,.6)',       speaker: '', text: '俺たちは剣を取った。\n金のためだ。そう言い聞かせて。', fx: 'fire', hero: 'slash' },
-    { slot: 's8', bg: 'ruins',  tint: 'rgba(0,0,10,.82)',      speaker: 'ジミニ', text: '……生き残れ。\nお前は、自由に生きろ。', fx: 'dust' },
+    { slot: 's8', bg: 'ruins',  tint: 'rgba(0,0,10,.82)',      speaker: 'ジミニ', text: '……生きろ。\nお前は、自由に。', fx: 'dust' },
     { slot: 's4', bg: 'ruins',  tint: 'rgba(40,0,0,.6)',       speaker: '', text: '感情なんて贅沢だと思っていた。\nあいつの青い布を、額に巻くまでは。', fx: 'fire', bust: true },
     { slot: 's6', bg: 'town',   tint: 'rgba(90,10,10,.55)',    speaker: '', text: '赤い旗の軍勢が、大陸を飲み込もうとしていた。', hero: 'stand' },
     { slot: 's7', bg: 'town',   tint: 'rgba(0,0,0,.9)',        speaker: '', text: '', fx: 'logo' }
@@ -2298,75 +2304,200 @@ const MERCHANT = interactables.find(o => o.name === '隊商の商人');
 const ELIO = interactables.find(o => o.name === E);
 const ROPIKKU = interactables.find(o => o.name === '団長ロピック'), KUON = interactables.find(o => o.name === 'クオン');
 
+function bgm(name) { stopTheme(); if (name && sound.isInitialized) playTheme(name); }
+
+// ---- 第1〜4章（台本は docs/script_ch1-4.md。tools/chapters.py から生成） ----
+const CHAPTERS = {
+  1: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; } },
+        {"say": "団員ボルク", "t": "おい、俺のパン食っただろ！"},
+        {"say": "団員ミーナ", "t": "食べてないわよ。床に落ちたのを、犬が持ってったの。"},
+        {"say": "団員ボルク", "t": "犬ぅ！？ どこの犬だ！"},
+        {"say": "ジミニ", "t": "おーい！ やっと来た。……もしかして、また寝坊か？", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……起きてた。", "f": "normal"},
+        {"say": "ジミニ", "t": "はいはい。起きてたけど動かなかった、ね。団長が呼んでるぞ。", "f": "jimini_smile"},
+        {"say": "ロピック", "t": "来たな、二人とも。仕事だ。隊商をハルデンまで護衛する。三日の道のり、報酬は前金で半分だ。", "f": "ropikku_normal"},
+        {"say": "クオン", "t": "ずいぶん条件のいい話ね。裏があるんじゃないの、団長？", "f": "kuon_normal"},
+        {"say": "ロピック", "t": "疑うなら商人の顔を見てからにしろ。お前らの愛想が悪いと、相手がビビる。ジミニ、頼んだぞ。", "f": "ropikku_normal"},
+        {"say": "ジミニ", "t": "任せてください。クロドの分まで笑っときます。", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……頼んでない。", "f": "normal"},
+        {"say": "団員ボルク", "t": "団長ー！ 今月の酒代、前借りできませんかー！"},
+        {"say": "ロピック", "t": "できるか！ 稼いでから言え！", "f": "ropikku_normal"},
+        {"say": "団員ミーナ", "t": "あはは、また怒られた。"},
+        { fn: () => { flags.c1a = 1; setGoal('隊商の商人と話す'); } }
+    ],
+    [
+        {"say": "商人", "t": "藍鴉団の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。"},
+        {"say": "商人", "t": "報酬は前金で半分、残りは町に着いてからだ。……頼んだぞ。"},
+        {"say": "クロド", "t": "……承知した。", "f": "normal"},
+        {"fade": "out", "ms": 600},
+        {"card": "街道", "ms": 1600},
+        {"card": "", "ms": 300},
+        {"fade": "in", "ms": 700},
+        {"say": "ジミニ", "t": "なあクロド。団長、今日いつもより上機嫌じゃないか？", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……前金が入ったからだろ。", "f": "normal"},
+        {"say": "ジミニ", "t": "それだけかなあ。クオンはどう見る？", "f": "jimini_normal"},
+        {"say": "クオン", "t": "さあね。昨晩、いいオンナでも引っ掛けたんじゃない？ あんなにニヤけた面しちゃって……。頭、燃やしてやろうかしら？", "f": "kuon_normal"},
+        {"say": "ジミニ", "t": "おーこわこわ！", "f": "jimini_surprise"},
+        {"say": "クオン", "t": "……それと。風が妙に静かね。何事もなければいいけど。", "f": "kuon_normal"},
+        {"say": "ジミニ", "t": "最後の一言が余計なんだよなあ。", "f": "jimini_surprise"},
+        {"say": "野盗", "t": "荷を置いていけ！ 命までは取らねえ！"},
+        {"say": "ジミニ", "t": "ほらね、何事もあったじゃないですか！", "f": "jimini_surprise"},
+        {"say": "クロド", "t": "……来るぞ。", "f": "angry"},
+        {"battle": "bandit"},
+        { fn: () => bgm("journey") },
+        {"say": "ジミニ", "t": "ナイス！ ……お前、また大剣で全部持っていったな。俺の矢を撃つ暇もなかったぜ。", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……早い者勝ちだ。", "f": "normal"},
+        {"fade": "out", "ms": 600},
+        {"card": "ハルデンの宿・夜", "ms": 1600},
+        {"card": "", "ms": 300},
+        {"fade": "in", "ms": 700},
+        {"say": "商人", "t": "無事に着いた。礼を言う。……そうだ、最近は街道が物騒でな。北から兵が増えている。"},
+        {"say": "ロピック", "t": "帝国か。徴発の季節には、まだ早いな。", "f": "ropikku_normal"},
+        {"say": "団員ボルク", "t": "団長ー！ 難しい顔してないで飲みましょうよー！"},
+        {"say": "ジミニ", "t": "ほら、ご飯！ 俺のおごりです！", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……お前の金じゃない。団の金だろ。", "f": "normal"},
+        {"say": "ジミニ", "t": "細かいなあ。", "f": "jimini_smile"},
+        {"say": "", "t": "――うるさい連中だ。だが、悪くない。"},
+        {"card": "第1章　完", "ms": 2600}
+    ]
+  ] },
+  2: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; } },
+        {"say": "村長", "t": "森のスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。"},
+        {"say": "クロド", "t": "……安いな。", "f": "normal"},
+        {"say": "ジミニ", "t": "まあまあ。村長さん、薬草の束を少し分けてもらうってのはどうです？ 現物払いなら、そちらも助かるでしょ？", "f": "jimini_smile"},
+        {"say": "村長", "t": "そ、それなら……！"},
+        {"say": "ロピック", "t": "……相変わらず、口が回るな。あれで金額が上がるんだから恐ろしい。", "f": "ropikku_normal"},
+        {"fade": "out", "ms": 600},
+        {"card": "森", "ms": 1600},
+        {"card": "", "ms": 300},
+        {"fade": "in", "ms": 700},
+        {"say": "ジミニ", "t": "スライムは火に弱い。クオン、頼む。", "f": "jimini_normal"},
+        {"say": "クオン", "t": "わかったわ。", "f": "kuon_normal"},
+        {"battle": "slimeQ"},
+        { fn: () => bgm("journey") },
+        {"say": "ジミニ", "t": "あ、クロド、肩。血が出てる。動くな。", "f": "jimini_surprise"},
+        {"say": "クロド", "t": "……かすり傷だ。", "f": "normal"},
+        {"say": "ジミニ", "t": "かすり傷でも、ばい菌は入るの。はい、じっとして。", "f": "jimini_normal"},
+        { fn: () => { gameState.player.hp = Math.min(gameState.player.maxHp, gameState.player.hp + 10); } },
+        {"fade": "out", "ms": 600},
+        {"card": "夜の野営", "ms": 1600},
+        {"card": "", "ms": 300},
+        {"fade": "in", "ms": 700},
+        { fn: () => { bgm('yaei'); } },
+        {"say": "クロド", "t": "……お前、なんでも出来るんだな。", "f": "normal"},
+        {"say": "ジミニ", "t": "ん？ 弓も、料理も、交渉も？ 全部、昔この団にいた副団長に教わったんだ。", "f": "jimini_smile"},
+        {"say": "クロド", "t": "副団長？", "f": "normal"},
+        {"say": "ジミニ", "t": "ああ。俺さ、元は戦災孤児なんだ。ゴミを漁って、物乞いして……とうとう食うものもなくなって、死にかけてた。", "f": "jimini_normal"},
+        {"say": "ジミニ", "t": "そんな俺を拾ってくれたのが、その人だった。", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……今は？", "f": "normal"},
+        {"say": "ジミニ", "t": "依頼中に死んだよ。ずいぶん前にな。", "f": "jimini_sad"},
+        {"say": "ジミニ", "t": "この布は、その人がくれた。「布一枚でも、巻いてれば生きる気になる」ってさ。", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……いい人だったんだな。", "f": "normal"},
+        {"say": "ジミニ", "t": "まあな！ だから俺、この団が好きなんだ。……お前もそう思ってくれてたら、嬉しいんだけど。", "f": "jimini_smile"},
+        {"say": "クロド", "t": "……金のためだ。", "f": "normal"},
+        {"say": "ジミニ", "t": "はいはい。でもさ、顔に書いてあるぜ。ここが居場所だって。", "f": "jimini_smile"},
+        {"say": "", "t": "――否定は、しなかった。"},
+        {"card": "第2章　完", "ms": 2600}
+    ]
+  ] },
+  3: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; } },
+        {"say": "ロピック", "t": "ミナト村。ここで荷を受け取って、ハルデンへ戻る。……ん？ 妙だな。", "f": "ropikku_normal"},
+        {"say": "ジミニ", "t": "静かすぎる。犬の鳴き声も、煙も。", "f": "jimini_surprise"},
+        {"say": "クオン", "t": "様子が変ね。この辺だけ、異質な空気を感じるわ。", "f": "kuon_normal"},
+        {"fade": "out", "ms": 600},
+        {"card": "空の村", "ms": 1600},
+        {"card": "", "ms": 300},
+        {"fade": "in", "ms": 700},
+        {"say": "", "t": "扉は開いたまま。食卓には冷めた食事。人影は、ない。争った跡も。"},
+        {"say": "ジミニ", "t": "……誰もいない。血の跡もない。まるで、全員が席を立っただけみたいだ。", "f": "jimini_sad"},
+        {"say": "クロド", "t": "……", "f": "normal"},
+        {"say": "ロピック", "t": "死体がないのは、一番たちが悪い。引き返す。全員、荷を置け。身軽にな。", "f": "ropikku_normal"},
+        {"say": "ジミニ", "t": "帝国兵……？ どうしてここに。", "f": "jimini_surprise"},
+        {"say": "クオン", "t": "見て。あの人たち、どこか様子がおかしい。目に、生気がないわ。", "f": "kuon_normal"},
+        {"say": "", "t": "帝国兵が、一斉にこちらを向いた。声はない。"},
+        {"say": "ロピック", "t": "戦闘準備！ 抜け！", "f": "ropikku_normal"},
+        {"battle": "hollow"},
+        { fn: () => bgm("kehai") },
+        {"say": "ジミニ", "t": "あいつら、なんなんだ……。斬っても、射抜いても、声ひとつ発しやしない。", "f": "jimini_sad"},
+        {"say": "クロド", "t": "……やるぞ。", "f": "angry"},
+        {"battle": "hollow"},
+        { fn: () => bgm("kehai") },
+        { fn: () => { bgm(''); } },
+        {"say": "クオン", "t": "不吉だわ。得体の知れない魔力を感じる。", "f": "kuon_normal"},
+        {"say": "ロピック", "t": "嫌な予感がする。みんな走れ！ 街道まで出るぞ。後ろは振り返るな。", "f": "ropikku_normal"},
+        {"card": "第3章　完", "ms": 2600}
+    ]
+  ] },
+  4: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; bgm('kaimetu'); } },
+        {"say": "ロピック", "t": "長年傭兵稼業をしているが、あんな連中は見たことがない。足音すら立てず、着実にこちらへ迫ってくる。", "f": "ropikku_normal"},
+        {"say": "団員ボルク", "t": "だ、団長……！ 後ろから、何か——"},
+        {"say": "", "t": "遠くで団員の悲鳴が上がり、ふつりと途切れた。"},
+        {"say": "ジミニ", "t": "団長。馬車はもう捨てましょう。", "f": "jimini_normal"},
+        {"say": "", "t": "黒い鎧の騎士が、道の先に立っていた。"},
+        {"say": "クオン", "t": "なんなの、あれは。", "f": "kuon_normal"},
+        {"say": "ジミニ", "t": "クロド！ 俺が援護するから、いつもみたいに決めてくれ！", "f": "jimini_normal"},
+        {"say": "クロド", "t": "ああ！", "f": "angry"},
+        {"battle": "knight"},
+        { fn: () => bgm("kaimetu") },
+        {"say": "クロド", "t": "くそ！ くそくそっ！ ……刃が、通らない！", "f": "angry"},
+        {"say": "ジミニ", "t": "おいおい……どうなってるんだ、これ……。", "f": "jimini_surprise"},
+        {"say": "ロピック", "t": "聞け。お前たち二人は走れ。俺とクオンで時間を稼ぐ。", "f": "ropikku_normal"},
+        {"say": "クロド", "t": "団長！", "f": "angry"},
+        {"say": "ロピック", "t": "団長命令だ。……お前たちが、一番生き延びる目がある。行け。", "f": "ropikku_normal"},
+        {"say": "クオン", "t": "ちょっと、勝手に決めないでよ。……まあ、付き合ってあげるけど。", "f": "kuon_normal"},
+        {"say": "クオン", "t": "行きなさい。あんたたちに、風の加護があらんことを。", "f": "kuon_normal"},
+        {"fade": "out", "ms": 900},
+        {"say": "", "t": "――画面が白くなり、音が途切れた。"},
+        { fn: () => { bgm(''); } },
+        {"fade": "in", "ms": 900},
+        {"say": "", "t": "――放たれた矢が、ジミニの背を貫いた。"},
+        { fn: () => { bgm('last'); } },
+        {"say": "クロド", "t": "ジミニ！ しっかりしろ！", "f": "surprise"},
+        {"say": "ジミニ", "t": "……はは。ドジった、な。", "f": "jimini_sad"},
+        {"say": "クロド", "t": "喋るな！ すぐ手当てを——", "f": "surprise"},
+        {"say": "ジミニ", "t": "お前さ、ずっと「金のため」って言ってたけど。", "f": "jimini_sad"},
+        {"say": "ジミニ", "t": "本当は、誰よりも、人を見捨てられないやつだ。俺は、知ってる。", "f": "jimini_sad"},
+        {"say": "ジミニ", "t": "これ、やる。……俺の一番の宝物だ。お前にならくれてやる。", "f": "jimini_sad"},
+        {"say": "", "t": "ジミニは額の青い布をほどき、クロドの手に握らせた。"},
+        {"say": "ジミニ", "t": "……生きろ。お前は、自由に。", "f": "jimini_sad"},
+        {"say": "クロド", "t": "ジミニ……おい、ジミニ！", "f": "sad"},
+        {"say": "", "t": "青い布だけが、手の中に残った。"},
+        {"card": "第4章　完", "ms": 2600},
+        {"card": "", "ms": 500},
+        { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); bgm(''); setGoal('第5章は準備中。フィールドを自由に歩けます'); } }
+    ]
+  ] },
+};
+
+function nextChapter(n) {
+    flags.ch = n + 1;
+    if (n < 4) runChapter(n + 1);
+}
+function runChapter(n) {
+    const c = CHAPTERS[n];
+    flags.ch = n; flags.part = 0;
+    const steps = c.intro.concat(c.parts[0]);
+    runSteps(steps, () => { if (n === 1 && flags.c1a && !flags.c1b) return; nextChapter(n); });
+}
 function talkMerchant() {
-    if (flags.done) return showDialog('隊商の商人', '……あの日のことは、忘れられんよ。あんたたちのおかげで、荷は無事だった。');
-    if (flags.m) return showDialog('隊商の商人', '頼んだぞ。荷が無事なら、報酬は弾む。');
-    runSteps([
-        { say: '隊商の商人', t: '護衛の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。' },
-        { say: '隊商の商人', t: '報酬は前金で半分、残りは町に着いてからだ。……頼んだぞ。' },
-        { say: H, t: '……承知した。', f: 'normal' },
-        { fn: () => { flags.m = 1; setGoal('ジミニのところへ戻る'); } }
-    ]);
+    if (flags.done) return showDialog('商人', '……あの日のことは、忘れられんよ。あんたたちのおかげで、荷は無事だった。');
+    if (flags.ch === 1 && flags.c1a && !flags.c1b) {
+        flags.c1b = 1; setGoal('');
+        return runSteps(CHAPTERS[1].parts[1], () => nextChapter(1));
+    }
+    showDialog('商人', '頼んだぞ。荷が無事なら、報酬は弾む。');
 }
-
 function talkElio() {
-    if (!flags.m) return showDialog(E, '商人なら荷馬車のそばだ。愛想よくな！ 顔つきが悪いと、依頼主がビビるぞ。', 'jimini_smile');
-    if (!flags.war) runWar();
-}
-
-function startChapter0() {
-    runSteps([
-        { fade: 'cut' },
-        { card: '序章　国境の依頼\n――すべての始まりの日', ms: 3200 },
-        { card: '', ms: 500 },
-        { fade: 'in', ms: 900 },
-        { say: E, t: 'おーい！ やっと来た。……もしかして、また寝坊か？', f: 'jimini_smile' },
-        { say: H, t: '……うるさい。依頼主は？', f: 'normal' },
-        { say: E, t: 'あそこの荷馬車の商人さ。隊商を国境の町まで護衛するだけ。楽な仕事だろ？', f: 'jimini_smile' },
-        { say: H, t: '楽な依頼ほど、裏がある。', f: 'normal' },
-        { say: E, t: 'はは、相変わらず疑り深いなぁ。大丈夫、何かあっても俺が先に見つけてやるよ。弓の腕は知ってるだろ？', f: 'jimini_smile' },
-        { say: E, t: 'まずは商人に挨拶してこい。', f: 'jimini_normal' },
-        { fn: () => { flags.intro = 1; setGoal('隊商の商人と話す'); } }
-    ]);
-}
-
-function runWar() {
-    flags.war = 1;
-    runSteps([
-        { say: E, t: '前金、半分ももらったのか？ 思ったより、いい仕事じゃん。', f: 'jimini_smile' },
-        { say: H, t: '祝杯は、無事に町へ着いてからだ。', f: 'normal' },
-        { say: E, t: 'はいはい。……なあ。たまには思わないか？ 金のためだけじゃなく、誰かのために剣を振れたらいいなって。', f: 'jimini_normal' },
-        { say: H, t: '……傭兵に、そんな贅沢はない。', f: 'normal' },
-        { say: E, t: 'そうかな。俺は、お前が思ってるより、お前のこと信用してるんだぜ。', f: 'jimini_smile' },
-        { shake: 700 },
-        { say: E, t: '……今の音。', f: 'jimini_surprise' },
-        { say: E, t: '砲声だ！ 国境の向こうから……近いぞ！', f: 'jimini_surprise' },
-        { say: '隊商の商人', t: 'ひっ……帝国軍だ！ 国境の砦が、もう落ちたのか……！' },
-        { say: E, t: '来るぞ！ 俺は後ろから援護する。前は任せた！', f: 'jimini_normal' },
-        { battle: 'soldier' },
-        { say: E, t: 'ははっ、さすが！ ……でも、数が多い。まだ来る！', f: 'jimini_surprise' },
-        { say: H, t: '囲まれる前に、突破する。', f: 'angry' },
-        { battle: 'captain' },
-        { say: E, t: 'やったか……！ お前、怪我は——', f: 'jimini_smile' },
-        { say: H, t: '……っ、後ろだ、ジミニ！！', f: 'surprise' },
-        { fade: 'out', ms: 700 },
-        { say: '', t: '――放たれた矢が、ジミニの胸を貫いた。' },
-        { say: H, t: 'ジミニ！ しっかりしろ！', f: 'surprise' },
-        { say: E, t: '……はは。ドジった、な。', f: 'jimini_sad' },
-        { say: H, t: '喋るな！ すぐ手当てを——', f: 'surprise' },
-        { say: E, t: 'いいから、聞けよ。……お前さ、ずっと「金のため」って言ってたけど。', f: 'jimini_sad' },
-        { say: E, t: '本当は、誰よりも、人を見捨てられないやつだ。俺は、知ってる。', f: 'jimini_sad' },
-        { say: E, t: 'これ、やる。……昔、俺を拾ってくれた人から貰った、お守りだ。', f: 'jimini_sad' },
-        { say: '', t: 'ジミニは額の青い布をほどき、俺の手に握らせた。' },
-        { say: E, t: '……生きろ。お前は、自由に、生きろ。', f: 'jimini_sad' },
-        { say: H, t: 'ジミニ……おい、ジミニ！', f: 'sad' },
-        { say: '', t: '青い布だけが、手の中に残った。' },
-        { card: '序章　完', ms: 2600 },
-        { card: '', ms: 500 },
-        { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); setGoal('第1章は準備中。フィールドを自由に歩けます'); } },
-        { fade: 'in', ms: 1200 },
-        { say: '', t: '【序章 完】 つづきは、第1章で。（いまはフィールドを自由に歩けます）' }
-    ]);
+    if (flags.c1a && !flags.c1b) return showDialog(E, '商人なら荷馬車のそばだ。愛想よくな！ 顔つきが悪いと、依頼主がビビるぞ。', 'jimini_smile');
+    showDialog(E, 'ん？ どうした？', 'jimini_smile');
 }
 
 // セーブ内容に合わせて、ワールドの状態を整える
@@ -2383,7 +2514,10 @@ function startStory(data) {
     Object.keys(flags).forEach(k => delete flags[k]);
     if (data && data.flags) Object.assign(flags, data.flags);
     applyWorld();
-    if (!flags.intro) startChapter0();
+    if (flags.done) return;
+    if (!flags.ch) flags.ch = 1;
+    if (flags.ch === 1 && flags.c1a) { setGoal('隊商の商人と話す'); return; }   // 野営地イベント後（商人待ち）から再開
+    runChapter(flags.ch);
 }
 
 openFront('tap');

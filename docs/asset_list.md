@@ -28,8 +28,11 @@
 | `opening.mp3` | オープニング/タイトル |
 | `battle.mp3` | 通常戦闘 |
 | `boss.mp3` | ボス戦 |
-| `journey_daytime.mp3` | 旅・昼（日常章用の予定・**未組込**） |
-| `giminis_last_breath.mp3` | ジミニ死亡場面（予定・**未組込**） |
+| `journey_daytime.mp3` | 旅・昼（第1〜2章。組込済 `journey`） |
+| `giminis_last_breath.mp3` | ジミニ死亡場面（第4章。組込済 `last`） |
+| `kehai.mp3` | 国境の気配（第3章。組込済） |
+| `kaimetu.mp3` | 壊滅戦（第4章・騎士戦。組込済） |
+| `yaei.mp3` | 野営地（第2章夜。組込済） |
 
 ## 動画 `assets/videos/`
 `opening1.mp4`（オープニング。ゲームに組込済）
