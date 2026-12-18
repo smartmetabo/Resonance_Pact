@@ -1269,7 +1269,7 @@ const NORMAL_BGS = ['grass', 'forest', 'town'];
 
 function layout() {
     const W = battleScreen.clientWidth, H = battleScreen.clientHeight;
-    return { W, H, hx: W * 0.70, hy: H * 0.80, fx: W * 0.27, fy: H * 0.70, ax: W * 0.87, ay: H * 0.66, gx: W * 0.64, gy: H * 0.56 };   // FF風：味方=右、敵=左
+    return { W, H, hx: W * 0.70, hy: H * 0.80, fx: W * 0.50, fy: H * 0.52, ax: W * 0.87, ay: H * 0.66, gx: W * 0.64, gy: H * 0.56 };   // FF風：味方=右、敵=左
 }
 
 function startBattle(kind) {
@@ -1298,9 +1298,10 @@ function startBattle(kind) {
         foe: Object.assign({ x: L.fx, y: L.fy, ox: 0, oy: 0, dir: 1, anim: 'idle', fi: 0, state: 'walk', st: 0, flash: 0, lift: 0, max: e.hp }, e)
     };
     B.foes = [B.foe];
-    const SLOT = [[-52, -62], [50, -28], [-44, 54]];
-    if (e.count > 1) { B.foe.size = (e.size || 1) * 0.72; B.foe.oy = 8; }
-    for (let i = 1; i < (e.count || 1); i++) B.foes.push(Object.assign({}, B.foe, { ox: SLOT[i - 1][0], oy: SLOT[i - 1][1] + 8, st: i * 0.7 }));
+    const n = e.count || 1, XS = { 1: [0], 2: [-72, 72], 3: [-108, 0, 108] }[Math.min(3, n)], YS = { 1: [0], 2: [0, 0], 3: [10, -8, 10] }[Math.min(3, n)];
+    B.foe.size = (e.size || 1) * (n > 1 ? 0.85 : 1.25); B.foe.ox = XS[0]; B.foe.oy = YS[0];
+    for (let i = 1; i < n; i++) B.foes.push(Object.assign({}, B.foe, { ox: XS[i], oy: YS[i], st: i * 0.7 }));
+    B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; });
     B.msg = (e.count > 1) ? (e.name + ' たちがあらわれた！') : B.msg;
     showMenu('main');
 }
@@ -1415,7 +1416,7 @@ function heroSkill(a, L) {
     if (a.step < 3 && fr >= hits[a.step][0]) {
         const [, d, ang] = hits[a.step];
         damageFoe(d, ang);
-        if (a.step === 2) pop(h.x, h.y - 130, 'FULL COMBO!', '#8fe3ff');
+        if (a.step === 2) 
         a.step++;
     }
     return t >= 0.95;
@@ -1425,11 +1426,11 @@ function guestFire(a, L) {
     const g = B.guest, f = B.foe, t = a.t;
     if (t > 0.35 && t < 0.8) {
         const k = (t - 0.35) / 0.45;
-        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(g.x - 30, f.x, k) + rand(-8, 8), y: mix(g.y - 60, f.y - 35, k) + rand(-8, 8), t: 0.1 * Math.random() });
+        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(L.W * 0.7, f.x, k) + rand(-8, 8), y: mix(L.H * 0.98, f.y - 35 * f.size, k) + rand(-8, 8), t: 0.1 * Math.random() });
     }
     if (a.step === 0 && t >= 0.8) {
         a.step = 1; const keep = B.foe;
-        B.foes.filter(o => !o.dead && o.hp > 0).forEach(o => {
+        const al = B.foes.filter(o => !o.dead && o.hp > 0); [al[Math.floor(Math.random() * al.length)]].filter(Boolean).forEach(o => {
             B.foe = o; damageFoe(rand(26, 32), 0.5, true);
             for (let i = 0; i < 28; i++) B.fx.push({ kind: 'ember', x: o.x + rand(-40, 40) * o.size, y: o.y - rand(0, 70) * o.size, t: -Math.random() * 0.2 });
         });
@@ -1442,7 +1443,7 @@ function heroFire(a, L) {
     HF(h, 'ready', t < 0.5 ? 0 : 1);
     if (t > 0.5 && t < 0.95) {
         const k = (t - 0.5) / 0.45;
-        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(h.x - 30, f.x, k) + rand(-8, 8), y: mix(h.y - 60, f.y - 35, k) + rand(-8, 8), t: 0.1 * Math.random() });
+        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(L.W * 0.5, f.x, k) + rand(-8, 8), y: mix(L.H * 0.98, f.y - 35 * f.size, k) + rand(-8, 8), t: 0.1 * Math.random() });
     }
     if (a.step === 0 && t >= 0.95) {
         a.step = 1;
@@ -1459,13 +1460,13 @@ function heroSupport(a) {
         a.step = 1;
         if (a.type === 'ether') {
             const v = Math.min(10, MP_MAX - B.mp);
-            B.mp += v; pop(h.x, h.y - 130, 'MP+' + v, '#8fe3ff');
+            B.mp += v; pop(layout().W - 90, layout().H - 96, 'MP+' + v, '#8fe3ff');
         } else {
             const v = Math.min(a.type === 'herb' ? 30 : 25, p.maxHp - p.hp);
-            p.hp += v; pop(h.x, h.y - 130, '+' + v, '#7dff9a');
+            p.hp += v; pop(layout().W - 90, layout().H - 96, '+' + v, '#7dff9a');
         }
         sound.playBlip(720);
-        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: h.x + (Math.random() - 0.5) * 80, y: h.y - Math.random() * 100, t: -Math.random() * 0.25 });
+        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: layout().W - 90 + (Math.random() - 0.5) * 120, y: layout().H - 90 - Math.random() * 40, t: -Math.random() * 0.25 });
     }
     return a.t >= 0.9;
 }
@@ -1486,7 +1487,7 @@ function allyBow(a, L) {
     if (a.step === 0 && t >= 0.6) { a.step = 1; sound.playBlip(900); }
     if (a.step === 1) {
         const k = Math.min(1, (t - 0.6) / 0.25);
-        al.arrow = { x: mix(al.x - 40, f.x + 20, k), y: mix(al.y - 64, f.y - 48, k) };
+        al.arrow = { x: mix(L.W * 0.85, f.x, k), y: mix(L.H * 0.98, f.y - 48 * f.size, k), x0: L.W * 0.85, y0: L.H * 0.98 };
         if (k >= 1) { a.step = 2; al.arrow = null; damageFoe(rand(12, 16), 0.4); B.tp = Math.min(100, B.tp + 10); }
     }
     return t >= 1.1;
@@ -1504,8 +1505,8 @@ function allyHerb(a, L) {
     if (a.step === 0 && a.t > 0.25) {
         a.step = 1;
         const v = Math.min(30, p.maxHp - p.hp); p.hp += v;
-        pop(B.hero.x, B.hero.y - 130, '+' + v, '#7dff9a'); sound.playBlip(720);
-        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: B.hero.x + (Math.random() - 0.5) * 80, y: B.hero.y - Math.random() * 100, t: -Math.random() * 0.25 });
+        pop(layout().W - 90, layout().H - 96, '+' + v, '#7dff9a'); sound.playBlip(720);
+        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: layout().W - 90 + (Math.random() - 0.5) * 120, y: layout().H - 90 - Math.random() * 40, t: -Math.random() * 0.25 });
     }
     return a.t >= 0.9;
 }
@@ -1526,7 +1527,7 @@ function foeAttack(a, L) {
             a.step = 1;
             const v = f.power + rand(0, 3);
             p.hp = Math.max(0, p.hp - v);
-            pop(B.hero.x, B.hero.y - 125, String(v), '#ff8a80');
+            pop(L.W - 90, L.H - 96, String(v), '#ff8a80'); B.hurt = 0.3;
             sound.playHit(); B.shake = 0.25; B.tp = Math.min(100, B.tp + 8);
         }
         if (a.step === 1 && t < charge + dur + 0.3) HF(B.hero, 'hit', Math.floor((t - charge) * 12) % 2);
@@ -1535,7 +1536,7 @@ function foeAttack(a, L) {
 }
 
 function startEnemyTurn() {
-    B.queue = B.foes.filter(o => !o.dead && o.hp > 0); B.foe = B.queue.shift(); B.turn = 'hero';
+    B.tgt = B.foe; B.queue = B.foes.filter(o => !o.dead && o.hp > 0); B.foe = B.queue.shift(); B.turn = 'hero';
     launchFoe();
 }
 function launchFoe() {
@@ -1548,7 +1549,7 @@ function updateBattle(dt) {
     if (!B) return;
     const L = layout(), h = B.hero, f = B.foe, p = gameState.player, al = B.ally;
     B.t += dt;
-    B.shake = Math.max(0, B.shake - dt);
+    B.shake = Math.max(0, B.shake - dt); B.hurt = Math.max(0, (B.hurt || 0) - dt);
     B.warn = Math.max(0, B.warn - dt);
     B.foes.forEach(o => { o.flash = Math.max(0, o.flash - dt); });
     B.pops.forEach(o => o.t += dt); B.pops = B.pops.filter(o => o.t < 0.9);
@@ -1580,7 +1581,7 @@ function updateBattle(dt) {
     B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; o.lift = 0; o.state = 'walk'; o.anim = 'idle'; if (o.hp <= 0) o.dead = true; });
     const alive = B.foes.filter(o => !o.dead);
     const midQueue = a.type === 'enemy' && B.queue && B.queue.length;
-    if (!midQueue && alive.length) B.foe = alive[0];
+    if (!midQueue && alive.length) { const keep = (a.type === 'enemy' ? B.tgt : B.foe); B.foe = (keep && !keep.dead) ? keep : alive[0]; }
     if (p.hp <= 0) { B.over = 'lose'; HF(h, 'down', 0); showMenu('main'); }
     else if (!alive.length) {
         B.over = 'win';
@@ -1664,7 +1665,14 @@ function renderBattle() {
         const fi = (B.act && B.act.type === 'ally_kuon' && B.act.t > 0.2 && B.act.t < 0.9) ? 1 : Math.floor(B.t * 2);
         drawSpr(bctx, 'kuon', 'idle_se', fi, g.x, g.y, BSC, true);
     };
-    [...B.foes.map(o => [o.y, () => foe(o)]), [h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
+    // ドラクエ方式：味方は背面で画面外。敵だけを描く（味方の絵は後日）
+    const SHOW_PARTY = false;
+    [...B.foes.map(o => [o.y, () => foe(o)]), ...(SHOW_PARTY ? [[h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]] : [])].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
+    if (B.foes.filter(o => !o.dead).length > 1 && !B.over && !B.act) {   // 攻撃対象のしるし
+        bctx.fillStyle = '#ffd24a'; const t = B.foe, ty = t.y - 150 * t.size - 6 + Math.sin(B.t * 8) * 3;
+        bctx.beginPath(); bctx.moveTo(t.x - 9, ty - 12); bctx.lineTo(t.x + 9, ty - 12); bctx.lineTo(t.x, ty); bctx.fill();
+    }
+    const arw = B.ally && B.ally.arrow; if (arw) { bctx.strokeStyle = '#f5f0d0'; bctx.lineWidth = 3; bctx.beginPath(); bctx.moveTo(arw.x, arw.y); bctx.lineTo(arw.x + (arw.x0 - arw.x) * 0.06, arw.y + (arw.y0 - arw.y) * 0.06); bctx.stroke(); }
 
     B.fx.forEach(o => {
         if (o.t < 0) return;
@@ -1685,6 +1693,7 @@ function renderBattle() {
         }
     });
 
+    if (B.hurt > 0) { bctx.fillStyle = `rgba(200,20,20,${Math.min(.45, B.hurt * 1.6)})`; bctx.fillRect(-8, -8, W + 16, H + 16); }
     bctx.textAlign = 'center';
     bctx.font = 'bold 20px DotGothic16, sans-serif';
     B.pops.forEach(o => {
@@ -1701,7 +1710,7 @@ function renderBattle() {
     bctx.fillStyle = B.warn > 0 ? '#fff' : '#fde68a'; bctx.fillText(B.msg, W / 2, 27);
     // 右上：敵の情報（左上は「逃げる」ボタン）
     panel(W - 160, 46, 150, 40);
-    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name, W - 150, 63);
+    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), W - 150, 63);
     bar(W - 150, 72, 130, f.hp / f.max, '#e5564b');
     // 右下：味方の情報
     const x = W - 164, y = H - 82, p = gameState.player;
@@ -1728,6 +1737,12 @@ cmdList.addEventListener('pointerdown', e => {
 fleeBtn.addEventListener('pointerdown', e => { e.preventDefault(); sound.init(); flee(); });
 actionBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); timingTap(); });
 // 必殺中は画面のどこを押してもOK（防御は専用ボタンのみ）
+bCanvas.addEventListener('pointerdown', e => {
+    if (!B || B.over || B.act || B.turn !== 'hero' || B.foes.length < 2) return;
+    const r = bCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const hit = B.foes.filter(o => !o.dead && Math.abs(x - o.x) < 62 * o.size && y < o.y + 14 && y > o.y - 150 * o.size).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    if (hit && hit !== B.foe) { B.foe = hit; sound.playBlip(620); }
+});
 [battleScreen, battlePad].forEach(el => {
     el.addEventListener('pointerdown', () => { if (B && B.act && B.act.type === 'skill') timingTap(); });
     el.addEventListener('contextmenu', e => e.preventDefault());
