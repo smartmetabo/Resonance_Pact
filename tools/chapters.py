@@ -13,7 +13,7 @@ def face(k, f):
         face.n = getattr(face, 'n', 0) + 1
         return ['mob_a', 'mob_b', 'mob_c'][face.n % 3]
     return None
-HEAL = "gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20;"
+HEAL = "gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax();"
 
 CH = {}
 CH['1'] = dict(title='第1章　灰の依頼', bgm='journey', parts=[

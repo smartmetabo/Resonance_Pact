@@ -1242,7 +1242,46 @@ const actionBtn = document.getElementById('action-btn');
 const fleeBtn = document.getElementById('flee-btn');
 
 const HERO_DEF = 10;                       // 主人公の防御力（パリィの軽減率に影響）
-const MP_MAX = 20;
+
+// ===== ステータス・装備・成長 =====
+// 基本値 STR/INT/VIT/MND/DEX/AGI/LUK → 派生 ATK/MTK/DEF/MEF/HIT/SPD/CRT。レベルUPごとにSP+5を振り分け
+const STATS = [['STR', 'ATK', 'ちから'], ['INT', 'MTK', 'ちえ'], ['VIT', 'DEF', 'たいりょく'], ['MND', 'MEF', 'せいしん'], ['DEX', 'HIT', 'きよう'], ['AGI', 'SPD', 'すばやさ'], ['LUK', 'CRT', 'うん']];
+const BASE_ST = { STR: 10, INT: 6, VIT: 8, MND: 6, DEX: 8, AGI: 8, LUK: 5 };
+const EQUIP_DB = {
+    w0: { slot: 'weapon', name: '旅人の剣', atk: 0 },
+    w1: { slot: 'weapon', name: '鉄の剣', atk: 6 },
+    w2: { slot: 'weapon', name: '風切りの剣', atk: 12, b: { AGI: 2 } },
+    a0: { slot: 'armor', name: '旅の服', def: 0 },
+    a1: { slot: 'armor', name: '革の鎧', def: 4 },
+    a2: { slot: 'armor', name: '風のマント', def: 7, mef: 4 },
+    c1: { slot: 'acc', name: '守りの指輪', def: 3 },
+    c2: { slot: 'acc', name: '力の腕輪', b: { STR: 3 } },
+    c3: { slot: 'acc', name: '韋駄天のお守り', b: { AGI: 4, LUK: 2 } }
+};
+const SLOT_NAME = { weapon: '武器', armor: '防具', acc: 'アクセサリ' };
+const CH_GRANT = { 2: ['w1', 'c1'], 3: ['a1'], 5: ['c2'], 7: ['w2'], 8: ['a2'], 9: ['c3'] };
+function PL() {
+    if (!flags.pl) flags.pl = { lv: 1, exp: 0, sp: 0, st: Object.assign({}, BASE_ST), eq: { weapon: 'w0', armor: 'a0', acc: null }, inv: ['w0', 'a0'] };
+    return flags.pl;
+}
+function eqBonus(k) { const q = PL().eq; let v = 0; for (const sl in q) { const it = q[sl] && EQUIP_DB[q[sl]]; if (it && it[k]) v += it[k]; } return v; }
+function stTotal(k) { const q = PL().eq; let v = PL().st[k]; for (const sl in q) { const it = q[sl] && EQUIP_DB[q[sl]]; if (it && it.b && it.b[k]) v += it.b[k]; } return v; }
+function derived() {
+    const t = {}; STATS.forEach(([k]) => t[k] = stTotal(k));
+    return { ATK: t.STR * 2 + eqBonus('atk'), MTK: t.INT * 2 + eqBonus('mtk'), DEF: Math.round(t.VIT * 1.5) + eqBonus('def'), MEF: Math.round(t.MND * 1.5) + eqBonus('mef'),
+        HIT: t.DEX + 80 + eqBonus('hit'), SPD: t.AGI + eqBonus('spd'), CRT: Math.round(t.LUK / 2 * 10) / 10 + eqBonus('crt'), tot: t };
+}
+const mpMax = () => 8 + stTotal('INT') * 2;
+const hpMax = () => 26 + stTotal('VIT') * 3;
+function recalcMax() { const p = gameState.player; p.maxHp = hpMax(); if (p.hp > p.maxHp) p.hp = p.maxHp; if (typeof flags.mp === 'number') flags.mp = Math.min(flags.mp, mpMax()); }
+const expNeed = lv => 30 + lv * 20;
+function gainExp(n) {
+    const P = PL(); let ups = 0; P.exp += n;
+    while (P.lv < 30 && P.exp >= expNeed(P.lv)) { P.exp -= expNeed(P.lv); P.lv++; P.sp += 5; ups++; }
+    return ups;
+}
+function grantChapter(n) { (CH_GRANT[n] || []).forEach(id => { const P = PL(); if (!P.inv.includes(id)) { P.inv.push(id); flags.newEq = 1; } }); }
+function eqText(it) { const o = []; for (const [k, l] of [['atk', 'ATK'], ['mtk', 'MTK'], ['def', 'DEF'], ['mef', 'MEF'], ['hit', 'HIT'], ['spd', 'SPD'], ['crt', 'CRT']]) if (it[k]) o.push(l + '+' + it[k]); if (it.b) for (const k in it.b) o.push(k + '+' + it.b[k]); return o.join(' ') || '−'; }
 const COMBO_TIME = [0.80, 0.70, 0.65];     // 各コンボでリングが重なるまでの秒数
 const COMBO_WINDOW = 0.14;                 // タイミング判定の許容（秒）
 const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、通常攻撃(24〜30)より低くなる
@@ -1288,7 +1327,7 @@ function startBattle(kind) {
     sound.startBgm(e.bgm || (e.boss ? 'boss' : 'normal'));
     const L = layout();
     B = {
-        t: 0, over: null, overT: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : MP_MAX), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
+        t: 0, over: null, overT: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
         msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
         bg: e.bg || (e.boss ? 'ruins' : NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)]),
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
@@ -1332,7 +1371,7 @@ function showMenu(name) {
     }[name] : {
         main: [['attack', 'こうげき', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['magic', '魔法', 'MP' + B.mp, 'mag'], ['item', 'アイテム', '', 'itm']],
         magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full], ['back', 'もどる', '', '']],
-        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= MP_MAX], ['back', 'もどる', '', '']]
+        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['back', 'もどる', '', '']]
     }[name];
     const lock = !!(B.act || B.over);
     cmdList.innerHTML = items.map(([k, label, sub, cls, off]) =>
@@ -1403,7 +1442,13 @@ function heroAttack(a, L) {
     const h = B.hero, t = a.t;
     const fr = Math.min(4, Math.floor(t / 0.10));
     HF(h, 'attack', fr);
-    if (a.step === 0 && fr >= 3) { a.step = 1; damageFoe(rand(24, 30), -0.8); B.tp = Math.min(100, B.tp + 15); }
+    if (a.step === 0 && fr >= 3) {
+        a.step = 1;
+        const D = derived(), f = B.foe;
+        if (Math.random() * 100 >= Math.min(100, Math.max(40, D.HIT + 7 - (f.eva || 0)))) { pop(f.x, f.y - 70 - 20 * f.size, 'MISS', '#cfd6ff'); sound.playBlip(260); }
+        else { const crit = Math.random() * 100 < D.CRT; let d = Math.round(D.ATK * 1.15 * (0.9 + Math.random() * 0.2)); if (crit) { d = Math.round(d * 1.5); pop(f.x, f.y - 100 - 20 * f.size, 'CRITICAL!', '#ffb347'); } damageFoe(d, -0.8); }
+        B.tp = Math.min(100, B.tp + 15);
+    }
     return t >= 0.75;
 }
 
@@ -1412,7 +1457,7 @@ function heroSkill(a, L) {
     const h = B.hero, t = a.t;
     const fr = Math.min(5, Math.floor(t / 0.13));
     HF(h, 'special', fr);
-    const hits = [[1, 14, -0.9], [3, 14, 0.7], [5, 24, -0.1]];
+    const AT = derived().ATK, hits = [[1, Math.round(AT * 0.55), -0.9], [3, Math.round(AT * 0.55), 0.7], [5, Math.round(AT * 0.95), -0.1]];
     if (a.step < 3 && fr >= hits[a.step][0]) {
         const [, d, ang] = hits[a.step];
         damageFoe(d, ang);
@@ -1447,7 +1492,7 @@ function heroFire(a, L) {
     }
     if (a.step === 0 && t >= 0.95) {
         a.step = 1;
-        damageFoe(rand(36, 44), 0.5, true);
+        damageFoe(Math.round(derived().MTK * 3.3 * (0.9 + Math.random() * 0.2)), 0.5, true);
         for (let i = 0; i < 40; i++) B.fx.push({ kind: 'ember', x: f.x + rand(-40, 40) * f.size, y: f.y - rand(0, 70) * f.size, t: -Math.random() * 0.2 });
     }
     return t >= 1.4;
@@ -1459,7 +1504,7 @@ function heroSupport(a) {
     if (a.step === 0 && a.t > 0.25) {
         a.step = 1;
         if (a.type === 'ether') {
-            const v = Math.min(10, MP_MAX - B.mp);
+            const v = Math.min(10, mpMax() - B.mp);
             B.mp += v; pop(layout().W - 90, layout().H - 96, 'MP+' + v, '#8fe3ff');
         } else {
             const v = Math.min(a.type === 'herb' ? 30 : 25, p.maxHp - p.hp);
@@ -1525,10 +1570,14 @@ function foeAttack(a, L) {
         if (!f.spr) f.lift = Math.sin(k * Math.PI) * 40;
         if (a.step === 0 && k >= 0.5) {
             a.step = 1;
-            const v = f.power + rand(0, 3);
-            p.hp = Math.max(0, p.hp - v);
-            pop(L.W - 90, L.H - 96, String(v), '#ff8a80'); B.hurt = 0.3;
-            sound.playHit(); B.shake = 0.25; B.tp = Math.min(100, B.tp + 8);
+            const D = derived();
+            if (Math.random() * 100 < Math.min(25, D.SPD * 0.5)) { pop(L.W - 90, L.H - 96, 'かわした！', '#cfd6ff'); sound.playBlip(420); }
+            else {
+                const v = Math.max(1, Math.round((f.power + rand(0, 3)) * 100 / (100 + (f.magic ? D.MEF : D.DEF) * 3)));
+                p.hp = Math.max(0, p.hp - v);
+                pop(L.W - 90, L.H - 96, String(v), '#ff8a80'); B.hurt = 0.3;
+                sound.playHit(); B.shake = 0.25; B.tp = Math.min(100, B.tp + 8);
+            }
         }
         if (a.step === 1 && t < charge + dur + 0.3) HF(B.hero, 'hit', Math.floor((t - charge) * 12) % 2);
     }
@@ -1587,6 +1636,8 @@ function updateBattle(dt) {
         B.over = 'win';
         B.goldTotal = B.foes.reduce((n, o) => n + (o.gold || 0), 0);
         p.gold += B.goldTotal;
+        B.expTotal = B.foes.reduce((n, o) => n + (o.exp ?? Math.round(o.max / 5 + o.power * 1.5)), 0);
+        B.lvUp = gainExp(B.expTotal); if (B.lvUp) { recalcMax(); B.msg = 'レベルが ' + PL().lv + ' に上がった！ SP+' + (B.lvUp * 5); }
         document.getElementById('hud-gold').textContent = p.gold;
         showMenu('main');
     } else if (midQueue) { B.foe = B.queue.shift(); launchFoe(); }
@@ -1717,7 +1768,7 @@ function renderBattle() {
     panel(x, y, 154, 72);
     bctx.fillStyle = '#fff'; bctx.fillText(`HP ${p.hp}/${p.maxHp}`, x + 10, y + 18);
     bar(x + 10, y + 24, 134, p.hp / p.maxHp, '#35c96a');
-    bctx.fillStyle = '#fff'; bctx.fillText('MP', x + 10, y + 46); bar(x + 36, y + 39, 108, B.mp / MP_MAX, '#b07cf0');
+    bctx.fillStyle = '#fff'; bctx.fillText('MP', x + 10, y + 46); bar(x + 36, y + 39, 108, B.mp / mpMax(), '#b07cf0');
     bctx.fillStyle = '#fff'; bctx.fillText('TP', x + 10, y + 63); bar(x + 36, y + 56, 108, B.tp / 100, '#4cb8f5');
 
     if (B.over) {
@@ -1725,7 +1776,7 @@ function renderBattle() {
         bctx.font = 'bold 28px DotGothic16, sans-serif';
         panel(30, H * 0.56 - 34, W - 60, 50);
         bctx.fillStyle = '#fff3c0';
-        bctx.fillText(B.over === 'win' ? `勝利！ +${B.goldTotal || 0}ゴート` : '力尽きた…', W / 2, H * 0.56);
+        bctx.fillText(B.over === 'win' ? `勝利！ +${B.goldTotal || 0}G  EXP+${B.expTotal || 0}` + (B.lvUp ? `  Lv${PL().lv}！` : '') : '力尽きた…', W / 2, H * 0.56);
     }
 }
 
@@ -2343,12 +2394,12 @@ tapOn('fr-movie', () => {});
 // ===== FF風メニュー =====
 // 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 右へドラッグ=決定 / 左へドラッグ=もどる / 空きをタップ=カーソル位置を決定
 const FM = { sel: 0, cur: 0, mode: 'main', tab: 0, cmds: [
-    ['items','アイテム'],['magic','まほう'],['equip','そうび','準備中'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['save','セーブ'],['close','とじる']] };
+    ['items','アイテム'],['magic','まほう'],['equip','そうび'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['save','セーブ'],['close','とじる']] };
 const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].filter(Boolean);
 function fmParty() {
-    const p = gameState.player, mp = typeof flags.mp === 'number' ? flags.mp : MP_MAX;
-    const L = [{ id: 'kurodo', name: 'クロド', job: '風使いの戦士', face: flags.done ? 'normal' : 'nb_normal', hp: p.hp, mhp: p.maxHp, mp, mmp: MP_MAX }];
-    if (!flags.done) L.push({ id: 'jimini', name: 'ジミニ', job: '弓使い', face: 'jimini_normal', hp: 40, mhp: 40, mp: 8, mmp: 8, guest: true });
+    const p = gameState.player, mp = typeof flags.mp === 'number' ? flags.mp : mpMax();
+    const L = [{ id: 'kurodo', name: 'クロド', job: '風使いの戦士', lv: PL().lv, face: flags.done ? 'normal' : 'nb_normal', hp: p.hp, mhp: p.maxHp, mp, mmp: mpMax() }];
+    if (!flags.done) L.push({ id: 'jimini', name: 'ジミニ', job: '弓使い', lv: 1, face: 'jimini_normal', hp: 40, mhp: 40, mp: 8, mmp: 8, guest: true });
     return L;
 }
 const fmEl = id => document.getElementById(id);
@@ -2365,9 +2416,9 @@ function fmMove(d) {
 }
 function fmRenderMain() {
     fmEl('fm-main').classList.remove('off'); fmEl('fm-sub').classList.remove('on'); FM.mode = 'main'; FM.cur = FM.sel;
-    fmEl('fm-party').innerHTML = fmParty().map(c => '<div class="fm-p"><img src="' + FACES[c.face] + '"><div style="flex:1;min-width:0"><div class="nm">' + c.name + (c.guest ? ' <small style="font-size:10px;color:#aab3ee">同行中</small>' : '') + '</div><div class="st">' + c.job + '　Lv.1</div>' +
+    fmEl('fm-party').innerHTML = fmParty().map(c => '<div class="fm-p"><img src="' + FACES[c.face] + '"><div style="flex:1;min-width:0"><div class="nm">' + c.name + (c.guest ? ' <small style="font-size:10px;color:#aab3ee">同行中</small>' : '') + '</div><div class="st">' + c.job + '　Lv.' + c.lv + '</div>' +
         '<div class="st">HP ' + c.hp + '/' + c.mhp + '</div>' + fmBar(c.hp, c.mhp, c.hp / c.mhp < .3 ? '#ff6b6b' : '#6bdc6b') + '<div class="st">MP ' + c.mp + '/' + c.mmp + '</div>' + fmBar(c.mp, c.mmp, '#58a8ff') + '</div></div>').join('');
-    fmEl('fm-cmds').innerHTML = FM.cmds.map((c, i) => { const off = c[2] && !(c[0] === 'pact' && flags.pact1); return '<div class="fm-c' + (off ? ' off' : '') + '" data-i="' + i + '">' + c[1] + (off ? '<small>' + c[2] + '</small>' : '') + '</div>'; }).join('');
+    fmEl('fm-cmds').innerHTML = FM.cmds.map((c, i) => { const off = c[2] && !(c[0] === 'pact' && flags.pact1); return '<div class="fm-c' + (off ? ' off' : '') + '" data-i="' + i + '">' + c[1] + (off ? '<small>' + c[2] + '</small>' : ((c[0] === 'status' && PL().sp > 0) || (c[0] === 'equip' && flags.newEq) ? '<small>●</small>' : '')) + '</div>'; }).join('');
     fmEl('fm-gold').textContent = gameState.player.gold + ' G';
     fmEl('fm-goal').textContent = flags.goal ? '目的：' + flags.goal : '';
     fmCur();
@@ -2395,20 +2446,20 @@ function fmHoriz(dir) {
     }
     if (dir > 0) el.click(); else fmBack();         // 列が1つなら 右=決定 / 左=もどる（メイン画面ならメニューを閉じる）
 }
-function fmBack() { if (FM.mode === 'main') return closeMenu(); fmMsg(''); fmRenderMain(); }
+function fmBack() { if (FM.mode === 'main') return closeMenu(); fmMsg(''); if (FM.up) { const u = FM.up; FM.up = null; return u(false); } fmRenderMain(); }
 function fmItems(keep) {
-    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? MP_MAX, tabs = ['どうぐ', 'たいせつなもの'];
+    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['どうぐ', 'たいせつなもの'];
     if (FM.mode === 'main') FM.tab = 0;
-    if (FM.tab === 0) fmSub('アイテム', [{ l: 'キュアハーブ', r: '×' + h, off: h <= 0 || p.hp >= p.maxHp }, { l: 'エーテル', r: '×' + e, off: e <= 0 || mp >= MP_MAX }], i => {
+    if (FM.tab === 0) fmSub('アイテム', [{ l: 'キュアハーブ', r: '×' + h, off: h <= 0 || p.hp >= p.maxHp }, { l: 'エーテル', r: '×' + e, off: e <= 0 || mp >= mpMax() }], i => {
         if (i === 0 && h > 0 && p.hp < p.maxHp) { flags.herbs = h - 1; p.hp = Math.min(p.maxHp, p.hp + 30); fmEl('hud-hp').textContent = p.hp; fmMsg('クロドのHPが回復した！'); }
-        else if (i === 1 && e > 0 && mp < MP_MAX) { flags.ethers = e - 1; flags.mp = Math.min(MP_MAX, mp + 10); fmMsg('クロドのMPが回復した！'); }
+        else if (i === 1 && e > 0 && mp < mpMax()) { flags.ethers = e - 1; flags.mp = Math.min(mpMax(), mp + 10); fmMsg('クロドのMPが回復した！'); }
         else { fmMsg('いまは使えない。'); return; }
         fmItems(true);
     }, tabs, keep);
     else { const K = KEY_ITEMS(); fmSub('アイテム', K.map(k => ({ l: k.l })), i => fmMsg(K[i].d), tabs, keep); }
 }
 function fmMagic() {
-    const p = gameState.player, mp = flags.mp ?? MP_MAX;
+    const p = gameState.player, mp = flags.mp ?? mpMax();
     fmSub('まほう', [{ l: 'ファイア', r: 'MP6', off: true }, { l: 'ヒール', r: 'MP5', off: mp < 5 || p.hp >= p.maxHp }], i => {
         if (i === 1 && mp >= 5 && p.hp < p.maxHp) { flags.mp = mp - 5; p.hp = Math.min(p.maxHp, p.hp + 25); fmEl('hud-hp').textContent = p.hp; fmMsg('ヒール！ クロドのHPが回復した！'); fmMagic(); }
         else fmMsg(i === 0 ? 'ファイアは戦闘中に使える。' : 'いまは使えない。');
@@ -2418,15 +2469,37 @@ function fmPact() {
     const P = [flags.pact1 ? { l: '神獣ベクト', d: '約束の欠片。敗北の底で結んだ最初の盟約。そうび・習得は準備中。' } : null].filter(Boolean);
     fmSub('盟約', P.map(k => ({ l: k.l })), i => fmMsg(P[i].d));
 }
-function fmStatus() {
-    const c = fmParty()[0];
-    fmSub('ステータス', [{ l: 'クロド', r: c.job }, { l: 'レベル', r: '1' }, { l: 'HP', r: c.hp + ' / ' + c.mhp }, { l: 'MP', r: c.mp + ' / ' + c.mmp }, { l: 'そうび', r: '準備中' }, { l: '盟約', r: '準備中' }], () => {});
-    fmEl('fm-sub').insertAdjacentHTML('afterbegin', '<img src="' + FACES[c.face] + '" style="width:96px;height:96px;align-self:center;border:2px solid #fff;image-rendering:pixelated">');
+function fmStatus(keep) {
+    const c = fmParty()[0], P = PL(), D = derived(), p = gameState.player;
+    const rows = STATS.map(([k, d, n]) => ({ l: k + ' ' + D.tot[k] + (P.sp > 0 ? '　＋' : ''), r: d + ' ' + D[d] + (d === 'HIT' || d === 'CRT' ? '%' : ''), off: P.sp <= 0 }));
+    fmSub('ステータス', rows, i => {
+        if (P.sp <= 0) return fmMsg('SPがない。');
+        P.sp--; P.st[STATS[i][0]]++; recalcMax(); sound.playBlip(700);
+        fmMsg(STATS[i][0] + 'が上がった！'); fmStatus(true);
+    }, null, keep);
+    fmEl('fm-sub').firstChild.insertAdjacentHTML('afterend', '<div style="display:flex;gap:10px;align-items:center"><img src="' + FACES[c.face] + '" style="width:72px;height:72px;border:2px solid #fff;image-rendering:pixelated;flex:none"><div style="font-size:14px;line-height:1.5">クロド　Lv.' + P.lv + '<br>EXP ' + P.exp + ' / ' + expNeed(P.lv) + '<br>HP ' + p.hp + '/' + p.maxHp + '　MP ' + (flags.mp ?? mpMax()) + '/' + mpMax() + '<br><span style="color:#ffd24a">SP ' + P.sp + '</span></div></div>');
+}
+function fmEquip(keep) {
+    const P = PL(); FM.up = null; flags.newEq = 0;
+    const rows = ['weapon', 'armor', 'acc'].map(sl => { const it = EQUIP_DB[P.eq[sl]]; return { l: SLOT_NAME[sl] + '　' + (it ? it.name : '（なし）'), r: it ? eqText(it) : '' }; });
+    fmSub('そうび', rows, i => fmEquipPick(['weapon', 'armor', 'acc'][i]), null, keep);
+    const D = derived();
+    fmEl('fm-sub').firstChild.insertAdjacentHTML('afterend', '<div style="font-size:13px;color:#dfe4ff;line-height:1.5">ATK ' + D.ATK + '　MTK ' + D.MTK + '　DEF ' + D.DEF + '　MEF ' + D.MEF + '<br>HIT ' + D.HIT + '　SPD ' + D.SPD + '　CRT ' + D.CRT + '%</div>');
+}
+function fmEquipPick(sl) {
+    const P = PL(), ids = P.inv.filter(id => EQUIP_DB[id].slot === sl);
+    const rows = ids.map(id => ({ l: (P.eq[sl] === id ? '▶ ' : '') + EQUIP_DB[id].name, r: eqText(EQUIP_DB[id]) }));
+    if (sl === 'acc') rows.push({ l: 'はずす', r: '' });
+    fmSub(SLOT_NAME[sl], rows, i => {
+        P.eq[sl] = ids[i] || null; recalcMax(); sound.playBlip(640);
+        fmMsg(ids[i] ? EQUIP_DB[ids[i]].name + 'をそうびした！' : 'はずした。'); fmEquip(true);
+    });
+    FM.up = fmEquip;
 }
 function fmCmd(i) {
     const c = FM.cmds[i]; FM.sel = i; sound.playBlip(560); fmMsg('');
     if (c[2] && !(c[0] === 'pact' && flags.pact1)) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
-    ({ pact: fmPact, items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
+    ({ equip: () => fmEquip(false), pact: fmPact, items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
 }
 function openMenu() {
@@ -2561,7 +2634,7 @@ function bgm(name) { stopTheme(); if (name && sound.isInitialized) playTheme(nam
 const CHAPTERS = {
   1: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "団員の声", "t": "おーい、飯まだかー！", "f": "mob_b"},
         {"say": "メエタ", "t": "ミストラ、キミ、ぼくのパン食べた？", "f": "meeta_normal"},
         {"say": "ミストラ", "t": "食べてないわよ。あんた、夜中に何か食べてたじゃない。…覚えてないの？口の端、何かついてるわよ。", "f": "mistora_normal"},
@@ -2621,7 +2694,7 @@ const CHAPTERS = {
   ] },
   2: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('village', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('village', 0); } },
         {"say": "村長", "t": "いやはや…森にスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。"},
         {"say": "クロド", "t": "……安いな。", "f": "normal"},
         {"say": "ジミニ", "t": "まあまあ。村長さん、その報酬に加えて、薬草の束を少し分けてもらうってのはどうです？ 現物払いなら、そちらも助かるでしょ？", "f": "jimini_smile"},
@@ -2666,7 +2739,7 @@ const CHAPTERS = {
   ] },
   3: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "ロピック", "t": "ミナト村。ここで荷を受け取って、ハルデンへ戻る。……ん？ 妙だな。", "f": "ropikku_normal"},
         {"say": "ジミニ", "t": "静かすぎますね。まだこんな明るい時間なのに。", "f": "jimini_surprise"},
         {"say": "クオン", "t": "確かに様子が変ね。この辺だけ異質よ。", "f": "kuon_surprise"},
@@ -2698,7 +2771,7 @@ const CHAPTERS = {
   ] },
   4: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; bgm('kaimetu'); setEvBg('nroad', .1); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); bgm('kaimetu'); setEvBg('nroad', .1); } },
         {"say": "ロピック", "t": "長年傭兵稼業をしているがこんな経験ははじめてだ。この世で知らぬことはもうないと思っていたんだが。", "f": "ropikku_normal"},
         {"say": "メエタ", "t": "だ、団長……！ 後ろから、何か——", "f": "meeta_normal"},
         {"say": "", "t": "遠くで悲鳴が上がり、ふつりと途切れた。"},
@@ -2744,7 +2817,7 @@ const CHAPTERS = {
   ] },
   5: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "何日歩いたのか、分からない。"},
         {"say": "", "t": "足を止めれば、あいつの背中が浮かぶ。だから止まらなかった。"},
         {"say": "老人", "t": "……あんた、傭兵か。北へ行くな。月が昇る所には、人が戻らん。"},
@@ -2761,7 +2834,7 @@ const CHAPTERS = {
   ] },
   6: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('fort', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "ラーマ", "t": "傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。"},
         {"say": "クロド", "t": "……それだけで十分だ。", "f": "normal"},
         {"say": "ラーマ", "t": "ははっ、安上がりでいい。名前は。"},
@@ -2783,7 +2856,7 @@ const CHAPTERS = {
   ] },
   7: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('church', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('church', 0); } },
         {"say": "", "t": "王国領の国境。廃教会に、王家の使いが隠れていた。"},
         {"say": "エマ", "t": "お願いです。わたくしを解放軍に加えてください。帝国から王国を取り戻したいのです。"},
         {"say": "ラーマ", "t": "構わないが……血に塗れる覚悟はおありか、姫様。"},
@@ -2804,7 +2877,7 @@ const CHAPTERS = {
   ] },
   8: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('fort', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "エマ", "t": "クロド。あなたを、わたくし直属の騎士に任じます。"},
         {"say": "クロド", "t": "俺は傭兵だ。誓いも、国も、持ってない。", "f": "normal"},
         {"say": "エマ", "t": "だから、あなたにお願いするのです。誓いの重さを、あなたは知っているでしょう。"},
@@ -2820,7 +2893,7 @@ const CHAPTERS = {
   ] },
   9: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "帝都。人々は無言で、目に光がない。"},
         {"say": "ハルシ", "t": "本当のことなど、ひとつもないよ。"},
         {"say": "ハルシ", "t": "お前の記憶の中のあの男も、本当にそう言ったのか。"},
@@ -2839,7 +2912,7 @@ const CHAPTERS = {
   ] },
   10: { intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "玉座の間。天窓に、黒い月が浮かんでいる。"},
         {"say": "ハルシ", "t": "偽りだと分かっていて、なぜ信じる？"},
         {"say": "クロド", "t": "信じてるんじゃない。……見てきたんだ。", "f": "normal"},
@@ -2867,7 +2940,7 @@ function nextChapter(n) {
 }
 function runChapter(n) {
     const c = CHAPTERS[n];
-    flags.ch = n; flags.part = 0;
+    flags.ch = n; flags.part = 0; grantChapter(n);
     const steps = c.intro.concat(c.parts[0]);
     runSteps(steps, () => { if (n === 1 && flags.c1a && !flags.c1b) return; nextChapter(n); });
 }
@@ -2897,6 +2970,7 @@ function applyWorld() {
 function startStory(data) {
     Object.keys(flags).forEach(k => delete flags[k]);
     if (data && data.flags) Object.assign(flags, data.flags);
+    recalcMax(); document.getElementById('hud-hp').textContent = gameState.player.hp;
     applyWorld();
     if (flags.done) return;
     if (!flags.ch) flags.ch = 1;

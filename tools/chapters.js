@@ -1,7 +1,7 @@
 const CHAPTERS = {
   1: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "団員の声", "t": "おーい、飯まだかー！", "f": "mob_b"},
         {"say": "メエタ", "t": "ミストラ、キミ、ぼくのパン食べた？", "f": "meeta_normal"},
         {"say": "ミストラ", "t": "食べてないわよ。あんた、夜中に何か食べてたじゃない。…覚えてないの？口の端、何かついてるわよ。", "f": "mistora_normal"},
@@ -61,7 +61,7 @@ const CHAPTERS = {
   ] },
   2: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('village', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('village', 0); } },
         {"say": "村長", "t": "いやはや…森にスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。"},
         {"say": "クロド", "t": "……安いな。", "f": "normal"},
         {"say": "ジミニ", "t": "まあまあ。村長さん、その報酬に加えて、薬草の束を少し分けてもらうってのはどうです？ 現物払いなら、そちらも助かるでしょ？", "f": "jimini_smile"},
@@ -106,7 +106,7 @@ const CHAPTERS = {
   ] },
   3: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "ロピック", "t": "ミナト村。ここで荷を受け取って、ハルデンへ戻る。……ん？ 妙だな。", "f": "ropikku_normal"},
         {"say": "ジミニ", "t": "静かすぎますね。まだこんな明るい時間なのに。", "f": "jimini_surprise"},
         {"say": "クオン", "t": "確かに様子が変ね。この辺だけ異質よ。", "f": "kuon_surprise"},
@@ -138,7 +138,7 @@ const CHAPTERS = {
   ] },
   4: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; bgm('kaimetu'); setEvBg('nroad', .1); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); bgm('kaimetu'); setEvBg('nroad', .1); } },
         {"say": "ロピック", "t": "長年傭兵稼業をしているがこんな経験ははじめてだ。この世で知らぬことはもうないと思っていたんだが。", "f": "ropikku_normal"},
         {"say": "メエタ", "t": "だ、団長……！ 後ろから、何か——", "f": "meeta_normal"},
         {"say": "", "t": "遠くで悲鳴が上がり、ふつりと途切れた。"},
@@ -184,7 +184,7 @@ const CHAPTERS = {
   ] },
   5: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "何日歩いたのか、分からない。"},
         {"say": "", "t": "足を止めれば、あいつの背中が浮かぶ。だから止まらなかった。"},
         {"say": "老人", "t": "……あんた、傭兵か。北へ行くな。月が昇る所には、人が戻らん。"},
@@ -201,7 +201,7 @@ const CHAPTERS = {
   ] },
   6: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('fort', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "ラーマ", "t": "傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。"},
         {"say": "クロド", "t": "……それだけで十分だ。", "f": "normal"},
         {"say": "ラーマ", "t": "ははっ、安上がりでいい。名前は。"},
@@ -223,7 +223,7 @@ const CHAPTERS = {
   ] },
   7: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('church', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('church', 0); } },
         {"say": "", "t": "王国領の国境。廃教会に、王家の使いが隠れていた。"},
         {"say": "エマ", "t": "お願いです。わたくしを解放軍に加えてください。帝国から王国を取り戻したいのです。"},
         {"say": "ラーマ", "t": "構わないが……血に塗れる覚悟はおありか、姫様。"},
@@ -244,7 +244,7 @@ const CHAPTERS = {
   ] },
   8: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('fort', 0); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "エマ", "t": "クロド。あなたを、わたくし直属の騎士に任じます。"},
         {"say": "クロド", "t": "俺は傭兵だ。誓いも、国も、持ってない。", "f": "normal"},
         {"say": "エマ", "t": "だから、あなたにお願いするのです。誓いの重さを、あなたは知っているでしょう。"},
@@ -260,7 +260,7 @@ const CHAPTERS = {
   ] },
   9: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "帝都。人々は無言で、目に光がない。"},
         {"say": "ハルシ", "t": "本当のことなど、ひとつもないよ。"},
         {"say": "ハルシ", "t": "お前の記憶の中のあの男も、本当にそう言ったのか。"},
@@ -279,7 +279,7 @@ const CHAPTERS = {
   ] },
   10: { intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "玉座の間。天窓に、黒い月が浮かんでいる。"},
         {"say": "ハルシ", "t": "偽りだと分かっていて、なぜ信じる？"},
         {"say": "クロド", "t": "信じてるんじゃない。……見てきたんだ。", "f": "normal"},
