@@ -28,6 +28,7 @@ const CHAPTERS = {
         {"fade": "out", "ms": 600},
         {"card": "街道", "ms": 1600},
         {"card": "", "ms": 300},
+        { fn: () => setEvBg('', 0) },
         {"fade": "in", "ms": 700},
         {"say": "ジミニ", "t": "なあクロド。団長、今日いつもより上機嫌じゃないか？", "f": "jimini_smile"},
         {"say": "クロド", "t": "……前金が入ったからだろ。", "f": "normal"},
@@ -46,6 +47,7 @@ const CHAPTERS = {
         {"fade": "out", "ms": 600},
         {"card": "ハルデンの宿・夜", "ms": 1600},
         {"card": "", "ms": 300},
+        { fn: () => setEvBg("inn", 0.1) },
         {"fade": "in", "ms": 700},
         {"say": "商人", "t": "無事に着いた。礼を言う。……そうだ、最近は街道が物騒でな。北から兵が増えている。"},
         {"say": "ロピック", "t": "帝国か。徴発の季節には、まだ早いな。", "f": "ropikku_normal"},
@@ -59,7 +61,7 @@ const CHAPTERS = {
   ] },
   2: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('village', 0); } },
         {"say": "村長", "t": "いやはや…森にスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。"},
         {"say": "クロド", "t": "……安いな。", "f": "normal"},
         {"say": "ジミニ", "t": "まあまあ。村長さん、その報酬に加えて、薬草の束を少し分けてもらうってのはどうです？ 現物払いなら、そちらも助かるでしょ？", "f": "jimini_smile"},
@@ -68,6 +70,7 @@ const CHAPTERS = {
         {"fade": "out", "ms": 600},
         {"card": "森", "ms": 1600},
         {"card": "", "ms": 300},
+        { fn: () => setEvBg('', 0) },
         {"fade": "in", "ms": 700},
         {"say": "ジミニ", "t": "スライムは火に弱い。クオンさん、お願いします。", "f": "jimini_normal"},
         {"say": "クオン", "t": "わかったわ。", "f": "kuon_normal"},
@@ -135,7 +138,7 @@ const CHAPTERS = {
   ] },
   4: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; bgm('kaimetu'); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; bgm('kaimetu'); setEvBg('nroad', .1); } },
         {"say": "ロピック", "t": "長年傭兵稼業をしているがこんな経験ははじめてだ。この世で知らぬことはもうないと思っていたんだが。", "f": "ropikku_normal"},
         {"say": "メエタ", "t": "だ、団長……！ 後ろから、何か——", "f": "meeta_normal"},
         {"say": "", "t": "遠くで悲鳴が上がり、ふつりと途切れた。"},
@@ -198,7 +201,7 @@ const CHAPTERS = {
   ] },
   6: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('fort', 0); } },
         {"say": "ラーマ", "t": "傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。"},
         {"say": "クロド", "t": "……それだけで十分だ。", "f": "normal"},
         {"say": "ラーマ", "t": "ははっ、安上がりでいい。名前は。"},
@@ -220,7 +223,7 @@ const CHAPTERS = {
   ] },
   7: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('church', 0); } },
         {"say": "", "t": "王国領の国境。廃教会に、王家の使いが隠れていた。"},
         {"say": "エマ", "t": "お願いです。わたくしを解放軍に加えてください。帝国から王国を取り戻したいのです。"},
         {"say": "ラーマ", "t": "構わないが……血に塗れる覚悟はおありか、姫様。"},
@@ -241,7 +244,7 @@ const CHAPTERS = {
   ] },
   8: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; setEvBg('fort', 0); } },
         {"say": "エマ", "t": "クロド。あなたを、わたくし直属の騎士に任じます。"},
         {"say": "クロド", "t": "俺は傭兵だ。誓いも、国も、持ってない。", "f": "normal"},
         {"say": "エマ", "t": "だから、あなたにお願いするのです。誓いの重さを、あなたは知っているでしょう。"},

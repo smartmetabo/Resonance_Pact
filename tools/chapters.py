@@ -55,7 +55,7 @@ CH['1'] = dict(title='第1章　灰の依頼', bgm='journey', parts=[
   ('battle','bandit','クロド＋ジミニ vs 野盗','journey'),
   ('s','J','お前と依頼をこなしてると分け前が支払われるかどうかの方が心配になるよ。おれ、流石にタダ働きは嫌だぜ…？','smile'),
   ('s','H','どうだろうな。今の働きじゃ怪しいんじゃないか。','normal'),
-  ('scene','ハルデンの宿・夜'),
+  ('scene','ハルデンの宿・夜', ('inn', .1)),
   ('s','S','無事に着いた。礼を言う。……そうだ、最近は街道が物騒でな。北から兵が増えている。',''),
   ('s','R','帝国か。徴発の季節には、まだ早いな。','n'),
   ('s','B','団長ぉ、難しい顔してないで、飲みましょうよぉ。ついでにお肉も……。',''),
@@ -67,7 +67,7 @@ CH['1'] = dict(title='第1章　灰の依頼', bgm='journey', parts=[
 
 CH['2'] = dict(title='第2章　万能の相棒', bgm='journey', parts=[[
   ('n', '薬草の村。依頼人は村長。'),
-  ('fn', HEAL, ''),
+  ('fn', HEAL + " setEvBg('village', 0);", ''),
   ('s','V','いやはや…森にスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。',''),
   ('s','H','……安いな。','normal'),
   ('s','J','まあまあ。村長さん、その報酬に加えて、薬草の束を少し分けてもらうってのはどうです？ 現物払いなら、そちらも助かるでしょ？','smile'),
@@ -130,7 +130,7 @@ CH['3'] = dict(title='第3章　国境の気配', bgm='kehai', parts=[[
 
 CH['4'] = dict(title='第4章　壊滅', bgm='kaimetu', parts=[[
   ('n', '夜の街道。逃げる団員たち。'),
-  ('fn', HEAL + " bgm('kaimetu');", 'BGM: kaimetu'),
+  ('fn', HEAL + " bgm('kaimetu'); setEvBg('nroad', .1);", 'BGM: kaimetu'),
   ('s','R','長年傭兵稼業をしているがこんな経験ははじめてだ。この世で知らぬことはもうないと思っていたんだが。','n'),
   ('s','B','だ、団長……！ 後ろから、何か——',''),
   ('s','T','遠くで悲鳴が上がり、ふつりと途切れた。',''),
@@ -190,7 +190,7 @@ CH['5'] = dict(title='第5章　敗走の街道', bgm='kaimetu', parts=[[
   ('card','第5章　完')]])
 
 CH['6'] = dict(title='第6章　解放軍', bgm='journey', parts=[[
-  ('fn', HEAL, ''),
+  ('fn', HEAL + " setEvBg('fort', 0);", ''),
   ('s','L','傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。',''),
   ('s','H','……それだけで十分だ。','normal'),
   ('s','L','ははっ、安上がりでいい。名前は。',''),
@@ -209,7 +209,7 @@ CH['6'] = dict(title='第6章　解放軍', bgm='journey', parts=[[
   ('card','第6章　完')]])
 
 CH['7'] = dict(title='第7章　姫との遭遇', bgm='kehai', parts=[[
-  ('fn', HEAL, ''),
+  ('fn', HEAL + " setEvBg('church', 0);", ''),
   ('s','T','王国領の国境。廃教会に、王家の使いが隠れていた。',''),
   ('s','E','お願いです。わたくしを解放軍に加えてください。帝国から王国を取り戻したいのです。',''),
   ('s','L','構わないが……血に塗れる覚悟はおありか、姫様。',''),
@@ -227,7 +227,7 @@ CH['7'] = dict(title='第7章　姫との遭遇', bgm='kehai', parts=[[
   ('card','第7章　完')]])
 
 CH['8'] = dict(title='第8章　直属の騎士', bgm='journey', parts=[[
-  ('fn', HEAL, ''),
+  ('fn', HEAL + " setEvBg('fort', 0);", ''),
   ('s','E','クロド。あなたを、わたくし直属の騎士に任じます。',''),
   ('s','H','俺は傭兵だ。誓いも、国も、持ってない。','normal'),
   ('s','E','だから、あなたにお願いするのです。誓いの重さを、あなたは知っているでしょう。',''),
@@ -286,7 +286,7 @@ def js_steps(steps):
         elif k == 'card': out.append(json.dumps({'card': it[1], 'ms': 2600 if it[1] else 500}, ensure_ascii=False))
         elif k == 'scene':
             out += [json.dumps({'fade': 'out', 'ms': 600}), json.dumps({'card': it[1], 'ms': 1600}, ensure_ascii=False), json.dumps({'card': '', 'ms': 300})]
-            if len(it) > 2: out.append('{ fn: () => setEvBg(%s, %s) }' % (json.dumps(it[2][0]), it[2][1]))
+            out.append('{ fn: () => setEvBg(%s, %s) }' % ((json.dumps(it[2][0]), it[2][1]) if len(it) > 2 else ("''", 0)))
             out.append(json.dumps({'fade': 'in', 'ms': 700}))
         elif k == 'battle':
             out.append(json.dumps({'battle': it[1]}))
