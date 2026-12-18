@@ -1302,6 +1302,7 @@ const ENEMIES = {
     boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
 };
 
+const BACKHERO = new Image(); BACKHERO.src = '@@BLOB:image/png:9363b2bd7c.png@@';   // 仮素材: クロド後ろ姿の待機
 const BG = {};
 for (const [n, src] of Object.entries({"town": "@@BLOB:image/jpeg:876b2fbc50.jpg@@", "ruins": "@@BLOB:image/jpeg:e2761c1353.jpg@@", "forest": "@@BLOB:image/jpeg:b941259113.jpg@@", "grass": "@@BLOB:image/jpeg:c0ec9dcc84.jpg@@", "camp": "@@BLOB:image/png:0044b759f1.png@@", "highway": "@@BLOB:image/png:a079672286.png@@", "inn": "@@BLOB:image/png:7b90f16704.png@@", "village": "@@BLOB:image/png:60f9a329f8.png@@", "nroad": "@@BLOB:image/png:f698811183.png@@", "fort": "@@BLOB:image/png:aa13e25eb5.png@@", "church": "@@BLOB:image/png:e48a94f9f2.png@@"})) { BG[n] = new Image(); BG[n].src = src; }
 const NORMAL_BGS = ['grass', 'forest', 'town'];
@@ -1718,6 +1719,17 @@ function renderBattle() {
     };
     // ドラクエ方式：味方は背面で画面外。敵だけを描く（味方の絵は後日）
     const SHOW_PARTY = false;
+    {   // 仮: クロドの後ろ姿(待機5コマ)。DQ風に画面下から敵を見る
+        const im = BACKHERO, fw = 235, fi = Math.floor(B.t * 4) % 5, sc = 0.78, dw = fw * sc, dh = 235 * sc;
+        if (im.complete && im.naturalWidth) {
+            bctx.save(); bctx.imageSmoothingEnabled = false;
+            if (B.over === 'lose') bctx.globalAlpha = 0.45;
+            const hx = W * 0.30 + (B.hurt > 0 ? (Math.random() - 0.5) * 6 : 0), hy = H - 96 + dh * 0.1;
+            bctx.drawImage(im, fi * fw, 0, fw, 235, hx - dw / 2, hy - dh, dw, dh);
+            if (B.hurt > 0) { bctx.globalCompositeOperation = 'source-atop'; bctx.fillStyle = 'rgba(255,60,60,.0)'; }
+            bctx.restore();
+        }
+    }
     [...B.foes.map(o => [o.y, () => foe(o)]), ...(SHOW_PARTY ? [[h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]] : [])].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
     if (B.foes.filter(o => !o.dead).length > 1 && !B.over && !B.act) {   // 攻撃対象のしるし
         bctx.fillStyle = '#ffd24a'; const t = B.foe, ty = t.y - 150 * t.size - 6 + Math.sin(B.t * 8) * 3;
