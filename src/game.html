@@ -1250,9 +1250,14 @@ const ENEMIES = {
     soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
     captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
     knight: { name: '黒い月の騎士', hp: 400, size: 1, spr: 'knight', story: true, power: 9, gold: 0, scripted: 3, bgm: 'kaimetu', msg: '黒い月の騎士が、音もなく立ちはだかる……' },
+    hollow2: { bg: 'highway', name: 'ドーパー兵', hp: 60, count: 2, size: 1, spr: 'soldier', story: true, power: 9, gold: 25, msg: 'ドーパー兵が、群れをなして迫ってくる……' },
+    elite: { bg: 'ruins', name: '帝国の精鋭', hp: 300, size: 1.15, spr: 'captain', story: true, power: 12, gold: 0, scripted: 3, bgm: 'boss', msg: '帝国の精鋭が立ちはだかる！ まともに戦える相手ではない……' },
+    darkKnight: { bg: 'ruins', name: '黒い月の騎士', hp: 160, size: 1.1, spr: 'knight', story: true, power: 12, gold: 50, bgm: 'boss', msg: '黒い月の騎士が、再び道をふさぐ！' },
+    fakeJimini: { bg: 'highway', name: '偽ジミニ', hp: 140, size: 1, spr: 'jimini', flip: true, story: true, power: 12, gold: 0, bgm: 'boss', msg: '……ジミニの姿をした何かが、笑っている。' },
+    halusi: { bg: 'ruins', name: 'ハルシ（偽りの王冠）', hp: 300, size: 1.35, spr: 'knight', boss: true, story: true, power: 15, gold: 0, bgm: 'boss', msg: '偽りの王冠が、黒い月の光を放つ！' },
     bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
     hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
-    slimeQ: { name: 'もりスライム', hp: 48, waves: 3, weak: 'fire', guest: 'kuon', size: 1, color: ['#7fcf6a', '#2f7a45'], power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
+    slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, color: ['#7fcf6a', '#2f7a45'], power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
     green: { name: 'もりスライム', hp: 100, size: 1,   color: ['#7fcf6a', '#2f7a45'], power: 10, gold: 35 },
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
     boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
@@ -1290,8 +1295,13 @@ function startBattle(kind) {
         hero: { x: L.hx, y: L.hy, anim: 'idle', fi: 0, flip: true, ghosts: [] },
         ally: (typeof flags !== 'undefined' && !flags.done) ? { x: L.ax, y: L.ay, anim: 'idle', fi: 0, arrow: null } : null,
         guest: e.guest ? { x: L.gx, y: L.gy, anim: 'idle_se', fi: 0 } : null,
-        foe: Object.assign({ x: L.fx, y: L.fy, dir: 1, anim: 'idle', fi: 0, state: 'walk', st: 0, flash: 0, lift: 0, max: e.hp }, e)
+        foe: Object.assign({ x: L.fx, y: L.fy, ox: 0, oy: 0, dir: 1, anim: 'idle', fi: 0, state: 'walk', st: 0, flash: 0, lift: 0, max: e.hp }, e)
     };
+    B.foes = [B.foe];
+    const SLOT = [[-52, -62], [50, -28], [-44, 54]];
+    if (e.count > 1) { B.foe.size = (e.size || 1) * 0.72; B.foe.oy = 8; }
+    for (let i = 1; i < (e.count || 1); i++) B.foes.push(Object.assign({}, B.foe, { ox: SLOT[i - 1][0], oy: SLOT[i - 1][1] + 8, st: i * 0.7 }));
+    B.msg = (e.count > 1) ? (e.name + ' たちがあらわれた！') : B.msg;
     showMenu('main');
 }
 
@@ -1418,8 +1428,12 @@ function guestFire(a, L) {
         for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(g.x - 30, f.x, k) + rand(-8, 8), y: mix(g.y - 60, f.y - 35, k) + rand(-8, 8), t: 0.1 * Math.random() });
     }
     if (a.step === 0 && t >= 0.8) {
-        a.step = 1; damageFoe(rand(26, 32), 0.5, true);
-        for (let i = 0; i < 40; i++) B.fx.push({ kind: 'ember', x: f.x + rand(-40, 40) * f.size, y: f.y - rand(0, 70) * f.size, t: -Math.random() * 0.2 });
+        a.step = 1; const keep = B.foe;
+        B.foes.filter(o => !o.dead && o.hp > 0).forEach(o => {
+            B.foe = o; damageFoe(rand(26, 32), 0.5, true);
+            for (let i = 0; i < 28; i++) B.fx.push({ kind: 'ember', x: o.x + rand(-40, 40) * o.size, y: o.y - rand(0, 70) * o.size, t: -Math.random() * 0.2 });
+        });
+        B.foe = keep;
     }
     return t >= 1.3;
 }
@@ -1521,7 +1535,10 @@ function foeAttack(a, L) {
 }
 
 function startEnemyTurn() {
-    B.turn = 'hero';
+    B.queue = B.foes.filter(o => !o.dead && o.hp > 0); B.foe = B.queue.shift(); B.turn = 'hero';
+    launchFoe();
+}
+function launchFoe() {
     begin('enemy', B.foe.name + ' のこうげき！');
     B.act.t = -0.5;
     B.act.charge = 0.35 + Math.random() * (B.foe.boss ? 0.5 : 0.25);
@@ -1533,7 +1550,7 @@ function updateBattle(dt) {
     B.t += dt;
     B.shake = Math.max(0, B.shake - dt);
     B.warn = Math.max(0, B.warn - dt);
-    f.flash = Math.max(0, f.flash - dt);
+    B.foes.forEach(o => { o.flash = Math.max(0, o.flash - dt); });
     B.pops.forEach(o => o.t += dt); B.pops = B.pops.filter(o => o.t < 0.9);
     B.fx.forEach(o => o.t += dt); B.fx = B.fx.filter(o => o.t < 0.5);
     h.ghosts.forEach(g => g.t += dt); h.ghosts = h.ghosts.filter(g => g.t < 0.18);
@@ -1547,7 +1564,7 @@ function updateBattle(dt) {
         return;
     }
     const a = B.act;
-    if (!a) { h.x = L.hx; h.y = L.hy; f.x = L.fx; f.y = L.fy; idleAnim(h); return; }
+    if (!a) { h.x = L.hx; h.y = L.hy; B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; }); idleAnim(h); return; }
 
     const px = h.x;
     a.t += dt;
@@ -1560,18 +1577,19 @@ function updateBattle(dt) {
     B.act = null;
     setActionButton();
     h.x = L.hx; h.y = L.hy; h.flip = true; idleAnim(h);
-    f.x = L.fx; f.y = L.fy; f.lift = 0; f.state = 'walk'; f.anim = 'idle';
+    B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; o.lift = 0; o.state = 'walk'; o.anim = 'idle'; if (o.hp <= 0) o.dead = true; });
+    const alive = B.foes.filter(o => !o.dead);
+    const midQueue = a.type === 'enemy' && B.queue && B.queue.length;
+    if (!midQueue && alive.length) B.foe = alive[0];
     if (p.hp <= 0) { B.over = 'lose'; HF(h, 'down', 0); showMenu('main'); }
-    else if (f.hp <= 0 && f.waves > 1) {
-        f.waves--; f.hp = f.max; sound.playBlip(300);
-        B.turn = 'hero'; B.msg = 'スライムがまだ出てきた！'; showMenu('main');
-    }
-    else if (f.hp <= 0) {
+    else if (!alive.length) {
         B.over = 'win';
-        p.gold += f.gold;
+        B.goldTotal = B.foes.reduce((n, o) => n + (o.gold || 0), 0);
+        p.gold += B.goldTotal;
         document.getElementById('hud-gold').textContent = p.gold;
         showMenu('main');
-    } else if (a.type === 'enemy' && f.scripted && (B.rounds = (B.rounds || 0) + 1) >= f.scripted) { endBattle(); return; }
+    } else if (midQueue) { B.foe = B.queue.shift(); launchFoe(); }
+    else if (a.type === 'enemy' && f.scripted && (B.rounds = (B.rounds || 0) + 1) >= f.scripted) { endBattle(); return; }
     else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのコマンドは？'; showMenu('main'); }
     else if (a.type.startsWith('ally')) { if (B.guest && a.type !== 'ally_kuon') { begin('ally_kuon', 'クオンのファイア！'); } else startEnemyTurn(); }
     else if (al) { B.turn = 'ally'; B.msg = 'ジミニのコマンドは？'; showMenu('main'); }
@@ -1606,8 +1624,8 @@ function renderBattle() {
         bctx.drawImage(bg, (W - bg.width * s) / 2, H + 8 - bg.height * s, bg.width * s, bg.height * s);
     }
     const shadow = (x, y, rx) => { bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(x, y + 2, rx, 9, 0, 0, 7); bctx.fill(); };
-    const foe = () => {
-        if (B.over === 'win' && !f.spr) return;
+    const foe = f => {
+        if (f.dead && (!f.spr || B.foes.length > 1)) return;
         bctx.save(); bctx.translate(0, -f.lift); (f.spr ? drawFoeSpr : drawSlime)(f, f.y);
         if (f.boss) {
             const cy = f.y - 46 * f.size * 1.7 + 6;
@@ -1616,6 +1634,7 @@ function renderBattle() {
             bctx.fill(); bctx.strokeStyle = '#6b4a00'; bctx.lineWidth = 3; bctx.closePath(); bctx.stroke();
         }
         bctx.restore();
+        if (B.foes.length > 1 && !f.dead) bar(f.x - 22, f.y - 62 * f.size * 1.7 - 14, 44, f.hp / f.max, '#e5564b');
     };
     const hero = () => {
         shadow(h.x, L.hy, 40);
@@ -1645,7 +1664,7 @@ function renderBattle() {
         const fi = (B.act && B.act.type === 'ally_kuon' && B.act.t > 0.2 && B.act.t < 0.9) ? 1 : Math.floor(B.t * 2);
         drawSpr(bctx, 'kuon', 'idle_se', fi, g.x, g.y, BSC, true);
     };
-    [[f.y, foe], [h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
+    [...B.foes.map(o => [o.y, () => foe(o)]), [h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
 
     B.fx.forEach(o => {
         if (o.t < 0) return;
@@ -1697,7 +1716,7 @@ function renderBattle() {
         bctx.font = 'bold 28px DotGothic16, sans-serif';
         panel(30, H * 0.56 - 34, W - 60, 50);
         bctx.fillStyle = '#fff3c0';
-        bctx.fillText(B.over === 'win' ? `勝利！ +${f.gold}ゴート` : '力尽きた…', W / 2, H * 0.56);
+        bctx.fillText(B.over === 'win' ? `勝利！ +${B.goldTotal || 0}ゴート` : '力尽きた…', W / 2, H * 0.56);
     }
 }
 
@@ -1744,7 +1763,7 @@ function drawFoeSpr(f, ground) {
     else if (f.flash > 0) { anim = 'hit'; fi = Math.floor(B.t * 20) % 2; }
     else if (f.anim === 'attack' && B.act && B.act.type === 'enemy') { anim = 'attack'; fi = f.fi; }
     if (B.over === 'win' && B.overT > 1.2) bctx.globalAlpha = Math.max(0, 1 - (B.overT - 1.2) / 0.7);
-    drawSpr(bctx, f.spr, anim, fi, f.x, ground, sc, false);
+    drawSpr(bctx, f.spr, anim, fi, f.x, ground, sc, !!f.flip);
     bctx.globalAlpha = 1;
 }
 
@@ -2333,7 +2352,7 @@ function fmRenderMain() {
     fmEl('fm-main').classList.remove('off'); fmEl('fm-sub').classList.remove('on'); FM.mode = 'main'; FM.cur = FM.sel;
     fmEl('fm-party').innerHTML = fmParty().map(c => '<div class="fm-p"><img src="' + FACES[c.face] + '"><div style="flex:1;min-width:0"><div class="nm">' + c.name + (c.guest ? ' <small style="font-size:10px;color:#aab3ee">同行中</small>' : '') + '</div><div class="st">' + c.job + '　Lv.1</div>' +
         '<div class="st">HP ' + c.hp + '/' + c.mhp + '</div>' + fmBar(c.hp, c.mhp, c.hp / c.mhp < .3 ? '#ff6b6b' : '#6bdc6b') + '<div class="st">MP ' + c.mp + '/' + c.mmp + '</div>' + fmBar(c.mp, c.mmp, '#58a8ff') + '</div></div>').join('');
-    fmEl('fm-cmds').innerHTML = FM.cmds.map((c, i) => '<div class="fm-c' + (c[2] ? ' off' : '') + '" data-i="' + i + '">' + c[1] + (c[2] ? '<small>' + c[2] + '</small>' : '') + '</div>').join('');
+    fmEl('fm-cmds').innerHTML = FM.cmds.map((c, i) => { const off = c[2] && !(c[0] === 'pact' && flags.pact1); return '<div class="fm-c' + (off ? ' off' : '') + '" data-i="' + i + '">' + c[1] + (off ? '<small>' + c[2] + '</small>' : '') + '</div>'; }).join('');
     fmEl('fm-gold').textContent = gameState.player.gold + ' G';
     fmEl('fm-goal').textContent = flags.goal ? '目的：' + flags.goal : '';
     fmCur();
@@ -2380,6 +2399,10 @@ function fmMagic() {
         else fmMsg(i === 0 ? 'ファイアは戦闘中に使える。' : 'いまは使えない。');
     });
 }
+function fmPact() {
+    const P = [flags.pact1 ? { l: '神獣ベクト', d: '約束の欠片。敗北の底で結んだ最初の盟約。そうび・習得は準備中。' } : null].filter(Boolean);
+    fmSub('盟約', P.map(k => ({ l: k.l })), i => fmMsg(P[i].d));
+}
 function fmStatus() {
     const c = fmParty()[0];
     fmSub('ステータス', [{ l: 'クロド', r: c.job }, { l: 'レベル', r: '1' }, { l: 'HP', r: c.hp + ' / ' + c.mhp }, { l: 'MP', r: c.mp + ' / ' + c.mmp }, { l: 'そうび', r: '準備中' }, { l: '盟約', r: '準備中' }], () => {});
@@ -2387,8 +2410,8 @@ function fmStatus() {
 }
 function fmCmd(i) {
     const c = FM.cmds[i]; FM.sel = i; sound.playBlip(560); fmMsg('');
-    if (c[2]) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
-    ({ items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
+    if (c[2] && !(c[0] === 'pact' && flags.pact1)) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
+    ({ pact: fmPact, items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
 }
 function openMenu() {
@@ -2451,7 +2474,7 @@ function shake(ms) {
 }
 
 // 手順の種類： { say, t, f }（台詞）／{ fn }／{ wait }／{ fade:'out'|'in'|'cut', ms }／{ card, ms }／{ shake }／{ battle }
-function devSkipBattle() { if (B && !B.over) { B.foe.hp = 0; endBattle(); } }
+function devSkipBattle() { if (B && !B.over) { B.foes.forEach(o => { o.hp = 0; }); endBattle(); } }
 const devBtn = document.getElementById('dev-skip');
 devBtn.addEventListener('click', e => {
     e.stopPropagation();
@@ -2486,7 +2509,7 @@ function runSteps(steps, done) {
         }
         else if (s.card !== undefined) { NARR.on = false; clearInterval(NARR.timer); evCard.classList.remove('narr'); evCard.textContent = s.card; evCard.style.opacity = s.card ? 1 : 0; setTimeout(next, DEV.fast ? 60 : (s.ms || 2500)); }
         else if (s.shake) { shake(s.shake); boom(); setTimeout(next, DEV.fast ? 30 : s.shake); }
-        else if (s.battle) { battleDone = next; startBattle(s.battle); if (DEV.fast) setTimeout(devSkipBattle, 150); }
+        else if (s.battle) { narrEnd(); battleDone = next; startBattle(s.battle); if (DEV.fast) setTimeout(devSkipBattle, 150); }
         else next();
     };
     next();
@@ -2696,14 +2719,131 @@ const CHAPTERS = {
         {"say": "", "t": "握りしめたバンダナは、まだ微かに熱を帯びていた。"},
         {"card": "第4章　完", "ms": 2600},
         {"card": "", "ms": 500},
-        { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); bgm(''); setGoal('第5章は準備中。フィールドを自由に歩けます'); } }
+        { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); bgm(''); setGoal(''); } }
+    ]
+  ] },
+  5: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "何日歩いたのか、分からない。"},
+        {"say": "", "t": "足を止めれば、あいつの背中が浮かぶ。だから止まらなかった。"},
+        {"say": "老人", "t": "……あんた、傭兵か。北へ行くな。月が昇る所には、人が戻らん。"},
+        {"say": "クロド", "t": "……月が俺を呼んでいるんだ。", "f": "normal"},
+        {"say": "老人", "t": "そうかい。それなら止めはしないがな。そういえば、月に対抗するために解放軍が兵を募っていると聞く。その前に行ってみるとどうだ？"},
+        {"say": "", "t": "街道の先で、虚ろな目の兵が道をふさいでいた。"},
+        {"battle": "hollow"},
+        { fn: () => bgm("kaimetu") },
+        {"say": "クロド", "t": "斬れる……。お前が力を貸してくれているのか？ ジミニ。", "f": "surprise"},
+        { fn: () => { flags.bandanaOn = 1; } },
+        {"say": "", "t": "クロドは青いバンダナを、額に巻いた。"},
+        {"card": "第5章　完", "ms": 2600}
+    ]
+  ] },
+  6: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "ラーマ", "t": "傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。"},
+        {"say": "クロド", "t": "……それだけで十分だ。", "f": "normal"},
+        {"say": "ラーマ", "t": "ははっ、安上がりでいい。名前は。"},
+        {"say": "クロド", "t": "クロド。", "f": "normal"},
+        {"say": "ディプ", "t": "俺はディプ。ここじゃ新入りの世話は俺の仕事なんだ。……お前、無口だなあ！ あ、悪い意味じゃないぜ。"},
+        {"say": "クロド", "t": "……（似ている）", "f": "sad"},
+        {"say": "", "t": "二人は帝国の補給路を探る偵察に出た。"},
+        {"battle": "hollow2"},
+        { fn: () => bgm("kehai") },
+        {"say": "ディプ", "t": "ドジった……はは、掠っただけ、だ。"},
+        {"say": "クロド", "t": "喋るな。", "f": "angry"},
+        {"say": "", "t": "砦の寝台。クロドは傷を洗い、薬草を巻いた。第2章のジミニの手つきをなぞるように。"},
+        {"say": "ディプ", "t": "お前さ、手当て上手いのな。誰かに習ったのか。"},
+        {"say": "クロド", "t": "……ああ。昔、家族にな。", "f": "sad"},
+        {"say": "", "t": "その手つきは、教わったそのままだった。"},
+        {"say": "ラーマ", "t": "ここには、約束を結んだ武器を持つ者がいる。いずれ、お前も出会うだろう。"},
+        {"card": "第6章　完", "ms": 2600}
+    ]
+  ] },
+  7: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "王国領の国境。廃教会に、王家の使いが隠れていた。"},
+        {"say": "エマ", "t": "お願いです。わたくしを解放軍に加えてください。帝国から王国を取り戻したいのです。"},
+        {"say": "ラーマ", "t": "構わないが……血に塗れる覚悟はおありか、姫様。"},
+        {"say": "エマ", "t": "○○帝国の皇帝は、もうわたくしたちの知る皇帝ではありません。あの虚ろな目を見ましたか？"},
+        {"say": "クロド", "t": "……虚ろな目か。", "f": "normal"},
+        {"say": "", "t": "廃教会の扉が破られ、帝国の精鋭が踏み込んできた。"},
+        {"battle": "elite"},
+        { fn: () => bgm("boss") },
+        { fn: () => { bgm('last'); } },
+        {"say": "", "t": "意識が沈んでいく中で、何かの声がした。"},
+        {"say": "", "t": "「――約束を。力が欲しいなら、約束を結べ。」"},
+        { fn: () => { flags.pact1 = 1; } },
+        {"say": "", "t": "神獣ベクトとの盟約が結ばれた。"},
+        {"say": "エマ", "t": "あなたの中に眠る声が、わたくしにも聞こえた気がします。"},
+        {"say": "クロド", "t": "……気のせいだ。", "f": "normal"},
+        {"card": "第7章　完", "ms": 2600}
+    ]
+  ] },
+  8: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "エマ", "t": "クロド。あなたを、わたくし直属の騎士に任じます。"},
+        {"say": "クロド", "t": "俺は傭兵だ。誓いも、国も、持ってない。", "f": "normal"},
+        {"say": "エマ", "t": "だから、あなたにお願いするのです。誓いの重さを、あなたは知っているでしょう。"},
+        {"say": "", "t": "叙任式。バンダナを額に巻いたまま、クロドは膝をついた。ラーマとディプが見守っている。"},
+        {"say": "", "t": "式の最中、黒い鎧の騎士が砦に現れた。"},
+        {"battle": "darkKnight"},
+        { fn: () => bgm("boss") },
+        {"say": "騎士", "t": "……ア……ア……"},
+        {"say": "", "t": "兜の下に、光のない目があった。見覚えのある、顔だった。"},
+        {"say": "", "t": "騎士の腰には、アルゴ傭兵団の紋章が下がっていた。"},
+        {"card": "第8章　完", "ms": 2600}
+    ]
+  ] },
+  9: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "帝都。人々は無言で、目に光がない。"},
+        {"say": "ハルシ", "t": "本当のことなど、ひとつもないよ。"},
+        {"say": "ハルシ", "t": "お前の記憶の中のあの男も、本当にそう言ったのか。"},
+        {"say": "クロド", "t": "黙れ。", "f": "angry"},
+        {"say": "", "t": "目の前に、ジミニの姿が現れた。"},
+        {"say": "ハルシ", "t": "金のために戦えよ、クロド。お前はそういう男だろ？"},
+        {"battle": "fakeJimini"},
+        { fn: () => bgm("boss") },
+        {"say": "クロド", "t": "お前は違う。あいつは、そんなことは言わない。", "f": "angry"},
+        {"say": "", "t": "バンダナが、微かに熱を帯びた。偽物が砕け、本物の声が一言だけ蘇る。"},
+        {"say": "ジミニ", "t": "……生きろ。お前は、自由に。", "f": "jimini_sad"},
+        {"say": "", "t": "玉座の奥で、皇帝は王冠を戴いたまま、疲れ果てた顔で座っていた。"},
+        {"say": "エマ", "t": "……あの方の婚約者として言います。あの王冠が、すべての元凶です。"},
+        {"card": "第9章　完", "ms": 2600}
+    ]
+  ] },
+  10: { intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "玉座の間。天窓に、黒い月が浮かんでいる。"},
+        {"say": "ハルシ", "t": "偽りだと分かっていて、なぜ信じる？"},
+        {"say": "クロド", "t": "信じてるんじゃない。……見てきたんだ。", "f": "normal"},
+        {"battle": "halusi"},
+        { fn: () => bgm("boss") },
+        { fn: () => { bgm('last'); } },
+        {"say": "", "t": "王冠が砕け、皇帝は人に戻った。"},
+        {"say": "エマ", "t": "……戻ってきてくださったのですね。"},
+        {"say": "皇帝", "t": "……長い、悪い夢を見ていた気がする。"},
+        {"say": "ラーマ", "t": "ははっ。終わったな、クロド。"},
+        {"say": "ディプ", "t": "お前、ほんとに無口だなあ。たまには笑えよ！"},
+        {"say": "", "t": "額のバンダナが、風に揺れた。"},
+        {"say": "クロド", "t": "……ジミニ。自由に、生きてるぞ。", "f": "smile"},
+        {"card": "レゾナンス・パクト ～偽りの王冠～　完", "ms": 2600},
+        {"card": "（仮実装・ここまで）", "ms": 2600},
+        {"card": "", "ms": 500},
+        { fn: () => { flags.ended = 1; setGoal('エンディング（仮）。フィールドを自由に歩けます'); } }
     ]
   ] },
 };
 
 function nextChapter(n) {
     flags.ch = n + 1;
-    if (n < 4) runChapter(n + 1);
+    if (n < 10) runChapter(n + 1);
 }
 function runChapter(n) {
     const c = CHAPTERS[n];

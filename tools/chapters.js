@@ -176,7 +176,124 @@ const CHAPTERS = {
         {"say": "", "t": "握りしめたバンダナは、まだ微かに熱を帯びていた。"},
         {"card": "第4章　完", "ms": 2600},
         {"card": "", "ms": 500},
-        { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); bgm(''); setGoal('第5章は準備中。フィールドを自由に歩けます'); } }
+        { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); bgm(''); setGoal(''); } }
+    ]
+  ] },
+  5: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "何日歩いたのか、分からない。"},
+        {"say": "", "t": "足を止めれば、あいつの背中が浮かぶ。だから止まらなかった。"},
+        {"say": "老人", "t": "……あんた、傭兵か。北へ行くな。月が昇る所には、人が戻らん。"},
+        {"say": "クロド", "t": "……月が俺を呼んでいるんだ。", "f": "normal"},
+        {"say": "老人", "t": "そうかい。それなら止めはしないがな。そういえば、月に対抗するために解放軍が兵を募っていると聞く。その前に行ってみるとどうだ？"},
+        {"say": "", "t": "街道の先で、虚ろな目の兵が道をふさいでいた。"},
+        {"battle": "hollow"},
+        { fn: () => bgm("kaimetu") },
+        {"say": "クロド", "t": "斬れる……。お前が力を貸してくれているのか？ ジミニ。", "f": "surprise"},
+        { fn: () => { flags.bandanaOn = 1; } },
+        {"say": "", "t": "クロドは青いバンダナを、額に巻いた。"},
+        {"card": "第5章　完", "ms": 2600}
+    ]
+  ] },
+  6: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "ラーマ", "t": "傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。"},
+        {"say": "クロド", "t": "……それだけで十分だ。", "f": "normal"},
+        {"say": "ラーマ", "t": "ははっ、安上がりでいい。名前は。"},
+        {"say": "クロド", "t": "クロド。", "f": "normal"},
+        {"say": "ディプ", "t": "俺はディプ。ここじゃ新入りの世話は俺の仕事なんだ。……お前、無口だなあ！ あ、悪い意味じゃないぜ。"},
+        {"say": "クロド", "t": "……（似ている）", "f": "sad"},
+        {"say": "", "t": "二人は帝国の補給路を探る偵察に出た。"},
+        {"battle": "hollow2"},
+        { fn: () => bgm("kehai") },
+        {"say": "ディプ", "t": "ドジった……はは、掠っただけ、だ。"},
+        {"say": "クロド", "t": "喋るな。", "f": "angry"},
+        {"say": "", "t": "砦の寝台。クロドは傷を洗い、薬草を巻いた。第2章のジミニの手つきをなぞるように。"},
+        {"say": "ディプ", "t": "お前さ、手当て上手いのな。誰かに習ったのか。"},
+        {"say": "クロド", "t": "……ああ。昔、家族にな。", "f": "sad"},
+        {"say": "", "t": "その手つきは、教わったそのままだった。"},
+        {"say": "ラーマ", "t": "ここには、約束を結んだ武器を持つ者がいる。いずれ、お前も出会うだろう。"},
+        {"card": "第6章　完", "ms": 2600}
+    ]
+  ] },
+  7: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "王国領の国境。廃教会に、王家の使いが隠れていた。"},
+        {"say": "エマ", "t": "お願いです。わたくしを解放軍に加えてください。帝国から王国を取り戻したいのです。"},
+        {"say": "ラーマ", "t": "構わないが……血に塗れる覚悟はおありか、姫様。"},
+        {"say": "エマ", "t": "○○帝国の皇帝は、もうわたくしたちの知る皇帝ではありません。あの虚ろな目を見ましたか？"},
+        {"say": "クロド", "t": "……虚ろな目か。", "f": "normal"},
+        {"say": "", "t": "廃教会の扉が破られ、帝国の精鋭が踏み込んできた。"},
+        {"battle": "elite"},
+        { fn: () => bgm("boss") },
+        { fn: () => { bgm('last'); } },
+        {"say": "", "t": "意識が沈んでいく中で、何かの声がした。"},
+        {"say": "", "t": "「――約束を。力が欲しいなら、約束を結べ。」"},
+        { fn: () => { flags.pact1 = 1; } },
+        {"say": "", "t": "神獣ベクトとの盟約が結ばれた。"},
+        {"say": "エマ", "t": "あなたの中に眠る声が、わたくしにも聞こえた気がします。"},
+        {"say": "クロド", "t": "……気のせいだ。", "f": "normal"},
+        {"card": "第7章　完", "ms": 2600}
+    ]
+  ] },
+  8: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "エマ", "t": "クロド。あなたを、わたくし直属の騎士に任じます。"},
+        {"say": "クロド", "t": "俺は傭兵だ。誓いも、国も、持ってない。", "f": "normal"},
+        {"say": "エマ", "t": "だから、あなたにお願いするのです。誓いの重さを、あなたは知っているでしょう。"},
+        {"say": "", "t": "叙任式。バンダナを額に巻いたまま、クロドは膝をついた。ラーマとディプが見守っている。"},
+        {"say": "", "t": "式の最中、黒い鎧の騎士が砦に現れた。"},
+        {"battle": "darkKnight"},
+        { fn: () => bgm("boss") },
+        {"say": "騎士", "t": "……ア……ア……"},
+        {"say": "", "t": "兜の下に、光のない目があった。見覚えのある、顔だった。"},
+        {"say": "", "t": "騎士の腰には、アルゴ傭兵団の紋章が下がっていた。"},
+        {"card": "第8章　完", "ms": 2600}
+    ]
+  ] },
+  9: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "帝都。人々は無言で、目に光がない。"},
+        {"say": "ハルシ", "t": "本当のことなど、ひとつもないよ。"},
+        {"say": "ハルシ", "t": "お前の記憶の中のあの男も、本当にそう言ったのか。"},
+        {"say": "クロド", "t": "黙れ。", "f": "angry"},
+        {"say": "", "t": "目の前に、ジミニの姿が現れた。"},
+        {"say": "ハルシ", "t": "金のために戦えよ、クロド。お前はそういう男だろ？"},
+        {"battle": "fakeJimini"},
+        { fn: () => bgm("boss") },
+        {"say": "クロド", "t": "お前は違う。あいつは、そんなことは言わない。", "f": "angry"},
+        {"say": "", "t": "バンダナが、微かに熱を帯びた。偽物が砕け、本物の声が一言だけ蘇る。"},
+        {"say": "ジミニ", "t": "……生きろ。お前は、自由に。", "f": "jimini_sad"},
+        {"say": "", "t": "玉座の奥で、皇帝は王冠を戴いたまま、疲れ果てた顔で座っていた。"},
+        {"say": "エマ", "t": "……あの方の婚約者として言います。あの王冠が、すべての元凶です。"},
+        {"card": "第9章　完", "ms": 2600}
+    ]
+  ] },
+  10: { intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+    [
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = 20; } },
+        {"say": "", "t": "玉座の間。天窓に、黒い月が浮かんでいる。"},
+        {"say": "ハルシ", "t": "偽りだと分かっていて、なぜ信じる？"},
+        {"say": "クロド", "t": "信じてるんじゃない。……見てきたんだ。", "f": "normal"},
+        {"battle": "halusi"},
+        { fn: () => bgm("boss") },
+        { fn: () => { bgm('last'); } },
+        {"say": "", "t": "王冠が砕け、皇帝は人に戻った。"},
+        {"say": "エマ", "t": "……戻ってきてくださったのですね。"},
+        {"say": "皇帝", "t": "……長い、悪い夢を見ていた気がする。"},
+        {"say": "ラーマ", "t": "ははっ。終わったな、クロド。"},
+        {"say": "ディプ", "t": "お前、ほんとに無口だなあ。たまには笑えよ！"},
+        {"say": "", "t": "額のバンダナが、風に揺れた。"},
+        {"say": "クロド", "t": "……ジミニ。自由に、生きてるぞ。", "f": "smile"},
+        {"card": "レゾナンス・パクト ～偽りの王冠～　完", "ms": 2600},
+        {"card": "（仮実装・ここまで）", "ms": 2600},
+        {"card": "", "ms": 500},
+        { fn: () => { flags.ended = 1; setGoal('エンディング（仮）。フィールドを自由に歩けます'); } }
     ]
   ] },
 };
