@@ -299,3 +299,14 @@ Character: a big, round-faced, heavy-set male mercenary around 30 with a thick n
 Character: a young woman mercenary around 25, brown hair tied back in a short ponytail, a few freckles, a practical scolding-big-sister look (eyebrows slightly raised, a small exasperated smile), plain leather vest over a gray shirt, a small blue cloth tied at her wrist. Eyes clearly visible and warm.
 ```
 表情差分は上の【実績版】（表情の1行を足す方式）を使う。
+
+---
+# 背景プロンプト（Pixler・縦長 360x640・Pixel 2px・Main）追加分 2026-12-18
+共通の末尾: `pixel art, 2D, dark fantasy, portrait composition, painterly lighting, no characters, no text`
+- 夜の街道（第4章）: `A dark forest road at night under a huge pitch-black crescent moon with a faint white rim, cold blue moonlight, mist along the ground, winding dirt path leading deeper into the trees`
+- 薬草の村（第2章）: `A small peaceful herb village in a green valley, wooden houses with thatched roofs, herb gardens and drying racks, morning sunlight, a dirt path in the foreground`
+- ハルデンの宿・夜（第1章）: `Interior of a cozy medieval inn at night, wooden tables, warm lantern light, a fireplace, barrels along the wall, empty seats`
+- 解放軍の砦（第6章）: `A mountain fortress used as a rebel base at dawn, stone walls with patched repairs, banners of a blue emblem, supply crates and training dummies in the courtyard`
+- 廃教会（第7章）: `A ruined church interior, broken stained-glass windows casting colored light beams, fallen pews, dust floating in the air, quiet and sacred`
+- 帝都（第9章）: `A silent imperial capital street, tall dark stone buildings with red banners bearing a black crescent moon, a faint red sky, abandoned market stalls`
+- 玉座の間（終章）: `A vast throne room with a black crescent moon visible through a huge ceiling window, a dark throne at the end of a long red carpet, white light at the edge of the moon`

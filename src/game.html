@@ -252,11 +252,13 @@
         #story-box { position:absolute; left:16px; right:16px; bottom:9%; min-height:120px; padding:12px 14px; background:rgba(0,0,0,.62); border-top:1px solid #c8b68e; border-bottom:1px solid #c8b68e; text-align:left; }
         #story-box b { display:block; font-size:13px; color:#f3dc9a; }
         #story-box p { margin:4px 0 0; font-size:17px; line-height:1.8; white-space:pre-wrap; }
+        #ev-bg { position:absolute; inset:0; z-index:27; opacity:0; pointer-events:none; transition:opacity .6s; background-size:cover; background-position:center; image-rendering:pixelated; }
         #ev-fade { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:28; display:flex; align-items:center; justify-content:center; transition:opacity .8s; }
         #ev-card.narr { display:block; max-width:84%; text-align:left; color:#fff; font:20px/2 'DotGothic16',monospace; letter-spacing:.06em; text-shadow:none; -webkit-font-smoothing:none; font-smooth:never; }
         #ev-card { color:#f3dc9a; font:22px/1.9 'Shippori Mincho B1',serif; letter-spacing:.15em; text-align:center; white-space:pre-line; opacity:0; transition:opacity .6s; text-shadow:0 2px 8px #000; }
     </style>
 <div id="app-container">
+    <div id="ev-bg"></div>
     <div id="ev-fade"><span id="ev-card"></span></div>
 
     <style>
@@ -1249,7 +1251,7 @@ const ENEMIES = {
     captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
     knight: { name: '黒い月の騎士', hp: 400, size: 1, spr: 'knight', story: true, power: 9, gold: 0, scripted: 3, bgm: 'kaimetu', msg: '黒い月の騎士が、音もなく立ちはだかる……' },
     bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
-    hollow: { name: '光なき帝国兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
+    hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
     slimeQ: { name: 'もりスライム', hp: 48, waves: 3, weak: 'fire', guest: 'kuon', size: 1, color: ['#7fcf6a', '#2f7a45'], power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
     green: { name: 'もりスライム', hp: 100, size: 1,   color: ['#7fcf6a', '#2f7a45'], power: 10, gold: 35 },
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
@@ -1257,7 +1259,7 @@ const ENEMIES = {
 };
 
 const BG = {};
-for (const [n, src] of Object.entries({"town": "@@BLOB:image/jpeg:876b2fbc50.jpg@@", "ruins": "@@BLOB:image/jpeg:e2761c1353.jpg@@", "forest": "@@BLOB:image/jpeg:b941259113.jpg@@", "grass": "@@BLOB:image/jpeg:c0ec9dcc84.jpg@@"})) { BG[n] = new Image(); BG[n].src = src; }
+for (const [n, src] of Object.entries({"town": "@@BLOB:image/jpeg:876b2fbc50.jpg@@", "ruins": "@@BLOB:image/jpeg:e2761c1353.jpg@@", "forest": "@@BLOB:image/jpeg:b941259113.jpg@@", "grass": "@@BLOB:image/jpeg:c0ec9dcc84.jpg@@", "camp": "@@BLOB:image/png:0044b759f1.png@@", "highway": "@@BLOB:image/png:a079672286.png@@"})) { BG[n] = new Image(); BG[n].src = src; }
 const NORMAL_BGS = ['grass', 'forest', 'town'];
 
 function layout() {
@@ -1283,7 +1285,7 @@ function startBattle(kind) {
     B = {
         t: 0, over: null, overT: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : MP_MAX), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
         msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
-        bg: e.boss ? 'ruins' : NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)],
+        bg: e.bg || (e.boss ? 'ruins' : NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)]),
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
         hero: { x: L.hx, y: L.hy, anim: 'idle', fi: 0, flip: true, ghosts: [] },
         ally: (typeof flags !== 'undefined' && !flags.done) ? { x: L.ax, y: L.ay, anim: 'idle', fi: 0, arrow: null } : null,
@@ -2429,6 +2431,12 @@ const flags = {};
 let evActive = false, dialogNext = null, battleDone = null;
 const DEV = { fast: false };   // 管理用：イベント早送り
 const questEl = document.getElementById('hud-quest');
+function setEvBg(name, a) {
+    const el = document.getElementById('ev-bg'); if (!el) return;
+    if (!name) { el.style.opacity = 0; return; }
+    const t = 'rgba(0,0,24,' + (a || 0) + ')';
+    el.style.backgroundImage = 'linear-gradient(' + t + ',' + t + '), url(' + BG[name].src + ')'; el.style.opacity = 1;
+}
 const evFade = document.getElementById('ev-fade'), evCard = document.getElementById('ev-card');
 const E = 'ジミニ', H = 'クロド';
 
@@ -2463,7 +2471,7 @@ function runSteps(steps, done) {
     evActive = true;
     const next = () => {
         const s = q.shift();
-        if (!s) { narrEnd(); evActive = false; DEV.fast = false; gameState.mode = 'FIELD'; if (done) done(); return; }
+        if (!s) { narrEnd(); setEvBg(''); evActive = false; DEV.fast = false; gameState.mode = 'FIELD'; if (done) done(); return; }
         if (s.say === '') { dialogNext = next; showNarration(s.t); return; }
         if (s.say !== undefined) { narrEnd(); dialogNext = next; showDialog(s.say, s.t, s.f); return; }
         gameState.mode = 'EVENT';
@@ -2594,6 +2602,7 @@ const CHAPTERS = {
         {"fade": "out", "ms": 600},
         {"card": "夜の野営", "ms": 1600},
         {"card": "", "ms": 300},
+        { fn: () => setEvBg("camp", 0.45) },
         {"fade": "in", "ms": 700},
         { fn: () => { bgm('yaei'); } },
         {"say": "クロド", "t": "……お前、なんでも出来るんだな。", "f": "normal"},
@@ -2621,6 +2630,7 @@ const CHAPTERS = {
         {"fade": "out", "ms": 600},
         {"card": "空の村", "ms": 1600},
         {"card": "", "ms": 300},
+        { fn: () => setEvBg("highway", 0.15) },
         {"fade": "in", "ms": 700},
         {"say": "", "t": "扉は開いたまま。食卓には冷めた食事。人影は、ない。争った跡も。"},
         {"say": "ジミニ", "t": "……誰もいない。血の跡もない。まるで、全員消えたみたいだ。", "f": "jimini_sad"},
@@ -2630,6 +2640,7 @@ const CHAPTERS = {
         {"say": "クオン", "t": "気をつけて。あの人たち、目に生気がないわ。", "f": "kuon_surprise"},
         {"say": "", "t": "帝国兵が、一斉にこちらを向いた。声はない。"},
         {"say": "ロピック", "t": "戦闘準備！ 抜け！", "f": "ropikku_angry"},
+        { fn: () => { setEvBg(''); } },
         {"battle": "hollow"},
         { fn: () => bgm("kehai") },
         {"say": "ジミニ", "t": "あいつら、なんなんだ……。声ひとつ発しやしない。", "f": "jimini_sad"},

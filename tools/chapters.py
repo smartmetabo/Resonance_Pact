@@ -83,7 +83,7 @@ CH['2'] = dict(title='第2章　万能の相棒', bgm='journey', parts=[[
   ('s','H','……かすり傷だ。','normal'),
   ('s','J','かすり傷でも、ばい菌は入るの。はい、じっとして。','normal'),
   ('fn', "gameState.player.hp = Math.min(gameState.player.maxHp, gameState.player.hp + 10);", 'ジミニがクロドの肩に薬草を巻く'),
-  ('scene','夜の野営'),
+  ('scene','夜の野営', ('camp', .45)),
   ('fn', "bgm('yaei');", 'BGM: yaei'),
   ('n', '焚き火。団員たちは先に寝ている。二人だけ。'),
   ('s','H','……お前、なんでも出来るんだな。','normal'),
@@ -107,7 +107,7 @@ CH['3'] = dict(title='第3章　国境の気配', bgm='kehai', parts=[[
   ('s','R','ミナト村。ここで荷を受け取って、ハルデンへ戻る。……ん？ 妙だな。','n'),
   ('s','J','静かすぎますね。まだこんな明るい時間なのに。','surprise'),
   ('s','K','確かに様子が変ね。この辺だけ異質よ。','surprise'),
-  ('scene','空の村'),
+  ('scene','空の村', ('highway', .15)),
   ('s','T','扉は開いたまま。食卓には冷めた食事。人影は、ない。争った跡も。',''),
   ('s','J','……誰もいない。血の跡もない。まるで、全員消えたみたいだ。','sad'),
   ('s','H','……','normal'),
@@ -117,7 +117,8 @@ CH['3'] = dict(title='第3章　国境の気配', bgm='kehai', parts=[[
   ('s','K','気をつけて。あの人たち、目に生気がないわ。','surprise'),
   ('s','T','帝国兵が、一斉にこちらを向いた。声はない。',''),
   ('s','R','戦闘準備！ 抜け！','angry'),
-  ('battle','hollow','クロド＋ジミニ vs 光なき帝国兵（逃走不可）','kehai'),
+  ('fn', "setEvBg('');", ''),
+  ('battle','hollow','クロド＋ジミニ vs ドーパー兵（目に生気のない帝国兵）（逃走不可）','kehai'),
   ('s','J','あいつら、なんなんだ……。声ひとつ発しやしない。','sad'),
   ('s','H','関係ない。倒すまでだ。','angry'),
   ('battle','hollow','2戦目','kehai'),
@@ -182,7 +183,10 @@ def js_steps(steps):
             if f: o['f'] = f
             out.append(json.dumps(o, ensure_ascii=False))
         elif k == 'card': out.append(json.dumps({'card': it[1], 'ms': 2600 if it[1] else 500}, ensure_ascii=False))
-        elif k == 'scene': out += [json.dumps({'fade': 'out', 'ms': 600}), json.dumps({'card': it[1], 'ms': 1600}, ensure_ascii=False), json.dumps({'card': '', 'ms': 300}), json.dumps({'fade': 'in', 'ms': 700})]
+        elif k == 'scene':
+            out += [json.dumps({'fade': 'out', 'ms': 600}), json.dumps({'card': it[1], 'ms': 1600}, ensure_ascii=False), json.dumps({'card': '', 'ms': 300})]
+            if len(it) > 2: out.append('{ fn: () => setEvBg(%s, %s) }' % (json.dumps(it[2][0]), it[2][1]))
+            out.append(json.dumps({'fade': 'in', 'ms': 700}))
         elif k == 'battle':
             out.append(json.dumps({'battle': it[1]}))
             if len(it) > 3: out.append('{ fn: () => bgm(%s) }' % json.dumps(it[3]))
@@ -217,7 +221,7 @@ def gen_md():
          '- 固有名は基本「AI用語をもじる」方針（`docs/naming.md`）。',
          '- ロピック／クオンの最期は**描かず白転**（生存ルートの余地を残す）。', '',
          '## 実装メモ',
-         '- 野盗・光なき帝国兵・黒い月の騎士は現在、帝国兵／騎士の絵を流用（専用絵は未作成）。',
+         '- 野盗・ドーパー兵（目に生気のない帝国兵）・黒い月の騎士は現在、帝国兵／騎士の絵を流用（専用絵は未作成）。',
          '- 商人・村長は顔なし。メエタ・ミストラ・団員の声は顔あり（クロド似なので、いずれ描き直し予定）。',
          '- 地の文は黒画面・中央・1文字ずつ表示。第2章の森はクオンがゲスト参戦（火で攻撃、スライムは火に弱く3連戦）。',
          '- 黒い月の騎士戦は「3ターン後に強制イベント」。']
