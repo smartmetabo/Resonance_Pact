@@ -262,7 +262,7 @@ const CHAPTERS = {
   ] },
   9: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('imperial', .1); } },
         {"say": "", "t": "帝都。人々は無言で、目に光がない。"},
         {"say": "ハルシ", "t": "本当のことなど、ひとつもないよ。"},
         {"say": "ハルシ", "t": "お前の記憶の中のあの男も、本当にそう言ったのか。"},
@@ -274,6 +274,7 @@ const CHAPTERS = {
         {"say": "クロド", "t": "お前は違う。あいつは、そんなことは言わない。", "f": "angry"},
         {"say": "", "t": "バンダナが、微かに熱を帯びた。偽物が砕け、本物の声が一言だけ蘇る。"},
         {"say": "ジミニ", "t": "……生きろ。お前は、自由に。", "f": "jimini_sad"},
+        { fn: () => { setEvBg('throne', .1); } },
         {"say": "", "t": "玉座の奥で、皇帝は王冠を戴いたまま、疲れ果てた顔で座っていた。"},
         {"say": "エマ", "t": "……あの方の婚約者として言います。あの王冠が、すべての元凶です。"},
         {"card": "第9章　完", "ms": 2600}
@@ -281,7 +282,7 @@ const CHAPTERS = {
   ] },
   10: { intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
-        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
+        { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('throne', 0); } },
         {"say": "", "t": "玉座の間。天窓に、黒い月が浮かんでいる。"},
         {"say": "ハルシ", "t": "偽りだと分かっていて、なぜ信じる？"},
         {"say": "クロド", "t": "信じてるんじゃない。……見てきたんだ。", "f": "normal"},
