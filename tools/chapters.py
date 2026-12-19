@@ -306,7 +306,7 @@ def gen_js():
     for n, c in CH.items():
         parts = ',\n    '.join(js_steps(p) for p in c['parts'])
         pre = "[{ fade: 'cut' }, { fn: () => bgm(%s) }, { card: %s, ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }]" % (json.dumps(c['bgm']), json.dumps(c['title'], ensure_ascii=False))
-        lines.append("  %s: { intro: %s, parts: [\n    %s\n  ] }," % (n, pre, parts))
+        lines.append("  %s: { title: %s, intro: %s, parts: [\n    %s\n  ] }," % (n, json.dumps(c['title'], ensure_ascii=False), pre, parts))
     lines.append('};')
     return '\n'.join(lines)
 

@@ -1,5 +1,5 @@
 const CHAPTERS = {
-  1: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  1: { title: "第1章　灰の依頼", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "団員の声", "t": "おーい、飯まだかー！", "f": "mob_b"},
@@ -59,7 +59,7 @@ const CHAPTERS = {
         {"card": "第1章　完", "ms": 2600}
     ]
   ] },
-  2: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  2: { title: "第2章　万能の相棒", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('village', 0); } },
         {"say": "村長", "t": "いやはや…森にスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。"},
@@ -104,7 +104,7 @@ const CHAPTERS = {
         {"card": "第2章　完", "ms": 2600}
     ]
   ] },
-  3: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  3: { title: "第3章　国境の気配", intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "ロピック", "t": "ミナト村。ここで荷を受け取って、ハルデンへ戻る。……ん？ 妙だな。", "f": "ropikku_normal"},
@@ -136,7 +136,7 @@ const CHAPTERS = {
         {"card": "第3章　完", "ms": 2600}
     ]
   ] },
-  4: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  4: { title: "第4章　壊滅", intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); bgm('kaimetu'); setEvBg('nroad', .1); } },
         {"say": "ロピック", "t": "長年傭兵稼業をしているがこんな経験ははじめてだ。この世で知らぬことはもうないと思っていたんだが。", "f": "ropikku_normal"},
@@ -184,7 +184,7 @@ const CHAPTERS = {
         { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); bgm(''); setGoal(''); } }
     ]
   ] },
-  5: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  5: { title: "第5章　敗走の街道", intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "何日歩いたのか、分からない。"},
@@ -201,7 +201,7 @@ const CHAPTERS = {
         {"card": "第5章　完", "ms": 2600}
     ]
   ] },
-  6: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  6: { title: "第6章　解放軍", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "ラーマ", "t": "傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。"},
@@ -223,7 +223,7 @@ const CHAPTERS = {
         {"card": "第6章　完", "ms": 2600}
     ]
   ] },
-  7: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  7: { title: "第7章　姫との遭遇", intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('church', 0); } },
         {"say": "", "t": "王国領の国境。廃教会に、王家の使いが隠れていた。"},
@@ -244,7 +244,7 @@ const CHAPTERS = {
         {"card": "第7章　完", "ms": 2600}
     ]
   ] },
-  8: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  8: { title: "第8章　直属の騎士", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "エマ", "t": "クロド。あなたを、わたくし直属の騎士に任じます。"},
@@ -260,7 +260,7 @@ const CHAPTERS = {
         {"card": "第8章　完", "ms": 2600}
     ]
   ] },
-  9: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  9: { title: "第9章　偽りの王冠", intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('imperial', .1); } },
         {"say": "", "t": "帝都。人々は無言で、目に光がない。"},
@@ -280,7 +280,7 @@ const CHAPTERS = {
         {"card": "第9章　完", "ms": 2600}
     ]
   ] },
-  10: { intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  10: { title: "終章　玉座の間", intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('throne', 0); } },
         {"say": "", "t": "玉座の間。天窓に、黒い月が浮かんでいる。"},

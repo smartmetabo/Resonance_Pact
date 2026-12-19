@@ -248,6 +248,9 @@
         @keyframes fr-blink { 50% { opacity:.25; } }
         .fr-menu { position:absolute; left:50%; bottom:12%; transform:translateX(-50%); width:min(260px,80%); display:flex; flex-direction:column; gap:10px; text-align:center; }
         .fr-menu button { padding:12px; font:17px 'Shippori Mincho B1',serif; color:#fff; background:rgba(16,18,28,.85); border:1px solid #c8b68e; box-shadow:inset 0 0 0 2px #2c2a29; }
+        #fr-chap { bottom:auto; top:6%; max-height:86%; overflow:auto; gap:6px; width:min(300px,88%); }
+        #fr-chap button { padding:8px; font-size:15px; }
+        #fr-chap p { margin:0; color:#fff; font-size:14px; line-height:1.5; }
         .fr-menu button:active { background:#4a3a18; }
         .fr-menu button:disabled { opacity:.35; }
         .fr-menu p { margin:0; font-size:14px; text-shadow:0 2px 4px #000; }
@@ -315,9 +318,11 @@
         <div id="fr-title" class="fr-menu" hidden>
             <button id="btn-new">はじめから</button>
             <button id="btn-continue">つづきから</button>
+            <button id="btn-chap">チャプター選択（調整用）</button>
             <button id="btn-settings">設定</button>
             <small id="save-info"></small>
         </div>
+        <div id="fr-chap" class="fr-menu" hidden></div>
         <div id="fr-confirm" class="fr-menu" hidden>
             <p>はじめから遊ぶと、今のセーブは上書きされます。</p>
             <button id="btn-new-yes">はじめから遊ぶ</button>
@@ -880,7 +885,7 @@ const TOWNS = {
             { type: 'GATE', name: '街道へ', gx: 7.0, gy: 13.55, h: 2, to: 'camp', tx: 5.5, ty: 8.3 },
             { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
             { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, talk: () => { runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？'); } },
-            { type: 'NPC', name: '道具屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, talk: () => showDialog('道具屋', '悪いね、品物はまだ仕入れ中なんだ。そのうち棚いっぱいに並べるよ。') },
+            { type: 'NPC', name: '道具屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, talk: () => { showDialog('道具屋', 'いらっしゃい！ 旅の足しになる物は一通り揃ってるよ。買いかい？ 売りかい？'); dialogNext = () => openShop('haruden'); } },
             { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 池のそばの草むらに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
             { type: 'NPC', name: '老兵', gx: 11.6, gy: 6.9, h: 2, img: VIL.c, talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。') },
             { type: 'NPC', name: '酔っぱらい', gx: 2.4, gy: 7.2, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。') },
@@ -1343,15 +1348,18 @@ const STATS = [['STR', 'ATK', 'ちから'], ['INT', 'MTK', 'ちえ'], ['VIT', 'D
 const BASE_ST = { STR: 10, INT: 6, VIT: 8, MND: 6, DEX: 8, AGI: 8, LUK: 5 };
 const EQUIP_DB = {
     w0: { slot: 'weapon', name: '旅人の剣', atk: 0 },
-    w1: { slot: 'weapon', name: '鉄の剣', atk: 6 },
-    w2: { slot: 'weapon', name: '風切りの剣', atk: 12, b: { AGI: 2 } },
+    w1: { slot: 'weapon', name: '鉄の剣', atk: 6, price: 120 },
+    w3: { slot: 'weapon', name: '鋼の剣', atk: 9, price: 300 },
+    w2: { slot: 'weapon', name: '風切りの剣', atk: 12, b: { AGI: 2 }, price: 400 },
     a0: { slot: 'armor', name: '旅の服', def: 0 },
-    a1: { slot: 'armor', name: '革の鎧', def: 4 },
-    a2: { slot: 'armor', name: '風のマント', def: 7, mef: 4 },
-    c1: { slot: 'acc', name: '守りの指輪', def: 3 },
-    c2: { slot: 'acc', name: '力の腕輪', b: { STR: 3 } },
-    c3: { slot: 'acc', name: '韋駄天のお守り', b: { AGI: 4, LUK: 2 } },
-    c4: { slot: 'acc', name: '商人のお守り', b: { LUK: 3 }, hit: 3 }
+    a1: { slot: 'armor', name: '革の鎧', def: 4, price: 100 },
+    a3: { slot: 'armor', name: '鎖かたびら', def: 6, price: 220 },
+    a2: { slot: 'armor', name: '風のマント', def: 7, mef: 4, price: 350 },
+    c1: { slot: 'acc', name: '守りの指輪', def: 3, price: 150 },
+    c2: { slot: 'acc', name: '力の腕輪', b: { STR: 3 }, price: 250 },
+    c3: { slot: 'acc', name: '韋駄天のお守り', b: { AGI: 4, LUK: 2 }, price: 300 },
+    c4: { slot: 'acc', name: '商人のお守り', b: { LUK: 3 }, hit: 3, price: 200 },
+    c5: { slot: 'acc', name: '体力の指輪', b: { VIT: 3 }, price: 260 }
 };
 const SLOT_NAME = { weapon: '武器', armor: '防具', acc: 'アクセサリ' };
 const CH_GRANT = { 2: ['w1', 'c1'], 3: ['a1'], 5: ['c2'], 7: ['w2'], 8: ['a2'], 9: ['c3'] };
@@ -2286,6 +2294,7 @@ function applyConfig() {
 }
 
 function saveGame() {
+    if (JUMP) return;
     if (evActive || (gameState.mode !== 'FIELD' && gameState.mode !== 'DIALOG' && gameState.mode !== 'MENU')) return;
     const p = gameState.player;
     store.set(SAVE_KEY, { hp: p.hp, gold: p.gold, gx: p.gx, gy: p.gy, chest: chest.opened, flags: Object.assign({}, flags) });
@@ -2339,7 +2348,7 @@ function boom() {
 // ---- 画面の切り替え ----
 function show(screen) {
     FR.screen = screen; FR.t = 0;
-    ['tap', 'title', 'confirm', 'settings', 'movie', 'story'].forEach(n => $('fr-' + n).hidden = n !== screen);
+    ['tap', 'title', 'confirm', 'settings', 'movie', 'story', 'chap'].forEach(n => $('fr-' + n).hidden = n !== screen);
     $('fr-logo').hidden = !(screen === 'tap' || screen === 'title');
     if (screen === 'title') {
         const s = store.get(SAVE_KEY);
@@ -2347,6 +2356,28 @@ function show(screen) {
         $('save-info').textContent = s ? `セーブ：HP ${s.hp} ／ ${s.gold}ゴート` : 'セーブデータなし';
     }
     if (screen === 'settings') renderSettings();
+    if (screen === 'chap') renderChapSelect();
+}
+// 調整用: 指定の章から開始。前章までの成長・装備・フラグをそれらしく整える(セーブは書き換えない)
+let JUMP = false;
+function chapterState(n) {
+    const lv = Math.min(30, 1 + (n - 1) * 2), P = { lv, exp: 0, sp: 0, st: Object.assign({}, BASE_ST), eq: { weapon: 'w0', armor: 'a0', acc: null }, inv: ['w0', 'a0'] };
+    const pts = 5 * (lv - 1), W = { STR: .35, VIT: .25, DEX: .1, AGI: .1, INT: .1, LUK: .05, MND: .05 }; let used = 0;
+    for (const k in W) { const v = Math.floor(pts * W[k]); P.st[k] += v; used += v; }
+    P.st.STR += pts - used;
+    for (let c = 2; c < n; c++) (CH_GRANT[c] || []).forEach(id => { P.inv.push(id); P.eq[EQUIP_DB[id].slot] = id; });
+    const fl = { ch: n, pl: P, herbs: 3, ethers: 2, mp: 99 };
+    if (n >= 5) { fl.bandana = 1; fl.done = 1; }
+    if (n >= 6) fl.bandanaOn = 1;
+    if (n >= 8) fl.pact1 = 1;
+    return { hp: 9999, gold: 150 * (n - 1), gx: 5.5, gy: 6.5, flags: fl };
+}
+function renderChapSelect() {
+    const box = $('fr-chap'); box.innerHTML = '<p>はじめたい章を選んでね。<br><small>※調整用。この状態ではセーブされません。</small></p>';
+    Object.keys(CHAPTERS).map(Number).sort((a, b) => a - b).forEach(n => {
+        const b = document.createElement('button'); b.textContent = (n === 10 ? '終章' : '第' + n + '章') + '　' + (CHAPTERS[n].title || '').replace(/^.*?　/, ''); b.onclick = () => { sound.init(); sound.playBlip(720); JUMP = true; enterField(chapterState(n)); }; box.appendChild(b);
+    });
+    const back = document.createElement('button'); back.textContent = 'もどる'; back.onclick = () => { sound.playBlip(520); show('title'); }; box.appendChild(back);
 }
 
 function openFront(screen) {
@@ -2518,11 +2549,12 @@ function renderSettings() {
 
 const tapOn = (id, fn) => $(id).addEventListener('click', e => { e.stopPropagation(); sound.init(); fn(); });
 tapOn('fr-tap', () => { applyConfig(); playTheme('title'); sound.playBlip(660); show('title'); });
-tapOn('btn-new', () => { sound.playBlip(720); store.get(SAVE_KEY) ? show('confirm') : startPrologue(); });
+tapOn('btn-new', () => { JUMP = false; sound.playBlip(720); store.get(SAVE_KEY) ? show('confirm') : startPrologue(); });
 tapOn('btn-new-yes', () => { sound.playBlip(720); startPrologue(); });
 tapOn('btn-new-no', () => show('title'));
-tapOn('btn-continue', () => { const s = store.get(SAVE_KEY); if (s) { sound.playBlip(880); enterField(s); } });
+tapOn('btn-continue', () => { JUMP = false; const s = store.get(SAVE_KEY); if (s) { sound.playBlip(880); enterField(s); } });
 tapOn('btn-settings', () => { sound.playBlip(520); show('settings'); });
+tapOn('btn-chap', () => { sound.playBlip(520); show('chap'); });
 tapOn('btn-back', () => show('title'));
 const cycle = (key, n) => () => { config[key] = (config[key] + 1) % n; store.set(CONF_KEY, config); applyConfig(); sound.playBlip(660); renderSettings(); };
 tapOn('set-bgm', cycle('bgm', 4));
@@ -2579,7 +2611,7 @@ function fmSub(title, rows, onRow, tabs, keep) {
         '<div class="fw fm-btn" data-r="back">もどる</div>';
     sb.onclick = e => { const t = e.target.closest('[data-r]'); if (!t) return; e.stopPropagation(); sound.playBlip(600);
         const els = fmEls(); FM.cur = Math.max(0, els.indexOf(t)); fmCur();
-        if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); fmItems(true); } else onRow(+t.dataset.r); };
+        if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); (FM.shop ? fmShop : fmItems)(true); } else onRow(+t.dataset.r); };
     fmCur();
 }
 function fmHoriz(dir) {
@@ -2592,7 +2624,7 @@ function fmHoriz(dir) {
     }
     if (dir > 0) el.click(); else fmBack();         // 列が1つなら 右=決定 / 左=もどる（メイン画面ならメニューを閉じる）
 }
-function fmBack() { if (FM.mode === 'main') return closeMenu(); fmMsg(''); if (FM.up) { const u = FM.up; FM.up = null; return u(false); } fmRenderMain(); }
+function fmBack() { if (FM.shop) { FM.shop = null; return closeMenu(); } if (FM.mode === 'main') return closeMenu(); fmMsg(''); if (FM.up) { const u = FM.up; FM.up = null; return u(false); } fmRenderMain(); }
 function fmItems(keep) {
     const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['どうぐ', 'たいせつなもの'];
     if (FM.mode === 'main') FM.tab = 0;
@@ -2647,6 +2679,38 @@ function fmCmd(i) {
     if (c[2] && !(c[0] === 'pact' && flags.pact1)) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
     ({ equip: () => fmEquip(false), pact: fmPact, items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
+}
+
+// ===== 道具屋（売買）: メニューと同じ操作で使える =====
+const SHOPS = { haruden: ['herb', 'ether', 'w1', 'w3', 'a1', 'a3', 'c1', 'c5'] };
+const ITEM_DB = { herb: { name: 'キュアハーブ', price: 20, get: () => flags.herbs ?? 3, add: n => { flags.herbs = (flags.herbs ?? 3) + n; } }, ether: { name: 'エーテル', price: 50, get: () => flags.ethers ?? 2, add: n => { flags.ethers = (flags.ethers ?? 2) + n; } } };
+function openShop(id) {
+    gameState.mode = 'MENU'; FM.sel = 0; FM.shop = id; FM.tab = 0; fmMsg(''); fmEl('fmenu').classList.add('on'); sound.playBlip(660); fmShop(false);
+}
+function fmShop(keep) {
+    const P = PL(), g = gameState.player.gold, tabs = ['かう', 'うる'], ids = SHOPS[FM.shop] || [];
+    const hdr = () => fmEl('fm-sub').firstChild.insertAdjacentHTML('afterend', '<div style="color:#ffd24a;font-size:14px;padding:2px 0">所持金　' + gameState.player.gold + ' G</div>');
+    if (FM.tab === 0) {
+        const rows = ids.map(id => { const it = ITEM_DB[id], eq = EQUIP_DB[id], price = it ? it.price : eq.price, owned = it ? it.get() : (P.inv.includes(id) ? 1 : 0);
+            return { l: (it ? it.name : eq.name) + (it ? '　×' + owned : (owned ? '　(所持)' : '')) + (eq ? '<br><small style="color:#aeb6e8">' + eqText(eq) + '</small>' : ''), r: price + ' G', off: g < price || (!!eq && owned) }; });
+        fmSub('道具屋', rows, i => {
+            const id = ids[i], it = ITEM_DB[id], eq = EQUIP_DB[id], price = it ? it.price : eq.price;
+            if (gameState.player.gold < price) return fmMsg('ゴートが足りない。');
+            if (eq && P.inv.includes(id)) return fmMsg('もう持っている。');
+            gold(-price); if (it) it.add(1); else { P.inv.push(id); flags.newEq = 1; }
+            sound.playBlip(900); fmMsg((it ? it.name : eq.name) + 'を買った！'); fmShop(true);
+        }, tabs, keep);
+    } else {
+        const rows = [];
+        Object.keys(ITEM_DB).forEach(id => { const it = ITEM_DB[id]; if (it.get() > 0) rows.push({ l: it.name + '　×' + it.get(), r: Math.floor(it.price / 2) + ' G', id }); });
+        P.inv.forEach(id => { const eq = EQUIP_DB[id]; if (eq.price && !Object.values(P.eq).includes(id)) rows.push({ l: eq.name, r: Math.floor(eq.price / 2) + ' G', id }); });
+        fmSub('道具屋', rows, i => {
+            const r = rows[i], it = ITEM_DB[r.id];
+            if (it) it.add(-1); else P.inv.splice(P.inv.indexOf(r.id), 1);
+            gold(Math.floor((it ? it.price : EQUIP_DB[r.id].price) / 2)); sound.playBlip(700); fmMsg(((it || EQUIP_DB[r.id]).name) + 'を売った。'); fmShop(true);
+        }, tabs, keep);
+    }
+    hdr();
 }
 function openMenu() {
     if (gameState.mode !== 'FIELD' || evActive) return;
@@ -2848,7 +2912,7 @@ function bgm(name) { stopTheme(); if (name && sound.isInitialized) playTheme(nam
 
 // ---- 第1〜4章（台本は docs/script_ch1-4.md。tools/chapters.py から生成） ----
 const CHAPTERS = {
-  1: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  1: { title: "第1章　灰の依頼", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第1章　灰の依頼", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "団員の声", "t": "おーい、飯まだかー！", "f": "mob_b"},
@@ -2908,7 +2972,7 @@ const CHAPTERS = {
         {"card": "第1章　完", "ms": 2600}
     ]
   ] },
-  2: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  2: { title: "第2章　万能の相棒", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第2章　万能の相棒", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('village', 0); } },
         {"say": "村長", "t": "いやはや…森にスライムが増えて、薬草が摘めんのです。報酬は……この程度しか。"},
@@ -2953,7 +3017,7 @@ const CHAPTERS = {
         {"card": "第2章　完", "ms": 2600}
     ]
   ] },
-  3: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  3: { title: "第3章　国境の気配", intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第3章　国境の気配", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "ロピック", "t": "ミナト村。ここで荷を受け取って、ハルデンへ戻る。……ん？ 妙だな。", "f": "ropikku_normal"},
@@ -2985,7 +3049,7 @@ const CHAPTERS = {
         {"card": "第3章　完", "ms": 2600}
     ]
   ] },
-  4: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  4: { title: "第4章　壊滅", intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第4章　壊滅", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); bgm('kaimetu'); setEvBg('nroad', .1); } },
         {"say": "ロピック", "t": "長年傭兵稼業をしているがこんな経験ははじめてだ。この世で知らぬことはもうないと思っていたんだが。", "f": "ropikku_normal"},
@@ -3033,7 +3097,7 @@ const CHAPTERS = {
         { fn: () => { flags.bandana = 1; flags.done = 1; applyWorld(); bgm(''); setGoal(''); } }
     ]
   ] },
-  5: { intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  5: { title: "第5章　敗走の街道", intro: [{ fade: 'cut' }, { fn: () => bgm("kaimetu") }, { card: "第5章　敗走の街道", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); } },
         {"say": "", "t": "何日歩いたのか、分からない。"},
@@ -3050,7 +3114,7 @@ const CHAPTERS = {
         {"card": "第5章　完", "ms": 2600}
     ]
   ] },
-  6: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  6: { title: "第6章　解放軍", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第6章　解放軍", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "ラーマ", "t": "傭兵だな。腕は立つと聞いた。報酬は払う。うちには金がないがね、飯だけは腐るほどある。"},
@@ -3072,7 +3136,7 @@ const CHAPTERS = {
         {"card": "第6章　完", "ms": 2600}
     ]
   ] },
-  7: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  7: { title: "第7章　姫との遭遇", intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第7章　姫との遭遇", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('church', 0); } },
         {"say": "", "t": "王国領の国境。廃教会に、王家の使いが隠れていた。"},
@@ -3093,7 +3157,7 @@ const CHAPTERS = {
         {"card": "第7章　完", "ms": 2600}
     ]
   ] },
-  8: { intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  8: { title: "第8章　直属の騎士", intro: [{ fade: 'cut' }, { fn: () => bgm("journey") }, { card: "第8章　直属の騎士", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('fort', 0); } },
         {"say": "エマ", "t": "クロド。あなたを、わたくし直属の騎士に任じます。"},
@@ -3109,7 +3173,7 @@ const CHAPTERS = {
         {"card": "第8章　完", "ms": 2600}
     ]
   ] },
-  9: { intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  9: { title: "第9章　偽りの王冠", intro: [{ fade: 'cut' }, { fn: () => bgm("kehai") }, { card: "第9章　偽りの王冠", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('imperial', .1); } },
         {"say": "", "t": "帝都。人々は無言で、目に光がない。"},
@@ -3129,7 +3193,7 @@ const CHAPTERS = {
         {"card": "第9章　完", "ms": 2600}
     ]
   ] },
-  10: { intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
+  10: { title: "終章　玉座の間", intro: [{ fade: 'cut' }, { fn: () => bgm("boss") }, { card: "終章　玉座の間", ms: 3000 }, { card: '', ms: 400 }, { fade: 'in', ms: 900 }], parts: [
     [
         { fn: () => { gameState.player.hp = gameState.player.maxHp; document.getElementById('hud-hp').textContent = gameState.player.hp; flags.herbs = 3; flags.ethers = 2; flags.mp = mpMax(); setEvBg('throne', 0); } },
         {"say": "", "t": "玉座の間。天窓に、黒い月が浮かんでいる。"},
