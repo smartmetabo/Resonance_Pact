@@ -630,7 +630,7 @@ const ELEV_H = 16; // 1段の高さ
 
 // マップデータ (12x12)
 // type: 'grass' | 'stone' | 'water' | 'cliff'
-const MAP_SIZE = 12;
+let MAP_SIZE = 12;
 const mapGrid = [];
 for (let y = 0; y < MAP_SIZE; y++) {
     const row = [];
@@ -851,6 +851,91 @@ const bushes = [
     { gx: 1.5, gy: 2.2, h: 4 }
 ];
 
+
+// ===== 町マップ（複数マップ切り替え） =====
+// 町は 14x14。壁・水・民家・茂みは通れない。出入口(GATE)に近づくと別マップへ移動する。
+let CUR = 'camp';
+let HOUSES = [{ gx: 2.2, gy: 1.8, h: 4 }];
+const CAMP = { size: 12, grid: mapGrid.map(r => r.slice()), it: interactables.slice(), bushes: bushes.slice(), birds: birds.slice(), houses: HOUSES.slice() };
+const CAMP_GATE = { type: 'GATE', name: 'ハルデンの町へ', gx: 5.5, gy: 9.55, h: 2, to: 'haruden', tx: 7.5, ty: 11.6 };
+const villagerImg = (cloth, hair, belt) => buildPixelSprite(["....HHHHHH....", "...HHHHHHHH...", "...FFFFFFFF...", "...FEFFFFEF...", "..CCCCCCCCCC..", ".CCCCCCCCCCCC.", ".CC.CCCCCC.CC.", "....BBBBBB....", "....CC..CC....", "...CCC..CCC..."], { H: hair, F: '#fed7aa', E: '#0f172a', C: cloth, B: belt }, 2.3);
+const VIL = { a: villagerImg('#9a6b3f', '#4a2f1a', '#3b2a18'), b: villagerImg('#3f7a5a', '#c08a3a', '#1f3b2c'), c: villagerImg('#7b4f8f', '#9ca3af', '#3a2646'), d: villagerImg('#b45353', '#2b2b2b', '#4b1f1f'), e: villagerImg('#d6c7a1', '#e2e8f0', '#6b5b3a') };
+const dlg = (who, text) => () => showDialog(who, text);
+const gold = n => { gameState.player.gold += n; document.getElementById('hud-gold').textContent = gameState.player.gold; };
+const TOWNS = {
+    haruden: {
+        name: '国境の町ハルデン', size: 14,
+        tile: (x, y) => {
+            const edge = x === 0 || y === 0 || x === 13 || y === 13;
+            if (y === 13 && (x === 6 || x === 7)) return { type: 'stone', h: 2 };
+            if (edge) return { type: 'stone', h: 3, block: true };
+            if (x >= 1 && x <= 2 && y >= 11 && y <= 12) return { type: 'water', h: 1, block: true };
+            if (x === 6 || x === 7 || y === 6 || (x >= 5 && x <= 8 && y >= 5 && y <= 7)) return { type: 'stone', h: 2 };
+            return { type: 'grass', h: 2 };
+        },
+        houses: [{ gx: 3.6, gy: 3.6 }, { gx: 10.2, gy: 3.6 }, { gx: 3.6, gy: 9.2 }, { gx: 10.4, gy: 9.4 }],
+        bushes: [[2.5, 1.5], [11.5, 1.5], [1.5, 6.5], [12.5, 7.5], [5.5, 11.5], [8.5, 12.5], [12.5, 12.5]],
+        spawn: [7.5, 11.6],
+        make: () => [
+            { type: 'GATE', name: '街道へ', gx: 7.0, gy: 13.55, h: 2, to: 'camp', tx: 5.5, ty: 8.3 },
+            { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
+            { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, talk: () => { runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？'); } },
+            { type: 'NPC', name: '道具屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, talk: () => showDialog('道具屋', '悪いね、品物はまだ仕入れ中なんだ。そのうち棚いっぱいに並べるよ。') },
+            { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 池のそばの草むらに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
+            { type: 'NPC', name: '老兵', gx: 11.6, gy: 6.9, h: 2, img: VIL.c, talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。') },
+            { type: 'NPC', name: '酔っぱらい', gx: 2.4, gy: 7.2, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。') },
+            { type: 'CHEST', name: '宝箱', key: 'hal1', gx: 1.5, gy: 3.0, h: 2, loot: () => { flags.herbs = (flags.herbs ?? 3) + 3; return '宝箱を開けた。……やくそうを3つ手に入れた。'; } },
+            { type: 'CHEST', name: '宝箱', key: 'hal2', gx: 12.4, gy: 11.4, h: 2, loot: () => { gold(300); return '宝箱を開けた。……300ゴート。しばらく食いつなげそうだ。'; } },
+            { type: 'CHEST', name: '宝箱', key: 'hal3', gx: 3.0, gy: 12.4, h: 2, loot: () => { const P = PL(); if (!P.inv.includes('c4')) { P.inv.push('c4'); flags.newEq = 1; } return '池のそばの宝箱だ。……商人のお守りを手に入れた！ (そうびできる)'; } }
+        ],
+        enter: () => { if (!flags.visHal) { flags.visHal = 1; runSteps([{ say: '', t: '国境の町ハルデン。夜風に混じって、遠くで酒場の笑い声がした。' }, { say: 'クロド', t: '……静かな町だ。だが、人の顔が妙に張りついているな。', f: 'normal' }], () => {}); } }
+    }
+};
+function runHeal() { const p = gameState.player; p.hp = p.maxHp; flags.mp = mpMax(); flags.herbs = Math.max(flags.herbs ?? 3, 3); flags.ethers = Math.max(flags.ethers ?? 2, 2); document.getElementById('hud-hp').textContent = p.hp; sound.playBlip(800); }
+function townWalk(x, y) {
+    const tx = Math.floor(x), ty = Math.floor(y);
+    if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return false;
+    if (mapGrid[ty][tx].block) return false;
+    for (const hs of HOUSES) if (Math.abs(x - hs.gx) < 1.3 && Math.abs(y - hs.gy) < 1.1) return false;
+    return true;
+}
+function setMap(id, gx, gy) {
+    CUR = id; flags.map = id;
+    mapGrid.length = 0; interactables.length = 0; bushes.length = 0; birds.length = 0;
+    if (id === 'camp') {
+        MAP_SIZE = CAMP.size; CAMP.grid.forEach(r => mapGrid.push(r.slice())); interactables.push(...CAMP.it); bushes.push(...CAMP.bushes); birds.push(...CAMP.birds); HOUSES = CAMP.houses.slice();
+    } else {
+        const T = TOWNS[id]; MAP_SIZE = T.size; HOUSES = T.houses.map(h => ({ gx: h.gx, gy: h.gy, h: 2 }));
+        for (let y = 0; y < MAP_SIZE; y++) { const row = []; for (let x = 0; x < MAP_SIZE; x++) row.push(Object.assign({ x, y, seed: (x * 37 + y * 91) % 100 }, T.tile(x, y))); mapGrid.push(row); }
+        T.bushes.forEach(([bx, by]) => { bushes.push({ gx: bx, gy: by, h: 2 }); mapGrid[Math.floor(by)][Math.floor(bx)].block = true; });
+        T.make().forEach(o => { if (o.type === 'CHEST') o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
+        [[6.3, 8.1], [8.8, 10.4]].forEach(([bx, by]) => birds.push({ gx: bx, gy: by, homeGx: bx, homeGy: by, h: 2, alt: 0, flying: false, vx: 0, vy: 0, vz: 0, timer: 0 }));
+    }
+    MAP_LEFT = -MAP_SIZE * 32 - 8; mapImage = null; waterDots.length = 0;
+    if (gx !== undefined) { gameState.player.gx = gx; gameState.player.gy = gy; }
+    if (id === 'camp') applyWorld();
+}
+let warping = false;
+function warp(id, gx, gy) {
+    if (warping || gameState.mode !== 'FIELD') return; warping = true; gameState.mode = 'EVENT';
+    gameState.input.moveX = gameState.input.moveY = 0;
+    evFade.style.transition = 'opacity .3s'; evFade.style.opacity = 1; sound.playBlip(520);
+    setTimeout(() => {
+        setMap(id, gx, gy);
+        setTimeout(() => {
+            evFade.style.opacity = 0; warping = false;
+            if (!evActive) gameState.mode = 'FIELD';
+            if (TOWNS[id] && TOWNS[id].enter) TOWNS[id].enter();
+            saveGame();
+        }, 350);
+    }, 350);
+}
+function checkGate() {
+    if (warping) return;
+    const p = gameState.player;
+    for (const o of interactables) if (o.type === 'GATE' && Math.hypot(p.gx - o.gx, p.gy - o.gy) < 0.85) return warp(o.to, o.tx, o.ty);
+}
+
 /**
  * タクティクスオウガ風の重厚な石組み民家を描画する関数（スクショ1枚目右上・2枚目中央参考）
  */
@@ -961,7 +1046,7 @@ function drawTacticsHouse(ctx, gx, gy, h) {
 
 // ---- 地面は最初に1枚の絵として描いておく（ちらつき防止） ----
 const hash = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
-const MAP_LEFT = -MAP_SIZE * 32 - 8, MAP_TOP = -96;
+let MAP_LEFT = -MAP_SIZE * 32 - 8; const MAP_TOP = -96;
 let mapImage = null;
 const waterDots = [];
 
@@ -1203,8 +1288,13 @@ function handleActionTap() {
         if (target) {
             if (target.type === 'NPC') {
                 if (target.talk) target.talk(); else showDialog(target.name, target.message);
+            } else if (target.type === 'GATE') {
+                warp(target.to, target.tx, target.ty);
             } else if (target.type === 'CHEST') {
-                if (!target.opened) {
+                if (!target.opened && target.loot) {
+                    target.opened = true; if (target.key) { flags.chests = flags.chests || {}; flags.chests[target.key] = 1; }
+                    sound.playBlip(900); showDialog('クロド', target.loot(), 'smile');
+                } else if (!target.opened) {
                     target.opened = true;
                     gameState.player.gold += 100;
                     document.getElementById('hud-gold').textContent = gameState.player.gold;
@@ -1260,7 +1350,8 @@ const EQUIP_DB = {
     a2: { slot: 'armor', name: '風のマント', def: 7, mef: 4 },
     c1: { slot: 'acc', name: '守りの指輪', def: 3 },
     c2: { slot: 'acc', name: '力の腕輪', b: { STR: 3 } },
-    c3: { slot: 'acc', name: '韋駄天のお守り', b: { AGI: 4, LUK: 2 } }
+    c3: { slot: 'acc', name: '韋駄天のお守り', b: { AGI: 4, LUK: 2 } },
+    c4: { slot: 'acc', name: '商人のお守り', b: { LUK: 3 }, hit: 3 }
 };
 const SLOT_NAME = { weapon: '武器', armor: '防具', acc: 'アクセサリ' };
 const CH_GRANT = { 2: ['w1', 'c1'], 3: ['a1'], 5: ['c2'], 7: ['w2'], 8: ['a2'], 9: ['c3'] };
@@ -1958,10 +2049,7 @@ function renderField(now, dt) {
     const renderList = [];
 
     // 石組みの民家（奥側高台に配置）
-    renderList.push({
-        depth: 2.2 + 1.8,
-        draw: () => drawTacticsHouse(ctx, 2.2, 1.8, 4)
-    });
+    HOUSES.forEach(hs => renderList.push({ depth: hs.gx + hs.gy, draw: () => drawTacticsHouse(ctx, hs.gx, hs.gy, hs.h) }));
 
     // 低木（茂み）
     bushes.forEach(b => {
@@ -1993,6 +2081,11 @@ function renderField(now, dt) {
                 } else if (obj.type === 'CHEST') {
                     const img = obj.opened ? chestOpenImg : chestClosedImg;
                     ctx.drawImage(img, pos.x - img.width / 2, pos.y - img.height + 6);
+                } else if (obj.type === 'GATE') {
+                    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(pos.x - 2, pos.y - 34, 4, 36); ctx.fillStyle = '#8a6238'; ctx.fillRect(pos.x - 26, pos.y - 44, 52, 16);
+                    ctx.fillStyle = '#2b1d0e'; ctx.fillRect(pos.x - 26, pos.y - 44, 52, 2); ctx.fillRect(pos.x - 26, pos.y - 30, 52, 2);
+                    ctx.font = '11px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff3c0'; ctx.fillText(obj.name, pos.x, pos.y - 32);
+                    ctx.fillStyle = 'rgba(255,230,120,' + (0.6 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.fillText('▼', pos.x, pos.y - 50);
                 }
             }
         });
@@ -2075,6 +2168,7 @@ function animate(now) {
             // 移動可能エリア判定（水辺・高台壁・民家を避ける）
             const canWalk = (x, y) => {
                 const tx = Math.floor(x), ty = Math.floor(y);
+                if (CUR !== 'camp') return townWalk(x, y);
                 if (tx < 1 || tx > 9 || ty < 3 || ty > 9) return false;
                 const t = mapGrid[ty][tx];
                 return t.type !== 'water' && t.h === 2;
@@ -2087,14 +2181,15 @@ function animate(now) {
             gameState.player.stepDistance += Math.hypot(gVec.x, gVec.y) * speed * dt;
             if (gameState.player.stepDistance > 12) {
                 gameState.player.stepDistance = 0;
-                if (flags.done && Math.random() < 0.45) {
+                if (flags.done && CUR === 'camp' && Math.random() < 0.45) {
                     startBattle();
                 }
             }
         }
 
         // 水辺（左下エリア x<=2, y>=8）との距離に応じたせせらぎ音
-        const distToWater = Math.hypot(gameState.player.gx - 2.0, gameState.player.gy - 8.5);
+        checkGate();
+        const distToWater = CUR === 'camp' ? Math.hypot(gameState.player.gx - 2.0, gameState.player.gy - 8.5) : 99;
         if (distToWater < 4.5) {
             const vol = Math.max(0, 1 - (distToWater - 1.2) / 3.3);
             sound.setRiverVolume(vol);
@@ -3088,6 +3183,11 @@ function applyWorld() {
         if (flags.done && has) interactables.splice(interactables.indexOf(o), 1);
         if (!flags.done && !has) interactables.push(o);
     });
+    if (CUR === 'camp') {   // 自由行動になったら、町への道が開く
+        const has = interactables.includes(CAMP_GATE);
+        if (flags.done && !has) interactables.push(CAMP_GATE);
+        if (!flags.done && has) interactables.splice(interactables.indexOf(CAMP_GATE), 1);
+    }
     questEl.textContent = flags.goal ? '目的：' + flags.goal : '';
 }
 
@@ -3095,6 +3195,7 @@ function startStory(data) {
     Object.keys(flags).forEach(k => delete flags[k]);
     if (data && data.flags) Object.assign(flags, data.flags);
     recalcMax(); document.getElementById('hud-hp').textContent = gameState.player.hp;
+    if ((flags.map || 'camp') !== CUR) setMap(flags.map || 'camp');
     applyWorld();
     if (flags.done) return;
     if (!flags.ch) flags.ch = 1;
