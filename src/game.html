@@ -72,6 +72,12 @@
             align-items: center;
             cursor: pointer;
         }
+        #control-pad { padding-left: 46%; }
+        #cmd-panel { position:absolute; left:6px; top:6px; bottom:6px; width:44%; display:none; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:6px; z-index:5; cursor:default }
+        #cmd-panel button { font:13px DotGothic16,sans-serif; color:#fff7dc; background:linear-gradient(#2a3f78,#16224a); border:2px solid #c8b68e; border-radius:8px; padding:2px; line-height:1.15 }
+        #cmd-panel button:active { filter:brightness(1.4) }
+        #cmd-panel button.off { color:#6d6a63; background:#17181c; border-color:#3a3833 }
+        #cmd-panel button small { display:block; font-size:9px; opacity:.8 }
         #control-hint {
             color: #5c5852;
             font-size: 0.85rem;
@@ -386,8 +392,9 @@
     <div id="control-pad">
         <div id="control-hint">
             【操作エリア】<br>
-            ドラッグ：斜め4方向に移動 ／ タップ：会話・宝箱
+            ドラッグ：移動<br>タップ：話す・調べる
         </div>
+        <div id="cmd-panel"></div>
         <div id="joystick-base">
             <div id="joystick-knob"></div>
         </div>
@@ -863,7 +870,7 @@ const bushes = [
 let CUR = 'camp';
 let HOUSES = [{ gx: 2.2, gy: 1.8, h: 4 }];
 const CAMP = { size: 12, grid: mapGrid.map(r => r.slice()), it: interactables.slice(), bushes: bushes.slice(), birds: birds.slice(), houses: HOUSES.slice() };
-const CAMP_GATE = { type: 'GATE', name: 'ハルデンの町へ', gx: 5.5, gy: 9.55, h: 2, to: 'haruden', tx: 7.5, ty: 11.6 };
+const CAMP_GATE = { type: 'GATE', name: 'ハルデンの町へ', gx: 5.5, gy: 9.55, h: 2, to: 'haruden', tx: 1000, ty: 720 };
 const villagerImg = (cloth, hair, belt) => buildPixelSprite(["....HHHHHH....", "...HHHHHHHH...", "...FFFFFFFF...", "...FEFFFFEF...", "..CCCCCCCCCC..", ".CCCCCCCCCCCC.", ".CC.CCCCCC.CC.", "....BBBBBB....", "....CC..CC....", "...CCC..CCC..."], { H: hair, F: '#fed7aa', E: '#0f172a', C: cloth, B: belt }, 2.3);
 const VIL = { a: villagerImg('#9a6b3f', '#4a2f1a', '#3b2a18'), b: villagerImg('#3f7a5a', '#c08a3a', '#1f3b2c'), c: villagerImg('#7b4f8f', '#9ca3af', '#3a2646'), d: villagerImg('#b45353', '#2b2b2b', '#4b1f1f'), e: villagerImg('#d6c7a1', '#e2e8f0', '#6b5b3a') };
 const dlg = (who, text) => () => showDialog(who, text);
@@ -879,6 +886,12 @@ const TOWNS = {
             if (x === 6 || x === 7 || y === 6 || (x >= 5 && x <= 8 && y >= 5 && y <= 7)) return { type: 'stone', h: 2 };
             return { type: 'grass', h: 2 };
         },
+        pic: {
+            src: '@@BLOB:image/webp:c77ead7e4f.webp@@', W: 2000, H: 1125, spawn: [1000, 720],
+            poly: [[610,340],[700,360],[760,395],[1360,395],[1365,470],[1470,480],[1470,600],[1590,620],[1700,690],[1760,740],[1700,795],[1290,795],[1290,705],[1150,705],[1130,790],[880,790],[870,700],[790,715],[650,700],[540,690],[540,610],[455,600],[455,480],[610,420]],
+            obst: [[1000,585,95,42],[1515,800,26,16]],
+            pos: { '街道へ': [1000,790], '門番': [1090,735], '宿屋の主人': [1650,725], 'よろず屋': [520,495], '鍛冶屋': [1020,415], '子ども': [780,560], '老兵': [1340,640], '酔っぱらい': [650,640], hal1: [690,460], hal2: [1350,745], hal3: [520,570] }
+        },
         houses: [{ gx: 3.6, gy: 3.6 }, { gx: 10.2, gy: 3.6 }, { gx: 3.6, gy: 9.2 }, { gx: 10.4, gy: 9.4 }],
         bushes: [[2.5, 1.5], [11.5, 1.5], [1.5, 6.5], [12.5, 7.5], [5.5, 11.5], [8.5, 12.5], [12.5, 12.5]],
         spawn: [7.5, 11.6],
@@ -888,12 +901,12 @@ const TOWNS = {
             { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？'); } },
             { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。'); dialogNext = () => openShop('goods'); } },
             { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。'); dialogNext = () => openShop('smith'); } },
-            { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 池のそばの草むらに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
+            { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 市場の隅っこに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
             { type: 'NPC', name: '老兵', gx: 11.6, gy: 6.9, h: 2, img: VIL.c, talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。') },
             { type: 'NPC', name: '酔っぱらい', gx: 2.4, gy: 7.2, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。') },
             { type: 'CHEST', name: '宝箱', key: 'hal1', gx: 1.5, gy: 3.0, h: 2, loot: () => { flags.herbs = (flags.herbs ?? 3) + 3; return '宝箱を開けた。……やくそうを3つ手に入れた。'; } },
             { type: 'CHEST', name: '宝箱', key: 'hal2', gx: 12.4, gy: 11.4, h: 2, loot: () => { gold(300); return '宝箱を開けた。……300ゴート。しばらく食いつなげそうだ。'; } },
-            { type: 'CHEST', name: '宝箱', key: 'hal3', gx: 3.0, gy: 12.4, h: 2, loot: () => { const P = PL(); if (!P.inv.includes('c4')) { P.inv.push('c4'); flags.newEq = 1; } return '池のそばの宝箱だ。……商人のお守りを手に入れた！ (そうびできる)'; } }
+            { type: 'CHEST', name: '宝箱', key: 'hal3', gx: 3.0, gy: 12.4, h: 2, loot: () => { const P = PL(); if (!P.inv.includes('c4')) { P.inv.push('c4'); flags.newEq = 1; } return '市場裏の宝箱だ。……商人のお守りを手に入れた！ (そうびできる)'; } }
         ],
         enter: () => { if (!flags.visHal) { flags.visHal = 1; runSteps([{ say: '', t: '国境の町ハルデン。夜風に混じって、遠くで酒場の笑い声がした。' }, { say: 'クロド', t: '……静かな町だ。だが、人の顔が妙に張りついているな。', f: 'normal' }], () => {}); } }
     }
@@ -901,18 +914,31 @@ const TOWNS = {
 
 // 町のショートカット: 一度話した相手は、画面上部のボタンから直接取引・利用できる
 const SHORTCUTS = { smith: { l: '鍛冶屋', go: () => openShop('smith') }, goods: { l: 'よろず屋', go: () => openShop('goods') }, inn: { l: '宿屋', go: () => { runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になったろう？'); } } };
-const townBarEl = document.createElement('div');
-townBarEl.style.cssText = 'position:absolute;left:6px;top:46px;z-index:31;display:flex;gap:5px;pointer-events:auto';
+const cmdPanel = document.getElementById('cmd-panel');
+['touchstart', 'mousedown', 'touchend'].forEach(ev => cmdPanel.addEventListener(ev, e => e.stopPropagation()));
 function meet(k) { flags.met = flags.met || {}; flags.met[k] = 1; townBar(); }
 function townBar() {
-    townBarEl.innerHTML = ''; if (CUR === 'camp') { townBarEl.remove(); return; }
-    const vp = document.getElementById('game-viewport'); if (!townBarEl.parentNode) vp.appendChild(townBarEl);
-    Object.keys(SHORTCUTS).forEach(k => { if (!(flags.met && flags.met[k])) return; const b = document.createElement('button'); b.textContent = SHORTCUTS[k].l;
-        b.style.cssText = "font:12px DotGothic16,sans-serif;color:#fff;background:rgba(20,22,34,.82);border:1px solid #c8b68e;border-radius:6px;padding:4px 8px";
-        b.onclick = e => { e.stopPropagation(); if (gameState.mode !== 'FIELD' || evActive) return; sound.playBlip(660); SHORTCUTS[k].go(); }; townBarEl.appendChild(b); });
+    cmdPanel.innerHTML = '';
+    const add = (label, sub, on, fn) => { const b = document.createElement('button'); b.innerHTML = label + (sub ? '<small>' + sub + '</small>' : ''); if (!on) b.className = 'off';
+        b.onclick = e => { e.stopPropagation(); if (gameState.mode !== 'FIELD' || evActive) return; if (!on) { sound.playBlip(300); return; } sound.playBlip(660); fn(); }; cmdPanel.appendChild(b); };
+    add('☰ メニュー', '', true, () => document.getElementById('btn-menu').click());
+    if (CUR === 'camp') return;
+    Object.keys(SHORTCUTS).forEach(k => { const on = !!(flags.met && flags.met[k]); add(SHORTCUTS[k].l, on ? '直接' : '話すと解放', on, SHORTCUTS[k].go); });
 }
+let cmdShown = null;
+function syncCmdPanel() { const v = gameState.mode === 'FIELD' && !evActive && !warping; if (v !== cmdShown) { cmdShown = v; cmdPanel.style.display = v ? 'grid' : 'none'; } }
 function runHeal() { const p = gameState.player; p.hp = p.maxHp; flags.mp = mpMax(); flags.herbs = Math.max(flags.herbs ?? 3, 3); flags.ethers = Math.max(flags.ethers ?? 2, 2); document.getElementById('hud-hp').textContent = p.hp; sound.playBlip(800); }
+let PICMAP = null;
+function picWalk(x, y) {
+    const P = PICMAP, q = P.poly; let ins = false;
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) ins = !ins;
+    if (!ins) return false;
+    for (const [ox, oy, rx, ry] of P.obst) if (((x - ox) / rx) ** 2 + ((y - oy) / ry) ** 2 < 1) return false;
+    for (const o of interactables) if (o.type !== 'GATE' && ((x - o.gx) / 30) ** 2 + ((y - o.gy) / 16) ** 2 < 1) return false;
+    return true;
+}
 function townWalk(x, y) {
+    if (PICMAP) return picWalk(x, y);
     const tx = Math.floor(x), ty = Math.floor(y);
     if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return false;
     if (mapGrid[ty][tx].block) return false;
@@ -920,16 +946,23 @@ function townWalk(x, y) {
     return true;
 }
 function setMap(id, gx, gy) {
-    CUR = id; flags.map = id;
+    CUR = id; flags.map = id; PICMAP = null;
     mapGrid.length = 0; interactables.length = 0; bushes.length = 0; birds.length = 0;
     if (id === 'camp') {
         MAP_SIZE = CAMP.size; CAMP.grid.forEach(r => mapGrid.push(r.slice())); interactables.push(...CAMP.it); bushes.push(...CAMP.bushes); birds.push(...CAMP.birds); HOUSES = CAMP.houses.slice();
     } else {
-        const T = TOWNS[id]; MAP_SIZE = T.size; HOUSES = T.houses.map(h => ({ gx: h.gx, gy: h.gy, h: 2 }));
+        const T = TOWNS[id]; PICMAP = T.pic || null; MAP_SIZE = T.size; HOUSES = T.houses.map(h => ({ gx: h.gx, gy: h.gy, h: 2 }));
+        if (PICMAP) {
+            HOUSES = []; if (!PICMAP.img) { PICMAP.img = new Image(); PICMAP.img.src = PICMAP.src; }
+            T.make().forEach(o => { const p = PICMAP.pos[o.key || o.name]; if (!p) return; o.gx = p[0]; o.gy = p[1]; if (o.type === 'CHEST') o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
+            if (gx === undefined) { gx = gameState.player.gx; gy = gameState.player.gy; }
+            if (!picWalk(gx, gy)) { gx = PICMAP.spawn[0]; gy = PICMAP.spawn[1]; }
+        } else {
         for (let y = 0; y < MAP_SIZE; y++) { const row = []; for (let x = 0; x < MAP_SIZE; x++) row.push(Object.assign({ x, y, seed: (x * 37 + y * 91) % 100 }, T.tile(x, y))); mapGrid.push(row); }
         T.bushes.forEach(([bx, by]) => { bushes.push({ gx: bx, gy: by, h: 2 }); mapGrid[Math.floor(by)][Math.floor(bx)].block = true; });
         T.make().forEach(o => { if (o.type === 'CHEST') o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
         [[6.3, 8.1], [8.8, 10.4]].forEach(([bx, by]) => birds.push({ gx: bx, gy: by, homeGx: bx, homeGy: by, h: 2, alt: 0, flying: false, vx: 0, vy: 0, vz: 0, timer: 0 }));
+        }
     }
     MAP_LEFT = -MAP_SIZE * 32 - 8; mapImage = null; waterDots.length = 0; townBar();
     if (gx !== undefined) { gameState.player.gx = gx; gameState.player.gy = gy; }
@@ -953,7 +986,7 @@ function warp(id, gx, gy) {
 function checkGate() {
     if (warping) return;
     const p = gameState.player;
-    for (const o of interactables) if (o.type === 'GATE' && Math.hypot(p.gx - o.gx, p.gy - o.gy) < 0.85) return warp(o.to, o.tx, o.ty);
+    for (const o of interactables) if (o.type === 'GATE' && (PICMAP ? (Math.abs(p.gx - o.gx) < 120 && p.gy > o.gy - 30) : Math.hypot(p.gx - o.gx, p.gy - o.gy) < 0.85)) return warp(o.to, o.tx, o.ty);
 }
 
 /**
@@ -1274,7 +1307,7 @@ function closeDialog() {
 function getNearbyInteractable() {
     for (const obj of interactables) {
         const d = Math.hypot(gameState.player.gx - obj.gx, gameState.player.gy - obj.gy);
-        if (d < 1.35) return obj;
+        if (d < (PICMAP ? 105 : 1.35)) return obj;
     }
     return null;
 }
@@ -2057,6 +2090,7 @@ let lastTime = performance.now();
 
 function renderField(now, dt) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (PICMAP) return renderPic(now);
 
     // プレイヤーを中心にカメラオフセット計算
     const pScreen = gridToScreen(gameState.player.gx, gameState.player.gy, 2);
@@ -2166,14 +2200,59 @@ function renderField(now, dt) {
     ctx.restore();
 }
 
+function renderPic(now) {
+    const P = PICMAP, dpr = window.devicePixelRatio || 1, cw = canvas.width, ch = canvas.height, pl = gameState.player;
+    const Z = Math.max(ch / P.H, cw / P.W) * 1.18;
+    const camX = Math.min(0, Math.max(cw - P.W * Z, cw / 2 - pl.gx * Z)), camY = Math.min(0, Math.max(ch - P.H * Z, ch * 0.46 - pl.gy * Z));
+    ctx.save(); ctx.translate(camX, camY); ctx.scale(Z, Z);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (P.img && P.img.complete && P.img.naturalWidth) ctx.drawImage(P.img, 0, 0, P.W, P.H);
+    const list = [], HC = 104;
+    const kf = SPR.kurodo && SPR.kurodo.anims.idle_se[0], PSC = kf ? HC / kf.h : 0.5;
+    const label = (t, x, y) => { ctx.font = '22px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,12,4,.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff3c8'; ctx.fillText(t, x, y); };
+    interactables.forEach(o => list.push({ y: o.gy, draw: () => {
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill();
+        if (o.type === 'NPC') {
+            if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
+            else { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
+            label(o.name, o.gx, o.gy - 106);
+        } else if (o.type === 'CHEST') {
+            const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
+        } else if (o.type === 'GATE') {
+            ctx.fillStyle = 'rgba(255,236,150,' + (0.65 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.font = '30px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', o.gx, o.gy - 4 + Math.sin(now * 0.006) * 4);
+            label(o.name, o.gx, o.gy - 40);
+        }
+    } }));
+    list.push({ y: pl.gy, draw: () => {
+        const mv = Math.hypot(gameState.input.moveX, gameState.input.moveY) > 0.05, run = Math.hypot(gameState.input.moveX, gameState.input.moveY) > 0.85;
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(pl.gx, pl.gy + 2, 32, 12, 0, 0, 7); ctx.fill();
+        const an = (mv ? (run ? 'run_' : 'walk_') : 'idle_') + (faceV < 0 ? 'ne' : 'se');
+        drawSpr(ctx, flags.done ? 'kurodo' : 'kurodo_nb', an, mv ? Math.floor(now / (run ? 75 : 125)) : Math.floor(now / 450), pl.gx, pl.gy + 5, PSC, faceH < 0);
+    } });
+    list.sort((a, b) => a.y - b.y).forEach(i => i.draw());
+    ctx.restore();
+}
+
 function animate(now) {
     requestAnimationFrame(animate);
+    syncCmdPanel();
     const dt = Math.min((now - lastTime) / 1000, 0.1);
     lastTime = now;
 
     if (gameState.mode === 'FIELD') {
         let mx = gameState.input.moveX;
         let my = gameState.input.moveY;
+        if (PICMAP) {
+            const pw = Math.min(1, Math.hypot(mx, my));
+            if (pw > 0.05) {
+                if (Math.abs(mx) > pw * 0.25) faceH = Math.sign(mx);
+                if (Math.abs(my) > pw * 0.25) faceV = Math.sign(my);
+                const sp = (pw > 0.85 ? 400 : 270) * dt, ux = mx / Math.hypot(mx, my) * pw, uy = my / Math.hypot(mx, my) * pw, P = gameState.player;
+                if (picWalk(P.gx + ux * sp, P.gy)) P.gx += ux * sp;
+                if (picWalk(P.gx, P.gy + uy * sp)) P.gy += uy * sp;
+            }
+            mx = my = 0;
+        }
         // 斜め4方向（道の向きと同じ角度）にそろえて移動
         const power = Math.min(1, Math.hypot(mx, my));
         if (power > 0.05) {
@@ -3303,7 +3382,7 @@ function startStory(data) {
     if (data && data.flags) Object.assign(flags, data.flags);
     recalcMax(); document.getElementById('hud-hp').textContent = gameState.player.hp;
     if ((flags.map || 'camp') !== CUR) setMap(flags.map || 'camp');
-    applyWorld();
+    townBar(); applyWorld();
     if (flags.done) return;
     if (!flags.ch) flags.ch = 1;
     if (flags.ch === 1 && flags.c1a) { setGoal('隊商の商人と話す'); return; }   // 野営地イベント後（商人待ち）から再開
