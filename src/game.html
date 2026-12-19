@@ -214,9 +214,10 @@
 
         #battle-screen { position:absolute; inset:0; padding:0; display:none; z-index:20; }
         #battle-canvas { display:block; width:100%; height:100%; }
+        #dialog-box { position:absolute; left:8px; right:8px; bottom:8px; height:calc(25% - 16px); overflow:auto; z-index:45; pointer-events:none; box-sizing:border-box; padding:10px 12px; }
         #battle-pad { position:absolute; left:0; right:0; bottom:0; height:25%; display:none; gap:12px; padding:8px 12px; box-sizing:border-box; background:#050506; border-top:2px solid #2c2a29; z-index:40; touch-action:none; user-select:none; -webkit-user-select:none; }
         #action-btn { display:none !important; }
-        #cmd-list { width:100%; display:flex; flex-direction:column; gap:5px; }
+        #cmd-list { width:36%; display:flex; flex-direction:column; gap:5px; }
         #cmd-list button { flex:1; min-height:0; max-height:46px; display:flex; justify-content:space-between; align-items:center; padding:0 12px; border-radius:8px; border:2px solid #c8b68e; background:#3a3630; color:#fff; font:16px 'DotGothic16',sans-serif; touch-action:none; }
         #cmd-list button small { font-size:11px; opacity:.75; }
         #cmd-list button.atk { background:#7a2b24; }
@@ -374,18 +375,6 @@
             ▼ 下の黒画面をタップで調べる
         </div>
 
-        <!-- 会話・メッセージウィンドウ（スクショ風羊皮紙吹き出し） -->
-        <div id="dialog-box" class="hidden absolute bottom-3 left-3 right-3 speech-window p-3.5 text-sm leading-relaxed z-30">
-            <div style="display:flex;gap:10px;align-items:flex-start">
-                <img id="dialog-face" alt="" hidden style="width:72px;height:72px;flex:none;border:2px solid #6b4a1e;background:#2a2118;image-rendering:pixelated;object-fit:cover">
-                <div style="flex:1;min-width:0">
-                    <div id="dialog-speaker" class="text-amber-900 font-bold text-xs mb-1 border-b border-amber-900/20 pb-0.5">村人</div>
-                    <div id="dialog-text" class="font-medium"></div>
-                    <div class="text-right text-[10px] text-amber-800 mt-1">▼ 下画面タップで閉じる</div>
-                </div>
-            </div>
-        </div>
-
         <!-- 戦闘画面（コマンド） -->
         <div id="battle-screen"><canvas id="battle-canvas"></canvas><button id="flee-btn">🏃 逃げる</button></div>
 
@@ -403,6 +392,18 @@
             <div id="joystick-knob"></div>
         </div>
     </div>
+        <!-- 会話・メッセージウィンドウ（下の操作エリアに固定表示） -->
+        <div id="dialog-box" class="hidden speech-window p-3.5 text-sm leading-relaxed">
+            <div style="display:flex;gap:10px;align-items:flex-start">
+                <img id="dialog-face" alt="" hidden style="width:72px;height:72px;flex:none;border:2px solid #6b4a1e;background:#2a2118;image-rendering:pixelated;object-fit:cover">
+                <div style="flex:1;min-width:0">
+                    <div id="dialog-speaker" class="text-amber-900 font-bold text-xs mb-1 border-b border-amber-900/20 pb-0.5">村人</div>
+                    <div id="dialog-text" class="font-medium"></div>
+                    <div class="text-right text-[10px] text-amber-800 mt-1">▼ 下画面タップで閉じる</div>
+                </div>
+            </div>
+        </div>
+
 <div id="battle-pad">
         <div id="cmd-list"></div>
         <div id="action-area"><button id="action-btn" style="visibility:hidden"></button></div>
@@ -884,8 +885,9 @@ const TOWNS = {
         make: () => [
             { type: 'GATE', name: '街道へ', gx: 7.0, gy: 13.55, h: 2, to: 'camp', tx: 5.5, ty: 8.3 },
             { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
-            { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, talk: () => { runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？'); } },
-            { type: 'NPC', name: '道具屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, talk: () => { showDialog('道具屋', 'いらっしゃい！ 旅の足しになる物は一通り揃ってるよ。買いかい？ 売りかい？'); dialogNext = () => openShop('haruden'); } },
+            { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？'); } },
+            { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。'); dialogNext = () => openShop('goods'); } },
+            { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。'); dialogNext = () => openShop('smith'); } },
             { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 池のそばの草むらに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
             { type: 'NPC', name: '老兵', gx: 11.6, gy: 6.9, h: 2, img: VIL.c, talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。') },
             { type: 'NPC', name: '酔っぱらい', gx: 2.4, gy: 7.2, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。') },
@@ -896,6 +898,19 @@ const TOWNS = {
         enter: () => { if (!flags.visHal) { flags.visHal = 1; runSteps([{ say: '', t: '国境の町ハルデン。夜風に混じって、遠くで酒場の笑い声がした。' }, { say: 'クロド', t: '……静かな町だ。だが、人の顔が妙に張りついているな。', f: 'normal' }], () => {}); } }
     }
 };
+
+// 町のショートカット: 一度話した相手は、画面上部のボタンから直接取引・利用できる
+const SHORTCUTS = { smith: { l: '鍛冶屋', go: () => openShop('smith') }, goods: { l: 'よろず屋', go: () => openShop('goods') }, inn: { l: '宿屋', go: () => { runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になったろう？'); } } };
+const townBarEl = document.createElement('div');
+townBarEl.style.cssText = 'position:absolute;left:6px;top:46px;z-index:31;display:flex;gap:5px;pointer-events:auto';
+function meet(k) { flags.met = flags.met || {}; flags.met[k] = 1; townBar(); }
+function townBar() {
+    townBarEl.innerHTML = ''; if (CUR === 'camp') { townBarEl.remove(); return; }
+    const vp = document.getElementById('game-viewport'); if (!townBarEl.parentNode) vp.appendChild(townBarEl);
+    Object.keys(SHORTCUTS).forEach(k => { if (!(flags.met && flags.met[k])) return; const b = document.createElement('button'); b.textContent = SHORTCUTS[k].l;
+        b.style.cssText = "font:12px DotGothic16,sans-serif;color:#fff;background:rgba(20,22,34,.82);border:1px solid #c8b68e;border-radius:6px;padding:4px 8px";
+        b.onclick = e => { e.stopPropagation(); if (gameState.mode !== 'FIELD' || evActive) return; sound.playBlip(660); SHORTCUTS[k].go(); }; townBarEl.appendChild(b); });
+}
 function runHeal() { const p = gameState.player; p.hp = p.maxHp; flags.mp = mpMax(); flags.herbs = Math.max(flags.herbs ?? 3, 3); flags.ethers = Math.max(flags.ethers ?? 2, 2); document.getElementById('hud-hp').textContent = p.hp; sound.playBlip(800); }
 function townWalk(x, y) {
     const tx = Math.floor(x), ty = Math.floor(y);
@@ -916,7 +931,7 @@ function setMap(id, gx, gy) {
         T.make().forEach(o => { if (o.type === 'CHEST') o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
         [[6.3, 8.1], [8.8, 10.4]].forEach(([bx, by]) => birds.push({ gx: bx, gy: by, homeGx: bx, homeGy: by, h: 2, alt: 0, flying: false, vx: 0, vy: 0, vz: 0, timer: 0 }));
     }
-    MAP_LEFT = -MAP_SIZE * 32 - 8; mapImage = null; waterDots.length = 0;
+    MAP_LEFT = -MAP_SIZE * 32 - 8; mapImage = null; waterDots.length = 0; townBar();
     if (gx !== undefined) { gameState.player.gx = gx; gameState.player.gy = gy; }
     if (id === 'camp') applyWorld();
 }
@@ -1359,7 +1374,10 @@ const EQUIP_DB = {
     c2: { slot: 'acc', name: '力の腕輪', b: { STR: 3 }, price: 250 },
     c3: { slot: 'acc', name: '韋駄天のお守り', b: { AGI: 4, LUK: 2 }, price: 300 },
     c4: { slot: 'acc', name: '商人のお守り', b: { LUK: 3 }, hit: 3, price: 200 },
-    c5: { slot: 'acc', name: '体力の指輪', b: { VIT: 3 }, price: 260 }
+    c5: { slot: 'acc', name: '体力の指輪', b: { VIT: 3 }, price: 260 },
+    w4: { slot: 'weapon', name: '鍛鉄の大剣', atk: 16, price: 500 },
+    a4: { slot: 'armor', name: '鋼の胸当て', def: 10, price: 480 },
+    c6: { slot: 'acc', name: '結晶の首飾り', b: { MND: 4, INT: 3 }, price: 450 }
 };
 const SLOT_NAME = { weapon: '武器', armor: '防具', acc: 'アクセサリ' };
 const CH_GRANT = { 2: ['w1', 'c1'], 3: ['a1'], 5: ['c2'], 7: ['w2'], 8: ['a2'], 9: ['c3'] };
@@ -1744,6 +1762,8 @@ function updateBattle(dt) {
         B.over = 'win';
         B.goldTotal = B.foes.reduce((n, o) => n + (o.gold || 0), 0);
         p.gold += B.goldTotal;
+        flags.mats = flags.mats || {}; B.dropN = 0;
+        B.foes.forEach(o => { if (Math.random() < 0.7) { const k = /slime/i.test(o.key || o.name || '') || /スライム/.test(o.name || '') ? 'jelly' : /hollow|ドーパー|偽/.test((o.key || '') + (o.name || '')) ? 'crystal' : /soldier|captain|knight|兵|騎士|隊長/.test((o.key || '') + (o.name || '')) ? 'scrap' : 'bone'; flags.mats[k] = (flags.mats[k] || 0) + 1; B.dropN++; } });
         B.expTotal = B.foes.reduce((n, o) => n + (o.exp ?? Math.round(o.max / 5 + o.power * 1.5)), 0);
         B.lvUp = gainExp(B.expTotal); if (B.lvUp) { recalcMax(); B.msg = 'レベルが ' + PL().lv + ' に上がった！ SP+' + (B.lvUp * 5); }
         document.getElementById('hud-gold').textContent = p.gold;
@@ -1907,7 +1927,7 @@ function renderBattle() {
         bctx.font = 'bold 28px DotGothic16, sans-serif';
         panel(30, H * 0.56 - 34, W - 60, 50);
         bctx.fillStyle = '#fff3c0';
-        bctx.fillText(B.over === 'win' ? `勝利！ +${B.goldTotal || 0}G  EXP+${B.expTotal || 0}` + (B.lvUp ? `  Lv${PL().lv}！` : '') : '力尽きた…', W / 2, H * 0.56);
+        bctx.fillText(B.over === 'win' ? `勝利！ +${B.goldTotal || 0}G  EXP+${B.expTotal || 0}` + (B.dropN ? `  素材+${B.dropN}` : '') + (B.lvUp ? `  Lv${PL().lv}！` : '') : '力尽きた…', W / 2, H * 0.56);
     }
 }
 
@@ -2366,7 +2386,7 @@ function chapterState(n) {
     for (const k in W) { const v = Math.floor(pts * W[k]); P.st[k] += v; used += v; }
     P.st.STR += pts - used;
     for (let c = 2; c < n; c++) (CH_GRANT[c] || []).forEach(id => { P.inv.push(id); P.eq[EQUIP_DB[id].slot] = id; });
-    const fl = { ch: n, pl: P, herbs: 3, ethers: 2, mp: 99 };
+    const fl = { ch: n, pl: P, herbs: 3, ethers: 2, mp: 99, mats: { scrap: 6, jelly: 4, bone: 4, crystal: 3 } };
     if (n >= 5) { fl.bandana = 1; fl.done = 1; }
     if (n >= 6) fl.bandanaOn = 1;
     if (n >= 8) fl.pact1 = 1;
@@ -2573,7 +2593,7 @@ tapOn('fr-movie', () => {});
 // 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 右へドラッグ=決定 / 左へドラッグ=もどる / 空きをタップ=カーソル位置を決定
 const FM = { sel: 0, cur: 0, mode: 'main', tab: 0, cmds: [
     ['items','アイテム'],['magic','まほう'],['equip','そうび'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['save','セーブ'],['close','とじる']] };
-const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].filter(Boolean);
+const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].concat(Object.keys(MAT_DB).filter(k => (MATS()[k] || 0) > 0).map(k => ({ l: MAT_DB[k].name + '　×' + MATS()[k], d: '鍛冶屋で装備の製造に使う素材。' }))).filter(Boolean);
 function fmParty() {
     const p = gameState.player, mp = typeof flags.mp === 'number' ? flags.mp : mpMax();
     const L = [{ id: 'kurodo', name: 'クロド', job: '風使いの戦士', lv: PL().lv, face: flags.done ? 'normal' : 'nb_normal', hp: p.hp, mhp: p.maxHp, mp, mmp: mpMax() }];
@@ -2681,33 +2701,56 @@ function fmCmd(i) {
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
 }
 
-// ===== 道具屋（売買）: メニューと同じ操作で使える =====
-const SHOPS = { haruden: ['herb', 'ether', 'w1', 'w3', 'a1', 'a3', 'c1', 'c5'] };
+// ===== 店（売買・製造）: メニューと同じ操作で使える =====
+// 鍛冶屋 = 武器防具の購入／素材を使った製造／売却。よろず屋 = 回復・便利アイテムと素材の売買
+const MAT_DB = { scrap: { name: 'さびた鉄片', price: 12 }, jelly: { name: 'スライムのゼリー', price: 8 }, bone: { name: 'ほねのかけら', price: 10 }, crystal: { name: 'ドーパーの結晶', price: 25 } };
+const MATS = () => (flags.mats = flags.mats || {});
+const RECIPES = [{ id: 'w4', gold: 200, mat: { scrap: 4, bone: 2 } }, { id: 'a4', gold: 180, mat: { scrap: 5, jelly: 3 } }, { id: 'c6', gold: 150, mat: { crystal: 3 } }];
+const SHOPS = {
+    smith: { name: '鍛冶屋', tabs: ['かう', 'つくる', 'うる'], buy: ['w1', 'w3', 'a1', 'a3', 'c1', 'c5'] },
+    goods: { name: 'よろず屋', tabs: ['かう', 'うる'], buy: ['herb', 'ether'] }
+};
 const ITEM_DB = { herb: { name: 'キュアハーブ', price: 20, get: () => flags.herbs ?? 3, add: n => { flags.herbs = (flags.herbs ?? 3) + n; } }, ether: { name: 'エーテル', price: 50, get: () => flags.ethers ?? 2, add: n => { flags.ethers = (flags.ethers ?? 2) + n; } } };
+const matText = m => Object.keys(m).map(k => MAT_DB[k].name + '×' + m[k] + '(' + (MATS()[k] || 0) + ')').join(' ');
 function openShop(id) {
     gameState.mode = 'MENU'; FM.sel = 0; FM.shop = id; FM.tab = 0; fmMsg(''); fmEl('fmenu').classList.add('on'); sound.playBlip(660); fmShop(false);
 }
 function fmShop(keep) {
-    const P = PL(), g = gameState.player.gold, tabs = ['かう', 'うる'], ids = SHOPS[FM.shop] || [];
+    const P = PL(), g = gameState.player.gold, S = SHOPS[FM.shop], tabs = S.tabs, tab = tabs[FM.tab];
     const hdr = () => fmEl('fm-sub').firstChild.insertAdjacentHTML('afterend', '<div style="color:#ffd24a;font-size:14px;padding:2px 0">所持金　' + gameState.player.gold + ' G</div>');
-    if (FM.tab === 0) {
-        const rows = ids.map(id => { const it = ITEM_DB[id], eq = EQUIP_DB[id], price = it ? it.price : eq.price, owned = it ? it.get() : (P.inv.includes(id) ? 1 : 0);
+    if (tab === 'かう') {
+        const rows = S.buy.map(id => { const it = ITEM_DB[id], eq = EQUIP_DB[id], price = it ? it.price : eq.price, owned = it ? it.get() : (P.inv.includes(id) ? 1 : 0);
             return { l: (it ? it.name : eq.name) + (it ? '　×' + owned : (owned ? '　(所持)' : '')) + (eq ? '<br><small style="color:#aeb6e8">' + eqText(eq) + '</small>' : ''), r: price + ' G', off: g < price || (!!eq && owned) }; });
-        fmSub('道具屋', rows, i => {
-            const id = ids[i], it = ITEM_DB[id], eq = EQUIP_DB[id], price = it ? it.price : eq.price;
+        fmSub(S.name, rows, i => {
+            const id = S.buy[i], it = ITEM_DB[id], eq = EQUIP_DB[id], price = it ? it.price : eq.price;
             if (gameState.player.gold < price) return fmMsg('ゴートが足りない。');
             if (eq && P.inv.includes(id)) return fmMsg('もう持っている。');
             gold(-price); if (it) it.add(1); else { P.inv.push(id); flags.newEq = 1; }
             sound.playBlip(900); fmMsg((it ? it.name : eq.name) + 'を買った！'); fmShop(true);
         }, tabs, keep);
+    } else if (tab === 'つくる') {
+        const rows = RECIPES.map(r => { const eq = EQUIP_DB[r.id], have = P.inv.includes(r.id), ok = Object.keys(r.mat).every(k => (MATS()[k] || 0) >= r.mat[k]) && g >= r.gold;
+            return { l: eq.name + (have ? '　(所持)' : '') + '<br><small style="color:#aeb6e8">' + eqText(eq) + '</small><br><small style="color:#cfd6ff">' + matText(r.mat) + '　' + r.gold + 'G</small>', r: '', off: have || !ok }; });
+        fmSub(S.name, rows, i => {
+            const r = RECIPES[i], eq = EQUIP_DB[r.id];
+            if (P.inv.includes(r.id)) return fmMsg('もう持っている。');
+            if (!Object.keys(r.mat).every(k => (MATS()[k] || 0) >= r.mat[k])) return fmMsg('ざいりょうが足りない。');
+            if (gameState.player.gold < r.gold) return fmMsg('ゴートが足りない。');
+            Object.keys(r.mat).forEach(k => MATS()[k] -= r.mat[k]); gold(-r.gold); P.inv.push(r.id); flags.newEq = 1;
+            sound.playBlip(1000); fmMsg(eq.name + 'ができた！'); fmShop(true);
+        }, tabs, keep);
     } else {
         const rows = [];
-        Object.keys(ITEM_DB).forEach(id => { const it = ITEM_DB[id]; if (it.get() > 0) rows.push({ l: it.name + '　×' + it.get(), r: Math.floor(it.price / 2) + ' G', id }); });
-        P.inv.forEach(id => { const eq = EQUIP_DB[id]; if (eq.price && !Object.values(P.eq).includes(id)) rows.push({ l: eq.name, r: Math.floor(eq.price / 2) + ' G', id }); });
-        fmSub('道具屋', rows, i => {
-            const r = rows[i], it = ITEM_DB[r.id];
-            if (it) it.add(-1); else P.inv.splice(P.inv.indexOf(r.id), 1);
-            gold(Math.floor((it ? it.price : EQUIP_DB[r.id].price) / 2)); sound.playBlip(700); fmMsg(((it || EQUIP_DB[r.id]).name) + 'を売った。'); fmShop(true);
+        if (FM.shop === 'goods') {
+            Object.keys(ITEM_DB).forEach(id => { const it = ITEM_DB[id]; if (it.get() > 0) rows.push({ l: it.name + '　×' + it.get(), r: Math.floor(it.price / 2) + ' G', id, kind: 'item' }); });
+            Object.keys(MAT_DB).forEach(k => { if ((MATS()[k] || 0) > 0) rows.push({ l: MAT_DB[k].name + '　×' + MATS()[k], r: Math.floor(MAT_DB[k].price / 2) + ' G', id: k, kind: 'mat' }); });
+        } else P.inv.forEach(id => { const eq = EQUIP_DB[id]; if (eq.price && !Object.values(P.eq).includes(id)) rows.push({ l: eq.name, r: Math.floor(eq.price / 2) + ' G', id, kind: 'eq' }); });
+        fmSub(S.name, rows, i => {
+            const r = rows[i]; let nm, pr;
+            if (r.kind === 'item') { ITEM_DB[r.id].add(-1); nm = ITEM_DB[r.id].name; pr = ITEM_DB[r.id].price; }
+            else if (r.kind === 'mat') { MATS()[r.id]--; nm = MAT_DB[r.id].name; pr = MAT_DB[r.id].price; }
+            else { P.inv.splice(P.inv.indexOf(r.id), 1); nm = EQUIP_DB[r.id].name; pr = EQUIP_DB[r.id].price; }
+            gold(Math.floor(pr / 2)); sound.playBlip(700); fmMsg(nm + 'を売った。'); fmShop(true);
         }, tabs, keep);
     }
     hdr();
@@ -2802,7 +2845,7 @@ function cine(kind, done) {
     // 影絵用: スプライトを黒一色にして描く
     const sil = document.createElement('canvas'); sil.width = 130; sil.height = 130; const sg = sil.getContext('2d');
     function silhouette(fi) {
-        sg.clearRect(0, 0, 130, 130); const S = SPR.jimini, a = S.anims.idle_se, f = a[fi % a.length];
+        sg.clearRect(0, 0, 130, 130); const S = SPR.jimini, a = S.anims.idle_se, f = a[((fi % a.length) + a.length) % a.length];
         sg.imageSmoothingEnabled = false; sg.drawImage(S.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
         sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#000'; sg.fillRect(0, 0, 130, 130); sg.globalCompositeOperation = 'source-over';
         return f;
@@ -2811,7 +2854,7 @@ function cine(kind, done) {
         const sc = Math.min(W * 0.62 / 65, H * 0.5 / 120), jx = W * 0.46, gy = H * 0.74, TH = 1.15 / sp, TS = 1.0 * 1;   // 矢が着弾する時刻
         let hitAt = -1, slow = 1, clk = 0, last = performance.now();
         const loop = now => {
-            const dt = (now - last) / 1000 * sp; last = now; clk += dt * (hitAt >= 0 && clk - hitAt < 0.4 ? 0.3 : 1);
+            const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)) * sp; last = now; clk += dt * (hitAt >= 0 && clk - hitAt < 0.4 ? 0.3 : 1);
             const t = clk;
             // 背景: 薄灰の周辺→中心白。着弾後に白光が広がる
             const glow = hitAt >= 0 ? ease(cl((t - hitAt) / 1.0)) : 0, cx = jx, cy = gy - 60 * sc * 0.5;
@@ -2844,7 +2887,7 @@ function cine(kind, done) {
     } else {
         const img = new Image(); img.src = FACES.jimini_sad;
         const loop = now => {
-            const t = (now - T0) / 1000 * sp;
+            const t = Math.max(0, (now - T0) / 1000) * sp;
             g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
             const z = 1 + 0.12 * cl(t / 4), w = Math.min(W * 0.92, H * 0.5) * z, a = ease(cl(t / 0.9));
             if (img.complete && img.naturalWidth) {
