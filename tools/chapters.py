@@ -156,6 +156,7 @@ CH['4'] = dict(title='第4章　壊滅', bgm='kaimetu', parts=[[
   ('wait', 900),
   ('n', '森の入口。ここから先は、ジミニとクロドだけ。'),
   ('fn', "evFade.style.background = '#000';", ''),
+  ('cine','arrow'),
   ('fade','in'),
   ('s','T','――放たれた矢が、ジミニの背を貫いた。',''),
   ('fn', "bgm('last');", 'BGM: giminis_last_breath'),
@@ -168,6 +169,7 @@ CH['4'] = dict(title='第4章　壊滅', bgm='kaimetu', parts=[[
   ('s','T','ジミニは額の青いバンダナをほどき、クロドの手に握らせた。',''),
   ('s','J','……生きろ。お前は、自由に。','sad'),
   ('s','H','ジミニ……おい、ジミニ！','sad'),
+  ('cine','face'),
   ('s','T','握りしめたバンダナは、まだ微かに熱を帯びていた。',''),
   ('card','第4章　完'),
   ('card',''),
@@ -293,6 +295,7 @@ def js_steps(steps):
             if len(it) > 3: out.append('{ fn: () => bgm(%s) }' % json.dumps(it[3]))
         elif k == 'wait': out.append(json.dumps({'wait': it[1]}))
         elif k == 'fade': out.append(json.dumps({'fade': it[1], 'ms': 900}))
+        elif k == 'cine': out.append(json.dumps({'cine': it[1]}))
         elif k == 'fn': out.append('{ fn: () => { ' + it[1] + ' } }')
         elif k == 'n': pass
     return '[\n        ' + ',\n        '.join(out) + '\n    ]'
@@ -340,6 +343,7 @@ def gen_md():
                 elif k == 'scene': L.append('- 【暗転・場面転換】「%s」' % it[1])
                 elif k == 'battle': L.append('- 【戦闘】' + it[2])
                 elif k == 'card': L.append('- 【カード】' + (it[1] or '（消す）'))
+                elif k == 'cine': L.append('- 【演出】' + ('影絵：背景白・左向きの黒いジミニに矢が刺さる。着弾で白光が強まりスロー' if it[1] == 'arrow' else 'ジミニの顔アップ（ゆっくりズーム→暗転）'))
                 elif k == 'wait': pass
                 elif k == 'fade': L.append('- 【画面】' + ('暗転' if it[1] == 'out' else '明転'))
                 elif k == 'fn' and it[2]: L.append('- 【演出】' + it[2])
