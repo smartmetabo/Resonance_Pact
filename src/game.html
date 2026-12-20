@@ -967,6 +967,11 @@ const LDEF = {
     haruden2: [[56,328,'lamp'],[691,338,'lamp'],[1083,372,'lamp'],[1188,398,'lamp'],[871,513,'lamp'],[1210,585,'lamp'],[1822,731,'lamp']],
     inn: [[1000,269,'fire',1.4],[909,131,'candle'],[835,156,'candle'],[569,181,'lamp'],[423,231,'lamp'],[303,356,'lamp'],[188,475,'lamp'],[123,638,'lamp'],[773,885,'lamp'],[1219,888,'lamp'],[1719,269,'lamp'],[1828,481,'lamp'],[1504,94,'lamp'],[1331,419,'candle'],[1550,531,'candle'],[1381,669,'candle'],[1696,709,'candle'],[469,481,'candle'],[271,563,'candle'],[443,525,'candle']]
 };
+const WDEF = {
+    haruden2: [[[0,432],[215,440],[290,492],[470,510],[675,548],[690,600],[520,632],[330,600],[0,605]], [[735,560],[860,550],[905,592],[940,640],[920,690],[840,715],[760,700],[700,655],[690,610]]],
+    camp: [[[1280,188],[1430,192],[1510,215],[1535,240],[1470,262],[1340,262],[1295,285],[1285,330],[1240,340],[1215,300],[1270,262]]]
+};
+Object.keys(WDEF).forEach(k => { TOWNS[k].pic.waterDef = WDEF[k].map(poly => poly.map(([x, y]) => [x * 1.25, y * 1.25])); });
 Object.keys(LDEF).forEach(k => { TOWNS[k].pic.lightsDef = LDEF[k].map(([x, y, t, s]) => ({ x, y, t, s: s || 1 })); });
 // 町のショートカット: 一度話した相手は、画面上部のボタンから直接取引・利用できる
 const SHORTCUTS = { smith: { l: '鍛冶屋', go: () => openShop('smith') }, goods: { l: 'よろず屋', go: () => openShop('goods') }, inn: { l: '宿屋', go: () => { runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になったろう？'); } } };
@@ -1014,6 +1019,11 @@ function picInit(P, id) {
     P.fc = CELL / FS; P.fcols = P.cols * FS; P.frows = P.rows * FS; P.fg = new Uint8Array(P.fcols * P.frows);
     if (src && src.ff) src.ff.forEach((row, y) => { let x = 0; row.split(',').forEach(t => { const [v, n] = t.split(':'); const L = +n; if (v === '1') P.fg.fill(1, y * P.fcols + x, y * P.fcols + x + L); x += L; }); });
     else if (src && src.fg) src.fg.forEach((row, y) => { for (let x = 0; x < P.cols; x++) if (row[x] === '1') for (let dy = 0; dy < FS; dy++) P.fg.fill(1, (y * FS + dy) * P.fcols + x * FS, (y * FS + dy) * P.fcols + x * FS + FS); });
+    P.water = new Uint8Array(P.fcols * P.frows);
+    if (src && src.ww) rleDec(src.ww, P.water, P.fcols);
+    else (P.waterDef || []).forEach(q => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; q.forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); });
+        for (let y = Math.floor(c / P.fc); y <= d / P.fc; y++) for (let x = Math.floor(a / P.fc); x <= b / P.fc; x++) if (x >= 0 && y >= 0 && x < P.fcols && y < P.frows && polyHit(q, (x + .5) * P.fc, (y + .5) * P.fc)) P.water[y * P.fcols + x] = 1; });
+    P.waterDirty = true; P.wCv = null;
     P.lights = ((src && src.lights) || P.lightsDef || []).map(l => Object.assign({}, l));
     P.fgDirty = true;
     P.posUse = Object.assign({}, P.pos, src && src.pos); P.extra = ((src && src.extra) || P.extraDef || []).map(e => Object.assign({}, e));
@@ -2293,6 +2303,26 @@ function renderField(now, dt) {
 }
 
 const SHOW_NPC_NAMES = false;
+function rleEnc(arr, cols, rows) { const R = []; for (let y = 0; y < rows; y++) { const o = []; let cur = arr[y * cols], n = 0; for (let x = 0; x < cols; x++) { const v = arr[y * cols + x]; if (v === cur) n++; else { o.push(cur + ':' + n); cur = v; n = 1; } } o.push(cur + ':' + n); R.push(o.join(',')); } return R; }
+function rleDec(R, arr, cols) { R.forEach((row, y) => { let x = 0; row.split(',').forEach(t => { const [v, n] = t.split(':'), L = +n; if (v === '1') arr.fill(1, y * cols + x, y * cols + x + L); x += L; }); }); }
+function waterBuild(P) {
+    P.waterDirty = false; const nw = P.img.naturalWidth, nh = P.img.naturalHeight, k = nw / P.W, fk = P.fc * k;
+    const m = document.createElement('canvas'); m.width = nw; m.height = nh; const mg = m.getContext('2d'); mg.fillStyle = '#fff';
+    let minX = 1e9, maxX = -1, minY = 1e9, maxY = -1; const pts = [];
+    for (let y = 0; y < P.frows; y++) { let x0 = -1; for (let x = 0; x <= P.fcols; x++) { const on = x < P.fcols && P.water[y * P.fcols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { mg.fillRect(x0 * fk, y * fk, (x - x0) * fk + 1, fk + 1); minX = Math.min(minX, x0 * P.fc); maxX = Math.max(maxX, x * P.fc); minY = Math.min(minY, y * P.fc); maxY = Math.max(maxY, (y + 1) * P.fc); x0 = -1; } } }
+    if (maxX < 0) { P.wCv = null; return; }
+    for (let i = 0; i < 70; i++) { const x = Math.floor(((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * P.fcols), y = Math.floor(((Math.sin(i * 78.233) * 24634.6345) % 1 + 1) % 1 * P.frows); if (P.water[y * P.fcols + x]) pts.push({ x: x * P.fc, y: y * P.fc, ph: i * 1.9, sp: 1.2 + (i % 5) * .35 }); }
+    const c = document.createElement('canvas'); c.width = nw; c.height = nh; const g = c.getContext('2d'); g.drawImage(P.img, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0);
+    P.wCv = c; P.wBox = [minX, maxX, minY, maxY]; P.wPts = pts;
+}
+function drawWater(P, now) {
+    if (P.waterDirty && P.img && P.img.complete && P.img.naturalWidth) waterBuild(P);
+    if (!P.wCv) return; const t = now / 1000, k = P.wCv.width / P.W, [x0, x1, y0, y1] = P.wBox, STR = 6;
+    for (let y = Math.floor(y0 / STR) * STR; y < y1; y += STR) { const dx = 1.5 * (Math.sin(y * .045 + t * 1.1) + .6 * Math.sin(y * .021 - t * .7)); ctx.drawImage(P.wCv, x0 * k, y * k, (x1 - x0) * k, STR * k, x0 + dx, y, x1 - x0, STR + .6); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    P.wPts.forEach(q => { const a = Math.pow(Math.max(0, Math.sin(t * q.sp + q.ph)), 10) * .55; if (a > .02) { ctx.fillStyle = 'rgba(255,235,190,' + a + ')'; ctx.fillRect(q.x + Math.sin(t * .6 + q.ph) * 3, q.y, 5, 2); } });
+    ctx.restore();
+}
 const LTYPES = { fire: { n: '炎', c: '255,140,45', r: 190, a: .5, amp: .3, sp: 7, emb: 1 }, lamp: { n: 'ランタン', c: '255,205,120', r: 100, a: .4, amp: .09, sp: 2.2 }, candle: { n: 'ろうそく', c: '255,190,95', r: 62, a: .38, amp: .22, sp: 9 } };
 const LSIZES = [['小', .6], ['中', 1], ['大', 1.6]];
 function drawLights(P, now) {
@@ -2316,6 +2346,7 @@ function renderPic(now) {
     ctx.save(); ctx.translate(camX, camY); ctx.scale(Z, Z);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     if (P.img && P.img.complete && P.img.naturalWidth) ctx.drawImage(P.img, 0, 0, P.W, P.H);
+    drawWater(P, now);
     const list = [], HC = 104;
     const kf = SPR.kurodo && SPR.kurodo.anims.idle_se[0], PSC = kf ? HC / kf.h : 0.5;
     const label = (t, x, y) => { ctx.font = '22px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,12,4,.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff3c8'; ctx.fillText(t, x, y); };
@@ -2786,7 +2817,7 @@ function meBuild() {
     meEl = document.createElement('div'); meEl.style.cssText = 'position:fixed;inset:0;z-index:70;background:#0b0b10;display:none;flex-direction:column;touch-action:none';
     meCv = document.createElement('canvas'); meCv.style.cssText = 'flex:1;min-height:0;width:100%;touch-action:none'; meCtx = meCv.getContext('2d');
     const bar = document.createElement('div'); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#10131f;padding-bottom:max(6px,env(safe-area-inset-bottom))';
-    const tools = [['pan', '移動'], ['on', '歩ける'], ['off', '壁'], ['fg', '手前'], ['fgoff', '手前消'], ['obj', '動かす'], ['del', '消す'], ['light', '光'], ['lightdel', '光消']];
+    const tools = [['pan', '移動'], ['on', '歩ける'], ['off', '壁'], ['fg', '手前'], ['fgoff', '手前消'], ['obj', '動かす'], ['del', '消す'], ['light', '光'], ['lightdel', '光消'], ['water', '水'], ['waterdel', '水消']];
     tools.forEach(([k, l]) => bar.appendChild(meBtn(l, () => { MEDIT.tool = k; meSync(); }, 'me-t-' + k)));
     bar.appendChild(meBtn('筆：小', b => { MEDIT.brush = (MEDIT.brush + 1) % 4; meSync(); }, 'me-brush'));
     bar.appendChild(meBtn('光：炎', () => { MEDIT.lt = (MEDIT.lt + 1) % 3; meSync(); }, 'me-lt')); bar.appendChild(meBtn('光大：中', () => { MEDIT.ls = (MEDIT.ls + 1) % 3; meSync(); }, 'me-ls'));
@@ -2803,12 +2834,12 @@ function meBuild() {
             if (m.tool === 'obj') m.drag.obj = best; else if (best && P.extra.some(x => x.key === best.key)) { P.extra = P.extra.filter(x => x.key !== best.key); interactables.splice(interactables.indexOf(best), 1); meSave(); } }
         else if (m.tool === 'light' || m.tool === 'lightdel') { const p = w(q); let best = null, bd = 70 / Math.max(.5, m.v.z * 1.5); P.lights.forEach(l => { const d = Math.hypot(l.x - p.x, l.y - p.y); if (d < bd) { bd = d; best = l; } });
             if (m.tool === 'lightdel') { if (best) { P.lights.splice(P.lights.indexOf(best), 1); meSave(); } } else { if (!best) { best = { x: Math.round(p.x), y: Math.round(p.y), t: Object.keys(LTYPES)[m.lt], s: LSIZES[m.ls][1] }; P.lights.push(best); } m.drag.light = best; } }
-        else if (['on', 'off', 'fg', 'fgoff'].includes(m.tool)) mePaint(w(q)); meDraw(); });
+        else if (['on', 'off', 'fg', 'fgoff', 'water', 'waterdel'].includes(m.tool)) mePaint(w(q)); meDraw(); });
     meCv.addEventListener('pointermove', e => { const m = MEDIT; if (!m.drag) return; e.preventDefault(); const q = pt(e);
         if (m.tool === 'pan') { m.v.x = m.drag.vx + q.sx - m.drag.sx; m.v.y = m.drag.vy + q.sy - m.drag.sy; }
         else if (m.tool === 'obj' && m.drag.obj) { const p = w(q), o = m.drag.obj; o.gx = Math.round(p.x); o.gy = Math.round(p.y); }
         else if (m.tool === 'light' && m.drag.light) { const p = w(q); m.drag.light.x = Math.round(p.x); m.drag.light.y = Math.round(p.y); }
-        else if (['on', 'off', 'fg', 'fgoff'].includes(m.tool)) mePaint(w(q));
+        else if (['on', 'off', 'fg', 'fgoff', 'water', 'waterdel'].includes(m.tool)) mePaint(w(q));
         meDraw(); });
     const up = () => { const m = MEDIT; if (!m.drag) return; if (m.tool === 'obj' && m.drag.obj) { const o = m.drag.obj, P = PICMAP, ex = P.extra.find(x => x.key === o.key); if (ex) { ex.x = o.gx; ex.y = o.gy; } else P.posUse[o.key || o.name] = [o.gx, o.gy]; }
         m.drag = null; m.last = null; meSave(); };
@@ -2816,11 +2847,11 @@ function meBuild() {
     window.addEventListener('resize', () => { if (MEDIT.on) meDraw(); });
 }
 const ME_BRF = [0, 1, 3, 6];
-function mePaint(p) { const P = PICMAP, m = MEDIT, isFg = m.tool === 'fg' || m.tool === 'fgoff', val = (m.tool === 'on' || m.tool === 'fg') ? 1 : 0, L = isFg ? P.fg : P.mask, C = isFg ? P.fc : P.cell, NC = isFg ? P.fcols : P.cols, NR = isFg ? P.frows : P.rows, r = (isFg ? ME_BRF : ME_BR)[m.brush], from = m.last || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - from.x, p.y - from.y) / (C * .5)));
+function mePaint(p) { const P = PICMAP, m = MEDIT, tl = m.tool, isW = tl === 'water' || tl === 'waterdel', isFg = tl === 'fg' || tl === 'fgoff', fine = isFg || isW, val = (tl === 'on' || tl === 'fg' || tl === 'water') ? 1 : 0, L = isW ? P.water : isFg ? P.fg : P.mask, C = fine ? P.fc : P.cell, NC = fine ? P.fcols : P.cols, NR = fine ? P.frows : P.rows, r = (fine ? ME_BRF : ME_BR)[m.brush], from = m.last || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - from.x, p.y - from.y) / (C * .5)));
     for (let i = 1; i <= n; i++) { const x = from.x + (p.x - from.x) * i / n, y = from.y + (p.y - from.y) * i / n, cx = Math.floor(x / C), cy = Math.floor(y / C);
         for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (dx * dx + dy * dy > r * r + 1) continue; const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < NC && Y < NR) L[Y * NC + X] = val; } }
-    if (isFg) P.fgDirty = true; m.last = p; }
-function meSync() { ['pan', 'on', 'off', 'fg', 'fgoff', 'obj', 'del', 'light', 'lightdel'].forEach(k => { const b = $('me-t-' + k); if (b) b.style.background = MEDIT.tool === k ? '#b8791f' : '#243468'; }); $('me-brush').textContent = '筆：' + ME_BRN[MEDIT.brush]; $('me-lt').textContent = '光：' + LTYPES[Object.keys(LTYPES)[MEDIT.lt]].n; $('me-ls').textContent = '光大：' + LSIZES[MEDIT.ls][0]; meDraw(); }
+    if (isFg) P.fgDirty = true; if (isW) P.waterDirty = true; m.last = p; }
+function meSync() { ['pan', 'on', 'off', 'fg', 'fgoff', 'obj', 'del', 'light', 'lightdel', 'water', 'waterdel'].forEach(k => { const b = $('me-t-' + k); if (b) b.style.background = MEDIT.tool === k ? '#b8791f' : '#243468'; }); $('me-brush').textContent = '筆：' + ME_BRN[MEDIT.brush]; $('me-lt').textContent = '光：' + LTYPES[Object.keys(LTYPES)[MEDIT.lt]].n; $('me-ls').textContent = '光大：' + LSIZES[MEDIT.ls][0]; meDraw(); }
 function meZoom(f) { const m = MEDIT, w = meCv.clientWidth, h = meCv.clientHeight, cx = (w / 2 - m.v.x) / m.v.z, cy = (h / 2 - m.v.y) / m.v.z; m.v.z = Math.max(.15, Math.min(2, m.v.z * f)); m.v.x = w / 2 - cx * m.v.z; m.v.y = h / 2 - cy * m.v.z; meDraw(); }
 function meDraw() {
     if (!MEDIT.on || !PICMAP) return; const P = PICMAP, dpr = window.devicePixelRatio || 1, w = meCv.clientWidth, h = meCv.clientHeight, v = MEDIT.v;
@@ -2830,14 +2861,15 @@ function meDraw() {
     if (P.img && P.img.complete) g.drawImage(P.img, 0, 0, P.W, P.H);
     g.fillStyle = 'rgba(40,255,90,.38)'; for (let y = 0; y < P.rows; y++) { let x0 = -1; for (let x = 0; x <= P.cols; x++) { const on = x < P.cols && P.mask[y * P.cols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { g.fillRect(x0 * P.cell, y * P.cell, (x - x0) * P.cell, P.cell); x0 = -1; } } }
     g.fillStyle = 'rgba(60,120,255,.42)'; for (let y = 0; y < P.frows; y++) { let x0 = -1; for (let x = 0; x <= P.fcols; x++) { const on = x < P.fcols && P.fg[y * P.fcols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { g.fillRect(x0 * P.fc, y * P.fc, (x - x0) * P.fc, P.fc); x0 = -1; } } }
+    g.fillStyle = 'rgba(30,210,230,.38)'; for (let y = 0; y < P.frows; y++) { let x0 = -1; for (let x = 0; x <= P.fcols; x++) { const on = x < P.fcols && P.water[y * P.fcols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { g.fillRect(x0 * P.fc, y * P.fc, (x - x0) * P.fc, P.fc); x0 = -1; } } }
     P.lights.forEach(l => { const T = LTYPES[l.t] || LTYPES.lamp, r = T.r * (l.s || 1); g.strokeStyle = 'rgba(255,220,120,.55)'; g.lineWidth = 2 / v.z; g.beginPath(); g.arc(l.x, l.y, r * .5, 0, 7); g.stroke(); g.fillStyle = 'rgba(' + T.c + ',.9)'; g.beginPath(); g.arc(l.x, l.y, 9 / v.z * 1.2, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.stroke(); });
     g.textAlign = 'center'; const fs = Math.max(16, 13 / v.z);
     interactables.forEach(o => { g.fillStyle = o.type === 'GATE' ? '#ffd94a' : o.type === 'CHEST' ? '#ff9a2e' : '#3fa9ff'; g.beginPath(); g.arc(o.gx, o.gy, 11 / v.z * 1.3, 0, 7); g.fill(); g.lineWidth = 2 / v.z; g.strokeStyle = '#fff'; g.stroke();
         g.font = fs + 'px DotGothic16,sans-serif'; g.lineWidth = 4 / v.z; g.strokeStyle = '#000'; g.strokeText(o.name, o.gx, o.gy - 18 / v.z); g.fillStyle = '#fff'; g.fillText(o.name, o.gx, o.gy - 18 / v.z); });
     g.restore();
-    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, 20); g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.textAlign = 'left'; g.fillText('緑＝歩ける ／ ' + ({ pan: '移動：ドラッグで画面移動', on: '歩ける：なぞって塗る', off: '壁：なぞって消す', fg: '手前：キャラが裏に回る部分を塗る(青)', fgoff: '手前消：青を消す', obj: '動かす：丸をドラッグ', del: '消す：追加した宝箱をタップ', light: '光：タップで追加／ドラッグで移動(種類と大きさは下のボタン)', lightdel: '光消：光の丸をタップ' })[MEDIT.tool], 6, 14);
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, 20); g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.textAlign = 'left'; g.fillText('緑＝歩ける ／ ' + ({ pan: '移動：ドラッグで画面移動', on: '歩ける：なぞって塗る', off: '壁：なぞって消す', fg: '手前：キャラが裏に回る部分を塗る(青)', fgoff: '手前消：青を消す', obj: '動かす：丸をドラッグ', del: '消す：追加した宝箱をタップ', light: '光：タップで追加／ドラッグで移動(種類と大きさは下のボタン)', lightdel: '光消：光の丸をタップ', water: '水：水面をなぞって塗る(動く範囲)', waterdel: '水消：水の塗りを消す' })[MEDIT.tool], 6, 14);
 }
-function meSave() { const P = PICMAP, id = CUR, all = store.get('rp-medit') || {}; const rows = []; for (let y = 0; y < P.rows; y++) { let r = ''; for (let x = 0; x < P.cols; x++) r += P.mask[y * P.cols + x] ? '1' : '0'; rows.push(r); } const fr = []; for (let y = 0; y < P.frows; y++) { const o = []; let cur = P.fg[y * P.fcols], n = 0; for (let x = 0; x < P.fcols; x++) { const v = P.fg[y * P.fcols + x]; if (v === cur) n++; else { o.push(cur + ':' + n); cur = v; n = 1; } } o.push(cur + ':' + n); fr.push(o.join(',')); } all[id] = { mask: rows, ff: fr, lights: P.lights.map(l => ({ x: l.x, y: l.y, t: l.t, s: l.s })), pos: P.posUse, extra: P.extra }; store.set('rp-medit', all); return all[id]; }
+function meSave() { const P = PICMAP, id = CUR, all = store.get('rp-medit') || {}; const rows = []; for (let y = 0; y < P.rows; y++) { let r = ''; for (let x = 0; x < P.cols; x++) r += P.mask[y * P.cols + x] ? '1' : '0'; rows.push(r); } const fr = []; for (let y = 0; y < P.frows; y++) { const o = []; let cur = P.fg[y * P.fcols], n = 0; for (let x = 0; x < P.fcols; x++) { const v = P.fg[y * P.fcols + x]; if (v === cur) n++; else { o.push(cur + ':' + n); cur = v; n = 1; } } o.push(cur + ':' + n); fr.push(o.join(',')); } all[id] = { mask: rows, ff: fr, ww: rleEnc(P.water, P.fcols, P.frows), lights: P.lights.map(l => ({ x: l.x, y: l.y, t: l.t, s: l.s })), pos: P.posUse, extra: P.extra }; store.set('rp-medit', all); return all[id]; }
 function meTown() { const ids = Object.keys(TOWNS).filter(k => TOWNS[k].pic), n = ids[(ids.indexOf(CUR) + 1) % ids.length]; meSave(); const P = TOWNS[n].pic; setMap(n, P.spawn[0], P.spawn[1]); gameState.mode = 'EVENT'; MEDIT.inited = 0; meOpen(); }
 function meAddChest() { const m = MEDIT, P = PICMAP, x = Math.max(20, Math.min(P.W - 20, Math.round((meCv.clientWidth / 2 - m.v.x) / m.v.z))), y = Math.max(20, Math.min(P.H - 20, Math.round((meCv.clientHeight / 2 - m.v.y) / m.v.z))), key = 'x' + Date.now().toString(36);
     P.extra.push({ key, x, y }); interactables.push({ type: 'CHEST', name: '宝箱', key, gx: x, gy: y, h: 2, opened: false, loot: xloot(key) }); MEDIT.tool = 'obj'; meSave(); meSync(); }
@@ -2847,7 +2879,7 @@ function meTest() { meSave(); MEDIT.on = false; applyWorld(); meEl.style.display
 function meExit() { meSave(); MEDIT.on = false; meEl.style.display = 'none'; meBack.style.display = 'none'; openFront('title'); playTheme('title'); }
 function meReset() { if (!MEDIT.confirm) { MEDIT.confirm = 1; const b = [...meEl.querySelectorAll('button')].find(x => x.textContent.startsWith('リセット')); b.textContent = 'もう一度で確定'; setTimeout(() => { MEDIT.confirm = 0; b.textContent = 'リセット'; }, 2500); return; }
     MEDIT.confirm = 0; const all = store.get('rp-medit') || {}; delete all[CUR]; store.set('rp-medit', all); setMap(CUR, PICMAP.spawn[0], PICMAP.spawn[1]); gameState.mode = 'EVENT'; [...meEl.querySelectorAll('button')].forEach(x => { if (x.textContent === 'もう一度で確定') x.textContent = 'リセット'; }); meSync(); }
-function meCopy() { const d = meSave(), txt = JSON.stringify({ town: CUR, mask: d.mask, ff: d.ff, lights: d.lights, pos: d.pos, extra: d.extra });
+function meCopy() { const d = meSave(), txt = JSON.stringify({ town: CUR, mask: d.mask, ff: d.ff, ww: d.ww, lights: d.lights, pos: d.pos, extra: d.extra });
     const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.85);display:flex;flex-direction:column;gap:8px;padding:14px';
     const ta = document.createElement('textarea'); ta.value = txt; ta.readOnly = true; ta.style.cssText = 'flex:1;font:11px monospace;background:#111;color:#cfe;border:1px solid #888;border-radius:6px;padding:6px';
     const msg = document.createElement('div'); msg.style.cssText = 'color:#fff;font:14px DotGothic16,sans-serif'; msg.textContent = 'データを出しました。コピーして私に貼ってね（長押し→すべて選択でもOK）';
