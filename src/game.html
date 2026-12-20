@@ -902,7 +902,7 @@ const TOWNS = {
             { type: 'GATE', name: 'ハルデン2へ', gx: 0, gy: 0, h: 2, to: 'haruden2', tx: 1560, ty: 650, r: 55 },
             { type: 'GATE', name: '宿屋へ', gx: 0, gy: 0, h: 2, to: 'inn', tx: 1000, ty: 720, r: 55 },
             { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
-            { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？'); } },
+            { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, sheet: 'innkeeper', talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？', 'innkeeper'); } },
             { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, sheet: 'merchant', talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。', 'merchant'); dialogNext = () => openShop('goods'); } },
             { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, sheet: 'smith', talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。', 'smith'); dialogNext = () => openShop('smith'); } },
             { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 市場の隅っこに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
@@ -945,7 +945,7 @@ TOWNS.inn = {
     },
     make: () => [
         { type: 'GATE', name: '外へ', gx: 0, gy: 0, h: 2, to: 'haruden', tx: 1690, ty: 660, r: 60 },
-        { type: 'NPC', name: '宿屋の主人', gx: 0, gy: 0, h: 2, img: VIL.d, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になっただろう。階段の上は客室だ。夜更かしは程々にな。'); } },
+        { type: 'NPC', name: '宿屋の主人', gx: 0, gy: 0, h: 2, img: VIL.d, sheet: 'innkeeper', talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になっただろう。階段の上は客室だ。夜更かしは程々にな。', 'innkeeper'); } },
         { type: 'NPC', name: '旅の商人', gx: 0, gy: 0, h: 2, img: VIL.b, talk: () => showDialog('旅の商人', '暖炉の前は特等席だよ。外は物騒だが、この宿の中だけは昔から変わらない。') }
     ]
 };
@@ -1348,9 +1348,10 @@ const soundBadge = document.getElementById('sound-badge');
 // 顔グラ：normal / angry / surprise / sad / smile
 const FACES = {};
 for (const [n, src] of Object.entries({"normal": "@@BLOB:image/webp:8c954f63ba.webp@@", "angry": "@@BLOB:image/webp:049f6b59a4.webp@@", "surprise": "@@BLOB:image/webp:0dbb18c20a.webp@@", "sad": "@@BLOB:image/webp:1d8fa7ed84.webp@@", "smile": "@@BLOB:image/webp:acc84a45bd.webp@@"})) { FACES[n] = src; new Image().src = src; }
-FACES.smith = '@@BLOB:image/webp:e8d8357a16.webp@@'; FACES.veteran = '@@BLOB:image/webp:f4c6d0a18c.webp@@'; FACES.merchant = '@@BLOB:image/webp:15f4202d73.webp@@';
+FACES.smith = '@@BLOB:image/webp:e8d8357a16.webp@@'; FACES.veteran = '@@BLOB:image/webp:f4c6d0a18c.webp@@'; FACES.merchant = '@@BLOB:image/webp:15f4202d73.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:629e09bd02.webp@@';
 const NPCSHEET = {};
 NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:439a71bbfd.png@@';
+NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:63f885c16c.png@@';
 ['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:972bd49609.png@@' : '@@BLOB:image/png:93c1578be7.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
 
