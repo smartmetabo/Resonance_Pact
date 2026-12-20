@@ -904,9 +904,9 @@ const TOWNS = {
             { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
             { type: 'NPC', name: '宿屋の主人', gx: 5.2, gy: 4.4, h: 2, img: VIL.d, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'お疲れだな。今夜は特別だ、タダで休んでいきな。……さあ、元気になったろう？'); } },
             { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。'); dialogNext = () => openShop('goods'); } },
-            { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。'); dialogNext = () => openShop('smith'); } },
+            { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, sheet: 'smith', talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。', 'smith'); dialogNext = () => openShop('smith'); } },
             { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 市場の隅っこに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
-            { type: 'NPC', name: '老兵', gx: 11.6, gy: 6.9, h: 2, img: VIL.c, talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。') },
+            { type: 'NPC', name: '老兵', gx: 11.6, gy: 6.9, h: 2, img: VIL.c, sheet: 'veteran', talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。', 'veteran') },
             { type: 'NPC', name: '酔っぱらい', gx: 2.4, gy: 7.2, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。') },
             { type: 'CHEST', name: '宝箱', key: 'hal1', gx: 1.5, gy: 3.0, h: 2, loot: () => { flags.herbs = (flags.herbs ?? 3) + 3; return '宝箱を開けた。……やくそうを3つ手に入れた。'; } },
             { type: 'CHEST', name: '宝箱', key: 'hal2', gx: 12.4, gy: 11.4, h: 2, loot: () => { gold(300); return '宝箱を開けた。……300ゴート。しばらく食いつなげそうだ。'; } },
@@ -1348,6 +1348,9 @@ const soundBadge = document.getElementById('sound-badge');
 // 顔グラ：normal / angry / surprise / sad / smile
 const FACES = {};
 for (const [n, src] of Object.entries({"normal": "@@BLOB:image/webp:8c954f63ba.webp@@", "angry": "@@BLOB:image/webp:049f6b59a4.webp@@", "surprise": "@@BLOB:image/webp:0dbb18c20a.webp@@", "sad": "@@BLOB:image/webp:1d8fa7ed84.webp@@", "smile": "@@BLOB:image/webp:acc84a45bd.webp@@"})) { FACES[n] = src; new Image().src = src; }
+FACES.smith = '@@BLOB:image/webp:e8d8357a16.webp@@'; FACES.veteran = '@@BLOB:image/webp:f4c6d0a18c.webp@@';
+const NPCSHEET = {};
+['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:972bd49609.png@@' : '@@BLOB:image/png:93c1578be7.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
 
 function showDialog(speaker, text, face) {
@@ -2278,7 +2281,10 @@ function renderPic(now) {
     interactables.forEach(o => list.push({ y: o.gy, draw: () => {
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill();
         if (o.type === 'NPC') {
-            if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
+            if (o.sheet && NPCSHEET[o.sheet].complete) {
+                const dx = pl.gx - o.gx, dy = pl.gy - o.gy, ix = Math.hypot(dx, dy) < 420 ? (Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[o.sheet], ix * 64, 0, 64, 64, o.gx - 62, o.gy + 6 - 124, 124, 124); ctx.imageSmoothingEnabled = true;
+            } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
             label(o.name, o.gx, o.gy - 106);
         } else if (o.type === 'CHEST') {
