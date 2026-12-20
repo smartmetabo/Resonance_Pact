@@ -898,7 +898,7 @@ const TOWNS = {
         bushes: [[2.5, 1.5], [11.5, 1.5], [1.5, 6.5], [12.5, 7.5], [5.5, 11.5], [8.5, 12.5], [12.5, 12.5]],
         spawn: [7.5, 11.6],
         make: () => [
-            { type: 'GATE', name: '街道へ', gx: 7.0, gy: 13.55, h: 2, to: 'camp', tx: 5.5, ty: 8.3 },
+            { type: 'GATE', name: '街道へ', gx: 7.0, gy: 13.55, h: 2, to: 'camp', tx: 1640, ty: 980 },
             { type: 'GATE', name: 'ハルデン2へ', gx: 0, gy: 0, h: 2, to: 'haruden2', tx: 1560, ty: 650, r: 55 },
             { type: 'GATE', name: '宿屋へ', gx: 0, gy: 0, h: 2, to: 'inn', tx: 1000, ty: 720, r: 55 },
             { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
@@ -948,6 +948,26 @@ TOWNS.inn = {
         { type: 'NPC', name: '酔っぱらい', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。') }
     ]
 };
+
+// ===== 街道の野営地（一枚絵マップ。最初の舞台・自由行動後の戦闘フィールド） =====
+TOWNS.camp = {
+    name: '街道の野営地', size: 12, tile: () => ({ type: 'grass', h: 2 }), houses: [], bushes: [],
+    pic: {
+        src: '@@BLOB:image/webp:223a53e7de.webp@@', W: 2000, H: 1125, spawn: [1250, 650],
+        poly: [[160,590],[330,600],[560,570],[620,490],[800,440],[1180,440],[1190,505],[1430,545],[1450,605],[1590,650],[1590,760],[1700,880],[1780,1010],[1850,1110],[1700,1110],[1560,1040],[1300,960],[1000,870],[800,830],[560,760],[330,700],[160,650]],
+        obst: [[1040,548,115,40]],
+        pos: { '隊商の商人': [640,530], 'ジミニ': [860,615], '団長ロピック': [1010,650], 'クオン': [1230,650], '古びた宝箱': [1480,690] }
+    },
+    make: () => CAMP.it.slice()
+};
+Object.assign(CAMP_GATE, { gx: 1780, gy: 1060, r: 70, tx: 1000, ty: 720 });
+const LDEF = {
+    camp: [[1040,520,'fire',1.2],[755,372,'lamp'],[1362,472,'lamp'],[1765,828,'lamp']],
+    haruden: [[956,281,'fire',1],[1103,231,'lamp'],[844,856,'lamp'],[1159,860,'lamp'],[1484,756,'lamp'],[1731,472,'lamp'],[1850,502,'lamp']],
+    haruden2: [[56,328,'lamp'],[691,338,'lamp'],[1083,372,'lamp'],[1188,398,'lamp'],[871,513,'lamp'],[1210,585,'lamp'],[1822,731,'lamp']],
+    inn: [[1000,269,'fire',1.4],[909,131,'candle'],[835,156,'candle'],[569,181,'lamp'],[423,231,'lamp'],[303,356,'lamp'],[188,475,'lamp'],[123,638,'lamp'],[773,885,'lamp'],[1219,888,'lamp'],[1719,269,'lamp'],[1828,481,'lamp'],[1504,94,'lamp'],[1331,419,'candle'],[1550,531,'candle'],[1381,669,'candle'],[1696,709,'candle'],[469,481,'candle'],[271,563,'candle'],[443,525,'candle']]
+};
+Object.keys(LDEF).forEach(k => { TOWNS[k].pic.lightsDef = LDEF[k].map(([x, y, t, s]) => ({ x, y, t, s: s || 1 })); });
 // 町のショートカット: 一度話した相手は、画面上部のボタンから直接取引・利用できる
 const SHORTCUTS = { smith: { l: '鍛冶屋', go: () => openShop('smith') }, goods: { l: 'よろず屋', go: () => openShop('goods') }, inn: { l: '宿屋', go: () => { runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になったろう？'); } } };
 const cmdPanel = document.getElementById('cmd-panel');
@@ -993,6 +1013,7 @@ function picInit(P, id) {
     P.fc = CELL / FS; P.fcols = P.cols * FS; P.frows = P.rows * FS; P.fg = new Uint8Array(P.fcols * P.frows);
     if (src && src.ff) src.ff.forEach((row, y) => { let x = 0; row.split(',').forEach(t => { const [v, n] = t.split(':'); const L = +n; if (v === '1') P.fg.fill(1, y * P.fcols + x, y * P.fcols + x + L); x += L; }); });
     else if (src && src.fg) src.fg.forEach((row, y) => { for (let x = 0; x < P.cols; x++) if (row[x] === '1') for (let dy = 0; dy < FS; dy++) P.fg.fill(1, (y * FS + dy) * P.fcols + x * FS, (y * FS + dy) * P.fcols + x * FS + FS); });
+    P.lights = ((src && src.lights) || P.lightsDef || []).map(l => Object.assign({}, l));
     P.fgDirty = true;
     P.posUse = Object.assign({}, P.pos, src && src.pos); P.extra = ((src && src.extra) || P.extraDef || []).map(e => Object.assign({}, e));
 }
@@ -1013,15 +1034,13 @@ function townWalk(x, y) {
 function setMap(id, gx, gy) {
     CUR = id; flags.map = id; PICMAP = null;
     mapGrid.length = 0; interactables.length = 0; bushes.length = 0; birds.length = 0;
-    if (id === 'camp') {
-        MAP_SIZE = CAMP.size; CAMP.grid.forEach(r => mapGrid.push(r.slice())); interactables.push(...CAMP.it); bushes.push(...CAMP.bushes); birds.push(...CAMP.birds); HOUSES = CAMP.houses.slice();
-    } else {
+    {
         const T = TOWNS[id]; PICMAP = T.pic || null; MAP_SIZE = T.size; HOUSES = T.houses.map(h => ({ gx: h.gx, gy: h.gy, h: 2 }));
         if (PICMAP) {
             HOUSES = []; if (!PICMAP.img) { PICMAP.img = new Image(); PICMAP.img.src = PICMAP.src; }
             picInit(PICMAP, id);
             PICMAP.extra.forEach(e => interactables.push({ type: 'CHEST', name: '宝箱', key: e.key, gx: e.x, gy: e.y, h: 2, opened: !!(flags.chests && flags.chests[e.key]), loot: xloot(e.key) }));
-            T.make().forEach(o => { if (o.type === 'CHEST') return; const p = PICMAP.posUse[o.key || o.name]; if (!p) return; o.gx = p[0]; o.gy = p[1]; if (o.type === 'CHEST') o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
+            T.make().forEach(o => { if (o.type === 'CHEST' && id !== 'camp') return; const p = PICMAP.posUse[o.key || o.name]; if (!p) return; o.gx = p[0]; o.gy = p[1]; if (o.type === 'CHEST' && o.key) o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
             if (gx === undefined) { gx = gameState.player.gx; gy = gameState.player.gy; }
             if (!picWalk(gx, gy) && !MEDIT.on) { gx = PICMAP.spawn[0]; gy = PICMAP.spawn[1]; }
         } else {
@@ -2273,6 +2292,22 @@ function renderField(now, dt) {
 }
 
 const SHOW_NPC_NAMES = false;
+const LTYPES = { fire: { n: '炎', c: '255,140,45', r: 190, a: .5, amp: .3, sp: 7, emb: 1 }, lamp: { n: 'ランタン', c: '255,205,120', r: 100, a: .4, amp: .09, sp: 2.2 }, candle: { n: 'ろうそく', c: '255,190,95', r: 62, a: .38, amp: .22, sp: 9 } };
+const LSIZES = [['小', .6], ['中', 1], ['大', 1.6]];
+function drawLights(P, now) {
+    if (!P.lights || !P.lights.length) return; const t = now / 1000;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    P.lights.forEach((l, i) => {
+        const T = LTYPES[l.t] || LTYPES.lamp, s = l.s || 1, ph = i * 1.7;
+        const f = 1 + T.amp * (0.6 * Math.sin(t * T.sp + ph) + 0.4 * Math.sin(t * T.sp * 2.7 + ph * 2.3) + 0.25 * Math.sin(t * T.sp * 5.1 + ph * 3));
+        const r = T.r * s * (0.94 + 0.06 * f), a = Math.min(.8, T.a * f);
+        const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, r);
+        g.addColorStop(0, 'rgba(' + T.c + ',' + a + ')'); g.addColorStop(.35, 'rgba(' + T.c + ',' + a * .38 + ')'); g.addColorStop(1, 'rgba(' + T.c + ',0)');
+        ctx.fillStyle = g; ctx.fillRect(l.x - r, l.y - r, r * 2, r * 2);
+        if (T.emb) for (let k = 0; k < 7; k++) { const q = ((t * .55 + k / 7 + i * .13) % 1), ex = l.x + Math.sin(k * 7.3 + q * 5) * 22 * s, ey = l.y - 10 * s - q * 110 * s; ctx.fillStyle = 'rgba(255,170,70,' + (1 - q) * .9 + ')'; ctx.fillRect(ex, ey, 3, 3); }
+    });
+    ctx.restore();
+}
 function renderPic(now) {
     const P = PICMAP, dpr = window.devicePixelRatio || 1, cw = canvas.width, ch = canvas.height, pl = gameState.player;
     const Z = Math.max(ch / P.H, cw / P.W) * 1.18;
@@ -2313,6 +2348,7 @@ function renderPic(now) {
         g.globalCompositeOperation = 'source-in'; g.drawImage(P.img, 0, 0);
     }
     if (P.fgCv) ctx.drawImage(P.fgCv, 0, 0, P.W, P.H);
+    drawLights(P, now);
     ctx.restore();
 }
 
@@ -2331,8 +2367,11 @@ function animate(now) {
                 if (Math.abs(mx) > pw * 0.25) faceH = Math.sign(mx);
                 if (Math.abs(my) > pw * 0.25) faceV = Math.sign(my);
                 const sp = (pw > 0.85 ? 400 : 270) * dt, ux = mx / Math.hypot(mx, my) * pw, uy = my / Math.hypot(mx, my) * pw, P = gameState.player;
+                const ox = P.gx, oy = P.gy;
                 if (picWalk(P.gx + ux * sp, P.gy)) P.gx += ux * sp;
                 if (picWalk(P.gx, P.gy + uy * sp)) P.gy += uy * sp;
+                P.stepDistance += Math.hypot(P.gx - ox, P.gy - oy);
+                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && CUR === 'camp' && !MEDIT.on && Math.random() < 0.45) startBattle(); }
             }
             mx = my = 0;
         }
@@ -2379,7 +2418,7 @@ function animate(now) {
 
         // 水辺（左下エリア x<=2, y>=8）との距離に応じたせせらぎ音
         checkGate();
-        const distToWater = CUR === 'camp' ? Math.hypot(gameState.player.gx - 2.0, gameState.player.gy - 8.5) : 99;
+        const distToWater = CUR === 'camp' && !PICMAP ? Math.hypot(gameState.player.gx - 2.0, gameState.player.gy - 8.5) : 99;
         if (distToWater < 4.5) {
             const vol = Math.max(0, 1 - (distToWater - 1.2) / 3.3);
             sound.setRiverVolume(vol);
@@ -2738,7 +2777,7 @@ tapOn('btn-continue', () => { JUMP = false; const s = store.get(SAVE_KEY); if (s
 tapOn('btn-settings', () => { sound.playBlip(520); show('settings'); });
 tapOn('btn-chap', () => { sound.playBlip(520); show('chap'); });
 // ===== マップ編集モード（ハルデンなど一枚絵の街）=====
-const MEDIT = { on: false, tool: 'pan', brush: 1, v: { x: 0, y: 0, z: 0.4 }, drag: null, last: null };
+const MEDIT = { on: false, tool: 'pan', brush: 1, lt: 0, ls: 1, v: { x: 0, y: 0, z: 0.4 }, drag: null, last: null };
 const ME_BR = [0, 1, 2, 4], ME_BRN = ['極小', '小', '中', '大'];
 let meEl = null, meCv = null, meCtx = null, meBack = null;
 function meBtn(label, fn, id) { const b = document.createElement('button'); b.textContent = label; if (id) b.id = id; b.style.cssText = "font:12px DotGothic16,sans-serif;color:#fff7dc;background:#243468;border:1px solid #c8b68e;border-radius:6px;padding:7px 3px;flex:1 1 17%;min-width:0"; b.onclick = e => { e.stopPropagation(); fn(b); }; return b; }
@@ -2746,9 +2785,10 @@ function meBuild() {
     meEl = document.createElement('div'); meEl.style.cssText = 'position:fixed;inset:0;z-index:70;background:#0b0b10;display:none;flex-direction:column;touch-action:none';
     meCv = document.createElement('canvas'); meCv.style.cssText = 'flex:1;min-height:0;width:100%;touch-action:none'; meCtx = meCv.getContext('2d');
     const bar = document.createElement('div'); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#10131f;padding-bottom:max(6px,env(safe-area-inset-bottom))';
-    const tools = [['pan', '移動'], ['on', '歩ける'], ['off', '壁'], ['fg', '手前'], ['fgoff', '手前消'], ['obj', '動かす'], ['del', '消す']];
+    const tools = [['pan', '移動'], ['on', '歩ける'], ['off', '壁'], ['fg', '手前'], ['fgoff', '手前消'], ['obj', '動かす'], ['del', '消す'], ['light', '光'], ['lightdel', '光消']];
     tools.forEach(([k, l]) => bar.appendChild(meBtn(l, () => { MEDIT.tool = k; meSync(); }, 'me-t-' + k)));
     bar.appendChild(meBtn('筆：小', b => { MEDIT.brush = (MEDIT.brush + 1) % 4; meSync(); }, 'me-brush'));
+    bar.appendChild(meBtn('光：炎', () => { MEDIT.lt = (MEDIT.lt + 1) % 3; meSync(); }, 'me-lt')); bar.appendChild(meBtn('光大：中', () => { MEDIT.ls = (MEDIT.ls + 1) % 3; meSync(); }, 'me-ls'));
     bar.appendChild(meBtn('＋', () => meZoom(1.3))); bar.appendChild(meBtn('－', () => meZoom(1 / 1.3)));
     bar.appendChild(meBtn('宝箱＋', meAddChest)); bar.appendChild(meBtn('街切替', meTown));
     bar.appendChild(meBtn('試し歩き', meTest)); bar.appendChild(meBtn('コピー', meCopy)); bar.appendChild(meBtn('リセット', meReset)); bar.appendChild(meBtn('終了', meExit));
@@ -2760,10 +2800,13 @@ function meBuild() {
         m.drag = { sx: q.sx, sy: q.sy, vx: m.v.x, vy: m.v.y, obj: null }; m.last = null;
         if (m.tool === 'obj' || m.tool === 'del') { const p = w(q); let best = null, bd = 80; interactables.forEach(o => { const d = Math.hypot(o.gx - p.x, o.gy - p.y); if (d < bd) { bd = d; best = o; } });
             if (m.tool === 'obj') m.drag.obj = best; else if (best && P.extra.some(x => x.key === best.key)) { P.extra = P.extra.filter(x => x.key !== best.key); interactables.splice(interactables.indexOf(best), 1); meSave(); } }
+        else if (m.tool === 'light' || m.tool === 'lightdel') { const p = w(q); let best = null, bd = 70 / Math.max(.5, m.v.z * 1.5); P.lights.forEach(l => { const d = Math.hypot(l.x - p.x, l.y - p.y); if (d < bd) { bd = d; best = l; } });
+            if (m.tool === 'lightdel') { if (best) { P.lights.splice(P.lights.indexOf(best), 1); meSave(); } } else { if (!best) { best = { x: Math.round(p.x), y: Math.round(p.y), t: Object.keys(LTYPES)[m.lt], s: LSIZES[m.ls][1] }; P.lights.push(best); } m.drag.light = best; } }
         else if (['on', 'off', 'fg', 'fgoff'].includes(m.tool)) mePaint(w(q)); meDraw(); });
     meCv.addEventListener('pointermove', e => { const m = MEDIT; if (!m.drag) return; e.preventDefault(); const q = pt(e);
         if (m.tool === 'pan') { m.v.x = m.drag.vx + q.sx - m.drag.sx; m.v.y = m.drag.vy + q.sy - m.drag.sy; }
         else if (m.tool === 'obj' && m.drag.obj) { const p = w(q), o = m.drag.obj; o.gx = Math.round(p.x); o.gy = Math.round(p.y); }
+        else if (m.tool === 'light' && m.drag.light) { const p = w(q); m.drag.light.x = Math.round(p.x); m.drag.light.y = Math.round(p.y); }
         else if (['on', 'off', 'fg', 'fgoff'].includes(m.tool)) mePaint(w(q));
         meDraw(); });
     const up = () => { const m = MEDIT; if (!m.drag) return; if (m.tool === 'obj' && m.drag.obj) { const o = m.drag.obj, P = PICMAP, ex = P.extra.find(x => x.key === o.key); if (ex) { ex.x = o.gx; ex.y = o.gy; } else P.posUse[o.key || o.name] = [o.gx, o.gy]; }
@@ -2776,7 +2819,7 @@ function mePaint(p) { const P = PICMAP, m = MEDIT, isFg = m.tool === 'fg' || m.t
     for (let i = 1; i <= n; i++) { const x = from.x + (p.x - from.x) * i / n, y = from.y + (p.y - from.y) * i / n, cx = Math.floor(x / C), cy = Math.floor(y / C);
         for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (dx * dx + dy * dy > r * r + 1) continue; const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < NC && Y < NR) L[Y * NC + X] = val; } }
     if (isFg) P.fgDirty = true; m.last = p; }
-function meSync() { ['pan', 'on', 'off', 'fg', 'fgoff', 'obj', 'del'].forEach(k => { const b = $('me-t-' + k); if (b) b.style.background = MEDIT.tool === k ? '#b8791f' : '#243468'; }); $('me-brush').textContent = '筆：' + ME_BRN[MEDIT.brush]; meDraw(); }
+function meSync() { ['pan', 'on', 'off', 'fg', 'fgoff', 'obj', 'del', 'light', 'lightdel'].forEach(k => { const b = $('me-t-' + k); if (b) b.style.background = MEDIT.tool === k ? '#b8791f' : '#243468'; }); $('me-brush').textContent = '筆：' + ME_BRN[MEDIT.brush]; $('me-lt').textContent = '光：' + LTYPES[Object.keys(LTYPES)[MEDIT.lt]].n; $('me-ls').textContent = '光大：' + LSIZES[MEDIT.ls][0]; meDraw(); }
 function meZoom(f) { const m = MEDIT, w = meCv.clientWidth, h = meCv.clientHeight, cx = (w / 2 - m.v.x) / m.v.z, cy = (h / 2 - m.v.y) / m.v.z; m.v.z = Math.max(.15, Math.min(2, m.v.z * f)); m.v.x = w / 2 - cx * m.v.z; m.v.y = h / 2 - cy * m.v.z; meDraw(); }
 function meDraw() {
     if (!MEDIT.on || !PICMAP) return; const P = PICMAP, dpr = window.devicePixelRatio || 1, w = meCv.clientWidth, h = meCv.clientHeight, v = MEDIT.v;
@@ -2786,23 +2829,24 @@ function meDraw() {
     if (P.img && P.img.complete) g.drawImage(P.img, 0, 0, P.W, P.H);
     g.fillStyle = 'rgba(40,255,90,.38)'; for (let y = 0; y < P.rows; y++) { let x0 = -1; for (let x = 0; x <= P.cols; x++) { const on = x < P.cols && P.mask[y * P.cols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { g.fillRect(x0 * P.cell, y * P.cell, (x - x0) * P.cell, P.cell); x0 = -1; } } }
     g.fillStyle = 'rgba(60,120,255,.42)'; for (let y = 0; y < P.frows; y++) { let x0 = -1; for (let x = 0; x <= P.fcols; x++) { const on = x < P.fcols && P.fg[y * P.fcols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { g.fillRect(x0 * P.fc, y * P.fc, (x - x0) * P.fc, P.fc); x0 = -1; } } }
+    P.lights.forEach(l => { const T = LTYPES[l.t] || LTYPES.lamp, r = T.r * (l.s || 1); g.strokeStyle = 'rgba(255,220,120,.55)'; g.lineWidth = 2 / v.z; g.beginPath(); g.arc(l.x, l.y, r * .5, 0, 7); g.stroke(); g.fillStyle = 'rgba(' + T.c + ',.9)'; g.beginPath(); g.arc(l.x, l.y, 9 / v.z * 1.2, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.stroke(); });
     g.textAlign = 'center'; const fs = Math.max(16, 13 / v.z);
     interactables.forEach(o => { g.fillStyle = o.type === 'GATE' ? '#ffd94a' : o.type === 'CHEST' ? '#ff9a2e' : '#3fa9ff'; g.beginPath(); g.arc(o.gx, o.gy, 11 / v.z * 1.3, 0, 7); g.fill(); g.lineWidth = 2 / v.z; g.strokeStyle = '#fff'; g.stroke();
         g.font = fs + 'px DotGothic16,sans-serif'; g.lineWidth = 4 / v.z; g.strokeStyle = '#000'; g.strokeText(o.name, o.gx, o.gy - 18 / v.z); g.fillStyle = '#fff'; g.fillText(o.name, o.gx, o.gy - 18 / v.z); });
     g.restore();
-    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, 20); g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.textAlign = 'left'; g.fillText('緑＝歩ける ／ ' + ({ pan: '移動：ドラッグで画面移動', on: '歩ける：なぞって塗る', off: '壁：なぞって消す', fg: '手前：キャラが裏に回る部分を塗る(青)', fgoff: '手前消：青を消す', obj: '動かす：丸をドラッグ', del: '消す：追加した宝箱をタップ' })[MEDIT.tool], 6, 14);
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, 20); g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.textAlign = 'left'; g.fillText('緑＝歩ける ／ ' + ({ pan: '移動：ドラッグで画面移動', on: '歩ける：なぞって塗る', off: '壁：なぞって消す', fg: '手前：キャラが裏に回る部分を塗る(青)', fgoff: '手前消：青を消す', obj: '動かす：丸をドラッグ', del: '消す：追加した宝箱をタップ', light: '光：タップで追加／ドラッグで移動(種類と大きさは下のボタン)', lightdel: '光消：光の丸をタップ' })[MEDIT.tool], 6, 14);
 }
-function meSave() { const P = PICMAP, id = CUR, all = store.get('rp-medit') || {}; const rows = []; for (let y = 0; y < P.rows; y++) { let r = ''; for (let x = 0; x < P.cols; x++) r += P.mask[y * P.cols + x] ? '1' : '0'; rows.push(r); } const fr = []; for (let y = 0; y < P.frows; y++) { const o = []; let cur = P.fg[y * P.fcols], n = 0; for (let x = 0; x < P.fcols; x++) { const v = P.fg[y * P.fcols + x]; if (v === cur) n++; else { o.push(cur + ':' + n); cur = v; n = 1; } } o.push(cur + ':' + n); fr.push(o.join(',')); } all[id] = { mask: rows, ff: fr, pos: P.posUse, extra: P.extra }; store.set('rp-medit', all); return all[id]; }
+function meSave() { const P = PICMAP, id = CUR, all = store.get('rp-medit') || {}; const rows = []; for (let y = 0; y < P.rows; y++) { let r = ''; for (let x = 0; x < P.cols; x++) r += P.mask[y * P.cols + x] ? '1' : '0'; rows.push(r); } const fr = []; for (let y = 0; y < P.frows; y++) { const o = []; let cur = P.fg[y * P.fcols], n = 0; for (let x = 0; x < P.fcols; x++) { const v = P.fg[y * P.fcols + x]; if (v === cur) n++; else { o.push(cur + ':' + n); cur = v; n = 1; } } o.push(cur + ':' + n); fr.push(o.join(',')); } all[id] = { mask: rows, ff: fr, lights: P.lights.map(l => ({ x: l.x, y: l.y, t: l.t, s: l.s })), pos: P.posUse, extra: P.extra }; store.set('rp-medit', all); return all[id]; }
 function meTown() { const ids = Object.keys(TOWNS).filter(k => TOWNS[k].pic), n = ids[(ids.indexOf(CUR) + 1) % ids.length]; meSave(); const P = TOWNS[n].pic; setMap(n, P.spawn[0], P.spawn[1]); gameState.mode = 'EVENT'; MEDIT.inited = 0; meOpen(); }
 function meAddChest() { const m = MEDIT, P = PICMAP, x = Math.max(20, Math.min(P.W - 20, Math.round((meCv.clientWidth / 2 - m.v.x) / m.v.z))), y = Math.max(20, Math.min(P.H - 20, Math.round((meCv.clientHeight / 2 - m.v.y) / m.v.z))), key = 'x' + Date.now().toString(36);
     P.extra.push({ key, x, y }); interactables.push({ type: 'CHEST', name: '宝箱', key, gx: x, gy: y, h: 2, opened: false, loot: xloot(key) }); MEDIT.tool = 'obj'; meSave(); meSync(); }
 function meOpen() { MEDIT.on = true; if (!meEl) meBuild(); gameState.mode = 'EVENT'; gameState.input.moveX = gameState.input.moveY = 0; meEl.style.display = 'flex'; meBack.style.display = 'none'; cmdPanel.style.display = 'none';
     const P = PICMAP, w = meCv.clientWidth, h = meCv.clientHeight; if (!MEDIT.inited) { MEDIT.inited = 1; MEDIT.v.z = Math.max(h / P.H * .95, w / P.W * 1.5); MEDIT.v.x = w / 2 - 1000 * MEDIT.v.z; MEDIT.v.y = (h - P.H * MEDIT.v.z) / 2; } meSync(); requestAnimationFrame(meDraw); }
-function meTest() { meSave(); MEDIT.on = false; meEl.style.display = 'none'; meBack.style.display = 'block'; const P = PICMAP; gameState.player.gx = P.spawn[0]; gameState.player.gy = P.spawn[1]; gameState.mode = 'FIELD'; evActive = false; }
+function meTest() { meSave(); applyWorld(); MEDIT.on = false; meEl.style.display = 'none'; meBack.style.display = 'block'; const P = PICMAP; gameState.player.gx = P.spawn[0]; gameState.player.gy = P.spawn[1]; gameState.mode = 'FIELD'; evActive = false; }
 function meExit() { meSave(); MEDIT.on = false; meEl.style.display = 'none'; meBack.style.display = 'none'; openFront('title'); playTheme('title'); }
 function meReset() { if (!MEDIT.confirm) { MEDIT.confirm = 1; const b = [...meEl.querySelectorAll('button')].find(x => x.textContent.startsWith('リセット')); b.textContent = 'もう一度で確定'; setTimeout(() => { MEDIT.confirm = 0; b.textContent = 'リセット'; }, 2500); return; }
     MEDIT.confirm = 0; const all = store.get('rp-medit') || {}; delete all[CUR]; store.set('rp-medit', all); setMap(CUR, PICMAP.spawn[0], PICMAP.spawn[1]); gameState.mode = 'EVENT'; [...meEl.querySelectorAll('button')].forEach(x => { if (x.textContent === 'もう一度で確定') x.textContent = 'リセット'; }); meSync(); }
-function meCopy() { const d = meSave(), txt = JSON.stringify({ town: CUR, mask: d.mask, ff: d.ff, pos: d.pos, extra: d.extra });
+function meCopy() { const d = meSave(), txt = JSON.stringify({ town: CUR, mask: d.mask, ff: d.ff, lights: d.lights, pos: d.pos, extra: d.extra });
     const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.85);display:flex;flex-direction:column;gap:8px;padding:14px';
     const ta = document.createElement('textarea'); ta.value = txt; ta.readOnly = true; ta.style.cssText = 'flex:1;font:11px monospace;background:#111;color:#cfe;border:1px solid #888;border-radius:6px;padding:6px';
     const msg = document.createElement('div'); msg.style.cssText = 'color:#fff;font:14px DotGothic16,sans-serif'; msg.textContent = 'データを出しました。コピーして私に貼ってね（長押し→すべて選択でもOK）';
@@ -3523,13 +3567,13 @@ function talkElio() {
 function applyWorld() {
     [ELIO, ROPIKKU, KUON].forEach(o => {
         const has = interactables.includes(o);
-        if (flags.done && has) interactables.splice(interactables.indexOf(o), 1);
-        if (!flags.done && !has) interactables.push(o);
+        if (flags.done && has && !MEDIT.on) interactables.splice(interactables.indexOf(o), 1);
+        if ((!flags.done || MEDIT.on) && !has) interactables.push(o);
     });
     if (CUR === 'camp') {   // 自由行動になったら、町への道が開く
         const has = interactables.includes(CAMP_GATE);
-        if (flags.done && !has) interactables.push(CAMP_GATE);
-        if (!flags.done && has) interactables.splice(interactables.indexOf(CAMP_GATE), 1);
+        if ((flags.done || MEDIT.on) && !has) interactables.push(CAMP_GATE);
+        if (!flags.done && !MEDIT.on && has) interactables.splice(interactables.indexOf(CAMP_GATE), 1);
     }
     questEl.textContent = flags.goal ? '目的：' + flags.goal : '';
 }
@@ -3538,7 +3582,7 @@ function startStory(data) {
     Object.keys(flags).forEach(k => delete flags[k]);
     if (data && data.flags) Object.assign(flags, data.flags);
     recalcMax(); document.getElementById('hud-hp').textContent = gameState.player.hp;
-    if ((flags.map || 'camp') !== CUR) setMap(flags.map || 'camp');
+    if ((flags.map || 'camp') !== CUR || !PICMAP) setMap(flags.map || 'camp');
     townBar(); applyWorld();
     if (flags.done) return;
     if (!flags.ch) flags.ch = 1;
