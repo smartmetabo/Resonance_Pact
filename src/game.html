@@ -902,7 +902,7 @@ const TOWNS = {
             { type: 'GATE', name: 'ハルデン2へ', gx: 0, gy: 0, h: 2, to: 'haruden2', tx: 1560, ty: 650, r: 55 },
             { type: 'GATE', name: '宿屋へ', gx: 0, gy: 0, h: 2, to: 'inn', tx: 1000, ty: 720, r: 55 },
             { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
-            { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, sheet: 'merchant', dir8: 7, talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。', 'merchant'); dialogNext = () => openShop('goods'); } },
+            { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, sheet: 'merchant', dir8: 1, talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。', 'merchant'); dialogNext = () => openShop('goods'); } },
             { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, sheet: 'smith', dir8: 0, talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。', 'smith'); dialogNext = () => openShop('smith'); } },
             { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 市場の隅っこに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
             { type: 'CHEST', name: '宝箱', key: 'hal1', gx: 1.5, gy: 3.0, h: 2, loot: () => { flags.herbs = (flags.herbs ?? 3) + 3; return '宝箱を開けた。……やくそうを3つ手に入れた。'; } },
@@ -2287,7 +2287,7 @@ function renderPic(now) {
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill();
         if (o.type === 'NPC') {
             if (o.sheet && NPCSHEET[o.sheet].complete) {
-                const dx = pl.gx - o.gx, dy = pl.gy - o.gy, ix = o.dir8 !== undefined ? o.dir8 : Math.hypot(dx, dy) < 420 ? (Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
+                const dx = pl.gx - o.gx, dy = pl.gy - o.gy, ix = o.dir8 !== undefined ? o.dir8 : Math.hypot(dx, dy) < 420 ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
                 ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[o.sheet], ix * 64, 0, 64, 64, o.gx - 62, o.gy + 6 - 124, 124, 124); ctx.imageSmoothingEnabled = true;
             } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
