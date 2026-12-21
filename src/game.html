@@ -452,7 +452,7 @@ class SoundEngine {
             this.seBus = this.ctx.createGain(); this.seBus.connect(this.ctx.destination);
             this.setupRiverNoise();
             this.isInitialized = true;
-            this.loadBgm();
+            this.loadBgm(); this.loadSe();
         } catch (e) {
             console.warn("AudioContext init failed:", e);
         }
@@ -578,6 +578,17 @@ class SoundEngine {
         osc.stop(now + 0.12);
     }
 
+    loadSe() {   // クラフトSE（ループ用）を読み込む
+        this.se = this.se || {};
+        Object.entries(CRAFT_SE).forEach(([k, uri]) => { if (this.se[k]) return; try {
+            const bin = atob(uri.slice(uri.indexOf(',') + 1)), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+            this.ctx.decodeAudioData(b.buffer, buf => { this.se[k] = buf; }, e => console.warn('SE decode failed', e)); } catch (e) { console.warn(e); } });
+    }
+    startLoop(k) {   // 戻り値: ループ音を鳴らせたか
+        if (!this.isInitialized || !this.se || !this.se[k]) return false;
+        this.stopLoop(); const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.se[k]; s.loop = true; g.gain.value = 0.9; s.connect(g); g.connect(this.seBus); s.start(); this.loopSrc = s; this.loopGain = g; return true;
+    }
+    stopLoop() { if (!this.loopSrc) return; const s = this.loopSrc, g = this.loopGain, now = this.ctx.currentTime; this.loopSrc = null; try { g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.12); s.stop(now + 0.14); } catch (e) {} }
     _noise() { if (!this._nb) { const n = this.ctx.sampleRate * 0.3, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this._nb = b; } return this._nb; }
     playBubble() {   // グツグツ
         if (!this.isInitialized) return; const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = 150 + Math.random() * 200;
@@ -3148,18 +3159,25 @@ function craftMake(r) {   // 素材を消費して結果を確定（演出のあ
     const after = craftStars(r.id), nm = craftName(key);
     return { key, q, nm, eff: craftEff(key), before, after, up: after > before };
 }
+// 差し替え用の絵と音（スプライトシート: cols×rows のコマ割り、SE: ループ用wav）。無ければコード描画／合成音に切替
+const CRAFT_ART = { mix: { src: '@@BLOB:image/webp:7451b8d6eb.webp@@', fw: 224, fh: 280, cols: 4, n: 8, fps: 8 } };
+const CRAFT_SE = { mix: '@@BLOB:audio/wav:8fa868c68c.wav@@' };
+Object.values(CRAFT_ART).forEach(a => { a.img = new Image(); a.img.onload = () => { a.ok = true; }; a.img.src = a.src; });
 const CRAFT_MENU_NAME = 'クラフト';   // メニュー項目名（変更したいときはここだけ）
 const CRAFT_ANIM = { mix: { ms: 2800, title: '調合中……' }, cook: { ms: 2800, title: '料理中……' } };
 let craftBusy = false;
 function craftAnim(kind, res, done) {
     const pop = document.getElementById('craft-pop'), cv = document.getElementById('cp-cv'), bar = document.getElementById('cp-bar'), tt = document.getElementById('cp-title'), rs = document.getElementById('cp-res'), cx = cv.getContext('2d');
     craftBusy = true; pop.classList.add('on'); rs.innerHTML = ''; tt.textContent = CRAFT_ANIM[kind].title; bar.style.width = '0%';
+    const art = CRAFT_ART[kind] && CRAFT_ART[kind].ok ? CRAFT_ART[kind] : null; cv.width = art ? art.fw : 240; cv.height = art ? art.fh : 210; cv.style.width = art ? '78%' : '100%';
+    const useLoop = sound.startLoop(kind);
     const T0 = performance.now(), D = CRAFT_ANIM[kind].ms, W = cv.width, H = cv.height; let fin = false, lastS = 0, bub = [], raf = 0;
     const spark = []; for (let i = 0; i < 18; i++) spark.push({ a: Math.random() * 6.28, v: 30 + Math.random() * 70, s: 2 + Math.random() * 3 });
     function draw(t, resT) {
         cx.clearRect(0, 0, W, H); cx.imageSmoothingEnabled = false;
         const ph = t * 14;
-        if (kind === 'mix') {
+        if (art) { const f = Math.floor(t * art.fps) % art.n; cx.drawImage(art.img, (f % art.cols) * art.fw, Math.floor(f / art.cols) * art.fh, art.fw, art.fh, 0, 0, W, H); }
+        else if (kind === 'mix') {
             const wob = fin ? 0 : Math.sin(ph) * 2;
             // かまど
             cx.fillStyle = '#3a2a22'; cx.fillRect(W / 2 - 70, H - 38, 140, 22); cx.fillStyle = '#ff8a2a'; for (let i = 0; i < 5; i++) { const fh = 10 + 8 * Math.abs(Math.sin(ph * .7 + i * 1.7)); cx.fillRect(W / 2 - 52 + i * 24, H - 38 - fh, 14, fh); } cx.fillStyle = '#ffd24a'; for (let i = 0; i < 5; i++) cx.fillRect(W / 2 - 48 + i * 24, H - 38 - 6, 6, 6);
@@ -3187,7 +3205,7 @@ function craftAnim(kind, res, done) {
         const t = (now - T0) / 1000, p = Math.min(1, (now - T0) / D);
         if (!fin) {
             bar.style.width = (p * 100) + '%';
-            if (now - lastS > (kind === 'mix' ? 150 : 70) + Math.random() * 60) { lastS = now; kind === 'mix' ? sound.playBubble() : sound.playSizzle(); }
+            if (!useLoop && now - lastS > (kind === 'mix' ? 150 : 70) + Math.random() * 60) { lastS = now; kind === 'mix' ? sound.playBubble() : sound.playSizzle(); }
             if (p >= 1) { fin = true; craftFinish(); }
             draw(t, 0);
         } else draw(t, (now - T0 - D) / 1000);
@@ -3197,7 +3215,7 @@ function craftAnim(kind, res, done) {
         const c = res.q === 'g' ? '#ffd24a' : res.q === 'f' ? '#9aa0b8' : '#ffffff';
         tt.textContent = res.q === 'g' ? '大成功！' : res.q === 'f' ? '失敗……' : 'できあがり！';
         rs.innerHTML = '<div style="font-size:22px;color:' + c + '">' + res.nm + '</div><div style="font-size:14px;color:#cfd6ff;margin-top:4px">' + res.eff + '　（★' + res.before + '）</div>' + (res.up ? '<div style="color:#ffd24a;margin-top:6px;font-size:14px">熟練度が上がった！　' + starStr(res.after) + '</div>' : '') + '<div style="margin-top:10px;font-size:12px;color:#8b93c9">タップでもどる</div>';
-        bar.style.width = '100%'; sound.playBlip(res.q === 'g' ? 1200 : res.q === 'f' ? 220 : 880); if (res.q === 'g') setTimeout(() => sound.playBlip(1500), 140);
+        bar.style.width = '100%'; sound.stopLoop(); sound.playBlip(res.q === 'g' ? 1200 : res.q === 'f' ? 220 : 880); if (res.q === 'g') setTimeout(() => sound.playBlip(1500), 140);
         setTimeout(() => { pop.onclick = e => { e.stopPropagation(); cancelAnimationFrame(raf); pop.classList.remove('on'); pop.onclick = null; craftBusy = false; done(); }; }, 350);
     }
     pop.onclick = e => e.stopPropagation(); raf = requestAnimationFrame(tick);
