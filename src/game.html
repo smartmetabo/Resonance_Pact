@@ -1678,7 +1678,8 @@ function showMenu(name) {
     }[name] : {
         main: [['flee', 'にげる', '', 'fle'], ['attack', 'こうげき', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['magic', '魔法', 'MP' + B.mp, 'mag'], ['item', 'アイテム', '', 'itm']],
         magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full], ['back', 'もどる', '', '']],
-        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['back', 'もどる', '', '']]
+        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length], ['back', 'もどる', '', '']],
+        craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; }).concat([['back', 'もどる', '', '']])
     }[name];
     const lock = !!(B.act || B.over);
     cmdList.innerHTML = items.map(([k, label, sub, cls, off]) =>
@@ -1702,7 +1703,7 @@ function begin(type, msg) {
 function command(key) {
     if (!B || B.over || B.act) return;
     if (key === 'back') return showMenu('main');
-    if (key === 'magic' || key === 'item') return showMenu(key);
+    if (key === 'magic' || key === 'item' || key === 'craft') return showMenu(key);
     sound.playBlip(520);
     if (B.turn === 'ally') {
         if (key === 'attack') begin('ally_bow', 'ジミニの弓！');
@@ -1717,6 +1718,7 @@ function command(key) {
     else if (key === 'cure' && B.mp >= 5) { B.mp -= 5; begin('cure', 'ヒール！'); }
     else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('herb', 'キュアハーブを使った！'); }
     else if (key === 'ether' && B.ethers > 0) { B.ethers--; begin('ether', 'エーテルを使った！'); }
+    else if (key.startsWith('cr:') && craftBag()[key.slice(3)] > 0) { const k = key.slice(3); craftBag()[k]--; begin('craft', craftName(k) + 'を使った！'); B.act.cv = craftVal(k); }
 }
 
 function flee() {
@@ -1815,6 +1817,10 @@ function heroSupport(a) {
         if (a.type === 'ether') {
             const v = Math.min(10, mpMax() - B.mp);
             B.mp += v; pop(layout().hx, layout().hy - 110, 'MP+' + v, '#8fe3ff');
+        } else if (a.type === 'craft') {
+            const cv = a.cv || { hp: 0, mp: 0 };
+            if (cv.hp) { const v = Math.min(cv.hp, p.maxHp - p.hp); p.hp += v; pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a'); }
+            if (cv.mp) { const v = Math.min(cv.mp, mpMax() - B.mp); B.mp += v; pop(layout().hx + (cv.hp ? 50 : 0), layout().hy - (cv.hp ? 140 : 110), 'MP+' + v, '#8fe3ff'); }
         } else {
             const v = Math.min(a.type === 'herb' ? 30 : 25, p.maxHp - p.hp);
             p.hp += v; pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a');
@@ -1927,8 +1933,8 @@ function updateBattle(dt) {
 
     const px = h.x;
     a.t += dt;
-    const fn = { attack: heroAttack, skill: heroSkill, fire: heroFire, cure: heroSupport, herb: heroSupport, ether: heroSupport, flee: heroFlee, fail: heroFlee, enemy: foeAttack, ally_bow: allyBow, ally_skill: allySkill, ally_kuon: guestFire, ally_herb: allyHerb }[a.type];
-    const done = a.type === 'cure' || a.type === 'herb' || a.type === 'ether' || a.type === 'flee' || a.type === 'fail' ? fn(a) : fn(a, L, dt);
+    const fn = { attack: heroAttack, skill: heroSkill, fire: heroFire, cure: heroSupport, herb: heroSupport, ether: heroSupport, craft: heroSupport, flee: heroFlee, fail: heroFlee, enemy: foeAttack, ally_bow: allyBow, ally_skill: allySkill, ally_kuon: guestFire, ally_herb: allyHerb }[a.type];
+    const done = a.type === 'cure' || a.type === 'herb' || a.type === 'ether' || a.type === 'craft' || a.type === 'flee' || a.type === 'fail' ? fn(a) : fn(a, L, dt);
     if (!B) return;   // 逃走成功
     if (a.type !== 'enemy' && !a.type.startsWith('ally') && Math.abs(h.x - px) > 3) h.ghosts.push({ x: px, y: h.y, anim: h.anim, fi: h.fi, flip: h.flip, t: 0 });
     if (!done) return;
@@ -1946,7 +1952,7 @@ function updateBattle(dt) {
         B.goldTotal = B.foes.reduce((n, o) => n + (o.gold || 0), 0);
         p.gold += B.goldTotal;
         flags.mats = flags.mats || {}; B.dropN = 0;
-        B.foes.forEach(o => { if (Math.random() < 0.7) { const k = /slime/i.test(o.key || o.name || '') || /スライム/.test(o.name || '') ? 'jelly' : /hollow|ドーパー|偽/.test((o.key || '') + (o.name || '')) ? 'crystal' : /soldier|captain|knight|兵|騎士|隊長/.test((o.key || '') + (o.name || '')) ? 'scrap' : 'bone'; flags.mats[k] = (flags.mats[k] || 0) + 1; B.dropN++; } });
+        B.foes.forEach(o => { if (Math.random() < 0.7) { const k = /slime/i.test(o.key || o.name || '') || /スライム/.test(o.name || '') ? 'jelly' : /hollow|ドーパー|偽/.test((o.key || '') + (o.name || '')) ? 'crystal' : /soldier|captain|knight|兵|騎士|隊長/.test((o.key || '') + (o.name || '')) ? 'scrap' : 'bone'; flags.mats[k] = (flags.mats[k] || 0) + 1; B.dropN++; if (k === 'jelly' && Math.random() < 0.5) { flags.mats.dew = (flags.mats.dew || 0) + 1; B.dropN++; } } });
         B.expTotal = B.foes.reduce((n, o) => n + (o.exp ?? Math.round(o.max / 5 + o.power * 1.5)), 0);
         B.lvUp = gainExp(B.expTotal); if (B.lvUp) { recalcMax(); B.msg = 'レベルが ' + PL().lv + ' に上がった！ SP+' + (B.lvUp * 5); }
         document.getElementById('hud-gold').textContent = p.gold;
@@ -2667,7 +2673,7 @@ function chapterState(n) {
     for (const k in W) { const v = Math.floor(pts * W[k]); P.st[k] += v; used += v; }
     P.st.STR += pts - used;
     for (let c = 2; c < n; c++) (CH_GRANT[c] || []).forEach(id => { P.inv.push(id); P.eq[EQUIP_DB[id].slot] = id; });
-    const fl = { ch: n, pl: P, herbs: 3, ethers: 2, mp: 99, mats: { scrap: 6, jelly: 4, bone: 4, crystal: 3 } };
+    const fl = { ch: n, pl: P, herbs: 3, ethers: 2, mp: 99, mats: { scrap: 6, jelly: 4, bone: 4, crystal: 3, leaf: 9, dew: 6 } };
     if (n >= 5) { fl.bandana = 1; fl.done = 1; }
     if (n >= 6) fl.bandanaOn = 1;
     if (n >= 8) fl.pact1 = 1;
@@ -3007,14 +3013,22 @@ function fmHoriz(dir) {
 }
 function fmBack() { if (FM.shop) { FM.shop = null; return closeMenu(); } if (FM.mode === 'main') return closeMenu(); fmMsg(''); if (FM.up) { const u = FM.up; FM.up = null; return u(false); } fmRenderMain(); }
 function fmItems(keep) {
-    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['どうぐ', 'たいせつなもの'];
+    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['どうぐ', 'たいせつなもの'].concat(CRAFT_OPEN() ? ['ちょうごう'] : []);
     if (FM.mode === 'main') FM.tab = 0;
-    if (FM.tab === 0) fmSub('アイテム', [{ l: 'キュアハーブ', r: '×' + h, off: h <= 0 || p.hp >= p.maxHp }, { l: 'エーテル', r: '×' + e, off: e <= 0 || mp >= mpMax() }], i => {
-        if (i === 0 && h > 0 && p.hp < p.maxHp) { flags.herbs = h - 1; p.hp = Math.min(p.maxHp, p.hp + 30); fmEl('hud-hp').textContent = p.hp; fmMsg('クロドのHPが回復した！'); }
+    const CR = craftRows();
+    if (FM.tab === 0) fmSub('アイテム', [{ l: 'キュアハーブ', r: '×' + h, off: h <= 0 || p.hp >= p.maxHp }, { l: 'エーテル', r: '×' + e, off: e <= 0 || mp >= mpMax() }].concat(CR.map(c => { const v = craftVal(c.key); return { l: c.l, r: c.r, off: !((v.hp && p.hp < p.maxHp) || (v.mp && mp < mpMax())) }; })), i => {
+        if (i >= 2) { const c = CR[i - 2], v = craftVal(c.key); if (!((v.hp && p.hp < p.maxHp) || (v.mp && mp < mpMax()))) { fmMsg('いまは使えない。'); return; } craftBag()[c.key]--; if (v.hp) { p.hp = Math.min(p.maxHp, p.hp + v.hp); fmEl('hud-hp').textContent = p.hp; } if (v.mp) flags.mp = Math.min(mpMax(), mp + v.mp); fmMsg(craftName(c.key) + 'を使った！'); }
+        else if (i === 0 && h > 0 && p.hp < p.maxHp) { flags.herbs = h - 1; p.hp = Math.min(p.maxHp, p.hp + 30); fmEl('hud-hp').textContent = p.hp; fmMsg('クロドのHPが回復した！'); }
         else if (i === 1 && e > 0 && mp < mpMax()) { flags.ethers = e - 1; flags.mp = Math.min(mpMax(), mp + 10); fmMsg('クロドのMPが回復した！'); }
         else { fmMsg('いまは使えない。'); return; }
         fmItems(true);
     }, tabs, keep);
+    else if (FM.tab === 2) {
+        const known = CRAFT_RECIPES.filter(craftKnown), lock = CRAFT_RECIPES.length - known.length, st = craftStars('mix');
+        const rows = known.map(r => ({ l: CRAFT_ITEMS[r.id].name + '<br><small style="color:#aeb6e8">' + [CRAFT_ITEMS[r.id].hp ? 'HP+' + CRAFT_ITEMS[r.id].hp : '', CRAFT_ITEMS[r.id].mp ? 'MP+' + CRAFT_ITEMS[r.id].mp : ''].filter(Boolean).join('　') + '</small><br><small style="color:#cfd6ff">' + matText(r.cost) + '</small>', r: '', off: !craftCan(r) }));
+        if (lock) rows.push({ l: '<small style="color:#8b93c9">まだ覚えていないレシピ　' + lock + '件（薬草屋で買える）</small>', r: '', off: true });
+        fmSub('ちょうごう　' + starStr(st) + '　' + craftCount('mix') + '回', rows, i => { if (!known[i]) return; const m = craftMake(known[i]); sound.playBlip(m.startsWith('大成功') ? 1000 : 760); fmMsg(m); fmItems(true); }, tabs, keep);
+    }
     else { const K = KEY_ITEMS(); fmSub('アイテム', K.map(k => ({ l: k.l })), i => fmMsg(K[i].d), tabs, keep); }
 }
 function fmMagic() {
@@ -3064,15 +3078,48 @@ function fmCmd(i) {
 
 // ===== 店（売買・製造）: メニューと同じ操作で使える =====
 // 鍛冶屋 = 武器防具の購入／素材を使った製造／売却。よろず屋 = 回復・便利アイテムと素材の売買
-const MAT_DB = { scrap: { name: 'さびた鉄片', price: 12 }, jelly: { name: 'スライムのゼリー', price: 8 }, bone: { name: 'ほねのかけら', price: 10 }, crystal: { name: 'ドーパーの結晶', price: 25 } };
+const MAT_DB = { scrap: { name: 'さびた鉄片', price: 12 }, jelly: { name: 'スライムのゼリー', price: 8 }, bone: { name: 'ほねのかけら', price: 10 }, crystal: { name: 'ドーパーの結晶', price: 25 }, leaf: { name: '薬草の葉', price: 10 }, dew: { name: '朝露の雫', price: 14 } };
 const MATS = () => (flags.mats = flags.mats || {});
 const RECIPES = [{ id: 'w4', gold: 200, mat: { scrap: 4, bone: 2 } }, { id: 'a4', gold: 180, mat: { scrap: 5, jelly: 3 } }, { id: 'c6', gold: 150, mat: { crystal: 3 } }];
 const SHOPS = {
     smith: { name: '鍛冶屋', tabs: ['かう', 'つくる', 'うる'], buy: ['w1', 'w3', 'a1', 'a3', 'c1', 'c5'] },
     goods: { name: 'よろず屋', tabs: ['かう', 'うる'], buy: ['herb', 'ether'] },
-    herb: { name: '薬草屋', tabs: ['かう', 'うる'], buy: ['herb', 'ether'] }
+    herb: { name: '薬草屋', tabs: ['かう', 'うる', 'レシピ'], buy: ['herb', 'ether', 'leaf', 'dew'] }
 };
-const ITEM_DB = { herb: { name: 'キュアハーブ', price: 20, get: () => flags.herbs ?? 3, add: n => { flags.herbs = (flags.herbs ?? 3) + n; } }, ether: { name: 'エーテル', price: 50, get: () => flags.ethers ?? 2, add: n => { flags.ethers = (flags.ethers ?? 2) + n; } } };
+const ITEM_DB = { leaf: { name: '薬草の葉', price: 10, get: () => MATS().leaf || 0, add: n => { MATS().leaf = (MATS().leaf || 0) + n; } }, dew: { name: '朝露の雫', price: 14, get: () => MATS().dew || 0, add: n => { MATS().dew = (MATS().dew || 0) + n; } }, herb: { name: 'キュアハーブ', price: 20, get: () => flags.herbs ?? 3, add: n => { flags.herbs = (flags.herbs ?? 3) + n; } }, ether: { name: 'エーテル', price: 50, get: () => flags.ethers ?? 2, add: n => { flags.ethers = (flags.ethers ?? 2) + n; } } };
+
+// ---- 調合システム（第1段階）----
+const CRAFT_OPEN = () => true;   // TODO: 薬草の村のイベント後に解放（flags.craftOpen）。制作中は常に開放
+const CRAFT_ITEMS = { herb2: { name: '上薬草', hp: 60, mp: 0 }, ether2: { name: '魔力水', hp: 0, mp: 25 }, tonic: { name: '元気ドリンク', hp: 35, mp: 10 } };
+const CRAFT_RECIPES = [
+    { id: 'herb2', cat: 'mix', cost: { leaf: 3, dew: 1 }, price: 0 },
+    { id: 'ether2', cat: 'mix', cost: { dew: 3, jelly: 1 }, price: 150 },
+    { id: 'tonic', cat: 'mix', cost: { leaf: 2, dew: 2, jelly: 1 }, price: 300 }
+];
+const CRAFT_QUAL = { f: { label: '粗悪な', mult: 0.6 }, n: { label: '', mult: 1 }, g: { label: '極上の', mult: 1.5 } };
+const CRAFT_STAR_AT = [0, 3, 8, 15, 25];
+const craftCount = cat => (flags.crafts = flags.crafts || {})[cat] || 0;
+const craftStars = cat => { const n = craftCount(cat); let st = 1; CRAFT_STAR_AT.forEach((t, i) => { if (n >= t) st = i + 1; }); return st; };
+const starStr = st => '★'.repeat(st) + '☆'.repeat(5 - st);
+const craftKnown = r => !r.price || !!(flags.recipes && flags.recipes[r.id]);
+const craftBag = () => (flags.crafted = flags.crafted || {});
+const craftVal = key => { const [id, q, st] = key.split(':'), it = CRAFT_ITEMS[id], m = CRAFT_QUAL[q].mult * (1 + 0.1 * (+st - 1)); return { hp: Math.round(it.hp * m), mp: Math.round(it.mp * m) }; };
+const craftName = key => { const [id, q] = key.split(':'); return CRAFT_QUAL[q].label + CRAFT_ITEMS[id].name; };
+const craftEff = key => { const v = craftVal(key); return [v.hp ? 'HP+' + v.hp : '', v.mp ? 'MP+' + v.mp : ''].filter(Boolean).join('　'); };
+const craftKeys = () => Object.keys(craftBag()).filter(k => craftBag()[k] > 0).sort();
+const craftCan = r => Object.keys(r.cost).every(k => (MATS()[k] || 0) >= r.cost[k]);
+function craftRoll(cat) { const st = craftStars(cat), g = 0.06 + 0.04 * (st - 1), f = Math.max(0.04, 0.24 - 0.05 * (st - 1)), x = Math.random(); return x < g ? 'g' : x < g + f ? 'f' : 'n'; }
+function craftMake(r) {
+    if (!craftCan(r)) return '素材が足りない。';
+    Object.keys(r.cost).forEach(k => MATS()[k] -= r.cost[k]);
+    const before = craftStars(r.cat), q = craftRoll(r.cat), key = r.id + ':' + q + ':' + before;
+    craftBag()[key] = (craftBag()[key] || 0) + 1; flags.crafts[r.cat] = craftCount(r.cat) + 1;
+    const after = craftStars(r.cat), nm = craftName(key);
+    let msg = q === 'g' ? '大成功！　' + nm + 'ができた！' : q === 'f' ? '失敗……　' + nm + 'ができてしまった。' : nm + 'ができた。';
+    if (after > before) msg += '　調合の熟練度が上がった！ ' + starStr(after);
+    return msg;
+}
+const craftRows = () => craftKeys().map(k => ({ key: k, l: craftName(k) + '<br><small style="color:#aeb6e8">★' + k.split(':')[2] + '　' + craftEff(k) + '</small>', r: '×' + craftBag()[k] }));
 const matText = m => Object.keys(m).map(k => MAT_DB[k].name + '×' + m[k] + '(' + (MATS()[k] || 0) + ')').join(' ');
 function openShop(id) {
     gameState.mode = 'MENU'; FM.sel = 0; FM.shop = id; FM.tab = 0; fmMsg(''); fmEl('fmenu').classList.add('on'); sound.playBlip(660); fmShop(false);
@@ -3090,6 +3137,10 @@ function fmShop(keep) {
             gold(-price); if (it) it.add(1); else { P.inv.push(id); flags.newEq = 1; }
             sound.playBlip(900); fmMsg((it ? it.name : eq.name) + 'を買った！'); fmShop(true);
         }, tabs, keep);
+    } else if (tab === 'レシピ') {
+        const rs = CRAFT_RECIPES.filter(r => r.price > 0);
+        const rows = rs.map(r => ({ l: CRAFT_ITEMS[r.id].name + '　のレシピ<br><small style="color:#aeb6e8">' + [CRAFT_ITEMS[r.id].hp ? 'HP+' + CRAFT_ITEMS[r.id].hp : '', CRAFT_ITEMS[r.id].mp ? 'MP+' + CRAFT_ITEMS[r.id].mp : ''].filter(Boolean).join('　') + '　素材 ' + matText(r.cost).replace(/\(\d+\)/g, '') + '</small>', r: craftKnown(r) ? '習得済み' : r.price + ' G', off: craftKnown(r) || g < r.price }));
+        fmSub(S.name, rows, i => { const r = rs[i]; if (craftKnown(r)) return fmMsg('もう覚えている。'); if (gameState.player.gold < r.price) return fmMsg('ゴートが足りない。'); gold(-r.price); (flags.recipes = flags.recipes || {})[r.id] = 1; sound.playBlip(900); fmMsg(CRAFT_ITEMS[r.id].name + 'のレシピを覚えた！'); fmShop(true); }, tabs, keep);
     } else if (tab === 'つくる') {
         const rows = RECIPES.map(r => { const eq = EQUIP_DB[r.id], have = P.inv.includes(r.id), ok = Object.keys(r.mat).every(k => (MATS()[k] || 0) >= r.mat[k]) && g >= r.gold;
             return { l: eq.name + (have ? '　(所持)' : '') + '<br><small style="color:#aeb6e8">' + eqText(eq) + '</small><br><small style="color:#cfd6ff">' + matText(r.mat) + '　' + r.gold + 'G</small>', r: '', off: have || !ok }; });
@@ -3103,8 +3154,8 @@ function fmShop(keep) {
         }, tabs, keep);
     } else {
         const rows = [];
-        if (FM.shop === 'goods') {
-            Object.keys(ITEM_DB).forEach(id => { const it = ITEM_DB[id]; if (it.get() > 0) rows.push({ l: it.name + '　×' + it.get(), r: Math.floor(it.price / 2) + ' G', id, kind: 'item' }); });
+        if (FM.shop === 'goods' || FM.shop === 'herb') {
+            Object.keys(ITEM_DB).forEach(id => { const it = ITEM_DB[id]; if (!MAT_DB[id] && it.get() > 0) rows.push({ l: it.name + '　×' + it.get(), r: Math.floor(it.price / 2) + ' G', id, kind: 'item' }); });
             Object.keys(MAT_DB).forEach(k => { if ((MATS()[k] || 0) > 0) rows.push({ l: MAT_DB[k].name + '　×' + MATS()[k], r: Math.floor(MAT_DB[k].price / 2) + ' G', id: k, kind: 'mat' }); });
         } else P.inv.forEach(id => { const eq = EQUIP_DB[id]; if (eq.price && !Object.values(P.eq).includes(id)) rows.push({ l: eq.name, r: Math.floor(eq.price / 2) + ' G', id, kind: 'eq' }); });
         fmSub(S.name, rows, i => {
