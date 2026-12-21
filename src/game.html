@@ -2287,6 +2287,14 @@ function drawFoeSpr(f, ground) {
     bctx.globalAlpha = 1;
 }
 
+function fieldBear() {   // 夕暮れの森に合わせて、暗く・彩度を落とし・少し黄色みを足したマップ用の絵
+    const im = FOE_IMG.bear; if (!im || !im.naturalWidth) return null;
+    if (fieldBear.c) return fieldBear.c;
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = (l + (p[i] - l) * 0.55) * 0.62; p[i + 1] = (l + (p[i + 1] - l) * 0.55) * 0.58; p[i + 2] = (l + (p[i + 2] - l) * 0.55) * 0.5; }
+    g.putImageData(d, 0, 0); return fieldBear.c = c;
+}
 function drawFoeImg(f, ground) {   // 静止画の敵：呼吸・溜め・ジャンプ・被弾フラッシュ・撃破フェード
     const im = FOE_IMG[f.imgRef]; if (!im || !im.naturalWidth) return;
     const ht = f.imgH * f.size, wd = ht * im.naturalWidth / im.naturalHeight;
@@ -2525,8 +2533,10 @@ function renderPic(now) {
             if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);
         } else if (o.type === 'CHEST') {
             const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
-        } else if (o.type === 'FBOSS') {   // 戦闘と同じ絵をそのまま置く（呼吸だけ動く）
-            const im = FOE_IMG.bear; if (im && im.naturalWidth) { const h = 190, w = h * im.naturalWidth / im.naturalHeight, b = 1 + Math.sin(now * 0.0022) * 0.015; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 6 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
+        } else if (o.type === 'FBOSS') {   // 戦闘と同じ絵をそのまま置く（呼吸だけ動く）。背景に馴染むよう色を落とす
+            const im = fieldBear(); if (im) { const h = 190, w = h * im.width / im.height, b = 1 + Math.sin(now * 0.0022) * 0.015;
+                ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy + 2, w * 0.4, 14, 0, 0, 7); ctx.fill();
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 8 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
         } else if (o.type === 'GATE') {
             if (o.hidden && !MEDIT.on) return;
             ctx.fillStyle = 'rgba(255,236,150,' + (0.65 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.font = '30px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', o.gx, o.gy - 4 + Math.sin(now * 0.006) * 4);
