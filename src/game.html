@@ -279,6 +279,13 @@
     /* FF(SFC)風メニュー */
     #fmenu{position:fixed;inset:0;z-index:60;display:none;background:#0a0f3a;color:#fff;font:15px/1.35 'DotGothic16',sans-serif;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));gap:8px;flex-direction:column;user-select:none;-webkit-user-select:none}
     #fmenu.on{display:flex}
+    #craft-pop{position:fixed;inset:0;z-index:80;display:none;background:rgba(5,8,30,.86);align-items:center;justify-content:center;font:15px/1.4 'DotGothic16',sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+    #craft-pop.on{display:flex}
+    .cp-box{width:min(88vw,330px);background:#14206a;border:3px solid #fff;border-radius:8px;padding:12px;text-align:center;box-shadow:0 0 0 3px #0a0f3a}
+    #cp-title{font-size:18px;color:#ffd24a;margin-bottom:6px;min-height:26px}
+    #cp-cv{width:100%;image-rendering:pixelated;background:#0d1450;border:2px solid #5a68c8;border-radius:6px}
+    .cp-bw{height:16px;border:2px solid #fff;border-radius:4px;margin:10px 0;background:#0a0f3a;overflow:hidden}.cp-bw i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb84a,#ffe98a)}
+    #cp-res{min-height:70px}
     .fw{background:linear-gradient(180deg,#2a3cc8 0%,#0c1670 55%,#070d4e 100%);border:2px solid #f2f2f2;border-radius:8px;box-shadow:0 0 0 2px #3a4bb0 inset,0 0 0 2px #000;padding:8px 10px;min-height:0}
     #fm-main{flex:1;display:flex;gap:8px;min-height:0}
     #fm-party{flex:1.5;display:flex;flex-direction:column;gap:8px;overflow:auto}
@@ -302,6 +309,7 @@
     #fm-msg{min-height:20px;color:#ffe9a0;font-size:13px}
     </style>
 
+    <div id="craft-pop"><div class="cp-box"><div id="cp-title"></div><canvas id="cp-cv" width="240" height="210"></canvas><div class="cp-bw"><i id="cp-bar"></i></div><div id="cp-res"></div></div></div>
     <div id="fmenu">
         <div id="fm-main">
             <div id="fm-party" class="fw"></div>
@@ -570,6 +578,19 @@ class SoundEngine {
         osc.stop(now + 0.12);
     }
 
+    _noise() { if (!this._nb) { const n = this.ctx.sampleRate * 0.3, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this._nb = b; } return this._nb; }
+    playBubble() {   // グツグツ
+        if (!this.isInitialized) return; const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = 150 + Math.random() * 200;
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 2.2, now + 0.09);
+        g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.12, now + 0.02); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        o.connect(g); g.connect(this.seBus); o.start(now); o.stop(now + 0.13);
+    }
+    playSizzle() {   // ジュワー
+        if (!this.isInitialized) return; const now = this.ctx.currentTime, s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        s.buffer = this._noise(); f.type = 'highpass'; f.frequency.value = 2500 + Math.random() * 2500;
+        g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09 + Math.random() * 0.08);
+        s.connect(f); f.connect(g); g.connect(this.seBus); s.start(now); s.stop(now + 0.2);
+    }
     playHit() {
         if (!this.isInitialized) return;
         const now = this.ctx.currentTime;
@@ -2959,7 +2980,7 @@ tapOn('fr-movie', () => {});
 // ===== FF風メニュー =====
 // 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 右へドラッグ=決定 / 左へドラッグ=もどる / 空きをタップ=カーソル位置を決定
 const FM = { sel: 0, cur: 0, mode: 'main', tab: 0, cmds: [
-    ['items','アイテム'],['magic','まほう'],['equip','そうび'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['save','セーブ'],['close','とじる']] };
+    ['items','アイテム'],['magic','まほう'],['equip','そうび'],['craft','クラフト'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['save','セーブ'],['close','とじる']] };
 const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].concat(Object.keys(MAT_DB).filter(k => (MATS()[k] || 0) > 0).map(k => ({ l: MAT_DB[k].name + '　×' + MATS()[k], d: '鍛冶屋で装備の製造に使う素材。' }))).filter(Boolean);
 function fmParty() {
     const p = gameState.player, mp = typeof flags.mp === 'number' ? flags.mp : mpMax();
@@ -2980,7 +3001,7 @@ function fmMove(d) {
     fmCur();
 }
 function fmRenderMain() {
-    fmEl('fm-main').classList.remove('off'); fmEl('fm-sub').classList.remove('on'); FM.mode = 'main'; FM.cur = FM.sel;
+    fmEl('fm-main').classList.remove('off'); fmEl('fm-sub').classList.remove('on'); FM.mode = 'main'; FM.cur = FM.sel; FM.craft = false;
     fmEl('fm-party').innerHTML = fmParty().map(c => '<div class="fm-p"><img src="' + FACES[c.face] + '"><div style="flex:1;min-width:0"><div class="nm">' + c.name + (c.guest ? ' <small style="font-size:10px;color:#aab3ee">同行中</small>' : '') + '</div><div class="st">' + c.job + '　Lv.' + c.lv + '</div>' +
         '<div class="st">HP ' + c.hp + '/' + c.mhp + '</div>' + fmBar(c.hp, c.mhp, c.hp / c.mhp < .3 ? '#ff6b6b' : '#6bdc6b') + '<div class="st">MP ' + c.mp + '/' + c.mmp + '</div>' + fmBar(c.mp, c.mmp, '#58a8ff') + '</div></div>').join('');
     fmEl('fm-cmds').innerHTML = FM.cmds.map((c, i) => { const off = c[2] && !(c[0] === 'pact' && flags.pact1); return '<div class="fm-c' + (off ? ' off' : '') + '" data-i="' + i + '">' + c[1] + (off ? '<small>' + c[2] + '</small>' : ((c[0] === 'status' && PL().sp > 0) || (c[0] === 'equip' && flags.newEq) ? '<small>●</small>' : '')) + '</div>'; }).join('');
@@ -2998,14 +3019,14 @@ function fmSub(title, rows, onRow, tabs, keep) {
         '<div class="fw fm-btn" data-r="back">もどる</div>';
     sb.onclick = e => { const t = e.target.closest('[data-r]'); if (!t) return; e.stopPropagation(); sound.playBlip(600);
         const els = fmEls(); FM.cur = Math.max(0, els.indexOf(t)); fmCur();
-        if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); (FM.shop ? fmShop : fmItems)(true); } else onRow(+t.dataset.r); };
+        if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); fmRefresh(); } else onRow(+t.dataset.r); };
     fmCur();
 }
 function fmHoriz(dir) {
     const el = fmEls()[FM.cur]; if (!el) return;
     if (el.classList.contains('fm-tab')) {          // 横に並ぶ列（タブ）: 行ける所まで横移動、行けなければ「もどる」
         const n = fmEls().filter(x => x.classList.contains('fm-tab')).length, nt = (+el.dataset.r.slice(3)) + dir;
-        if (nt >= 0 && nt < n) { sound.playBlip(500); FM.tab = nt; FM.cur = nt; fmMsg(''); fmItems(true); }
+        if (nt >= 0 && nt < n) { sound.playBlip(500); FM.tab = nt; FM.cur = nt; fmMsg(''); fmRefresh(); }
         else if (dir < 0) fmBack();
         return;
     }
@@ -3013,7 +3034,7 @@ function fmHoriz(dir) {
 }
 function fmBack() { if (FM.shop) { FM.shop = null; return closeMenu(); } if (FM.mode === 'main') return closeMenu(); fmMsg(''); if (FM.up) { const u = FM.up; FM.up = null; return u(false); } fmRenderMain(); }
 function fmItems(keep) {
-    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['どうぐ', 'たいせつなもの'].concat(CRAFT_OPEN() ? ['ちょうごう'] : []);
+    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['どうぐ', 'たいせつなもの'];
     if (FM.mode === 'main') FM.tab = 0;
     const CR = craftRows();
     if (FM.tab === 0) fmSub('アイテム', [{ l: 'キュアハーブ', r: '×' + h, off: h <= 0 || p.hp >= p.maxHp }, { l: 'エーテル', r: '×' + e, off: e <= 0 || mp >= mpMax() }].concat(CR.map(c => { const v = craftVal(c.key); return { l: c.l, r: c.r, off: !((v.hp && p.hp < p.maxHp) || (v.mp && mp < mpMax())) }; })), i => {
@@ -3023,14 +3044,22 @@ function fmItems(keep) {
         else { fmMsg('いまは使えない。'); return; }
         fmItems(true);
     }, tabs, keep);
-    else if (FM.tab === 2) {
-        const known = CRAFT_RECIPES.filter(craftKnown), lock = CRAFT_RECIPES.length - known.length, st = craftStars('mix');
-        const rows = known.map(r => ({ l: CRAFT_ITEMS[r.id].name + '<br><small style="color:#aeb6e8">' + [CRAFT_ITEMS[r.id].hp ? 'HP+' + CRAFT_ITEMS[r.id].hp : '', CRAFT_ITEMS[r.id].mp ? 'MP+' + CRAFT_ITEMS[r.id].mp : ''].filter(Boolean).join('　') + '</small><br><small style="color:#cfd6ff">' + matText(r.cost) + '</small>', r: '', off: !craftCan(r) }));
-        if (lock) rows.push({ l: '<small style="color:#8b93c9">まだ覚えていないレシピ　' + lock + '件（薬草屋で買える）</small>', r: '', off: true });
-        fmSub('ちょうごう　' + starStr(st) + '　' + craftCount('mix') + '回', rows, i => { if (!known[i]) return; const m = craftMake(known[i]); sound.playBlip(m.startsWith('大成功') ? 1000 : 760); fmMsg(m); fmItems(true); }, tabs, keep);
-    }
     else { const K = KEY_ITEMS(); fmSub('アイテム', K.map(k => ({ l: k.l })), i => fmMsg(K[i].d), tabs, keep); }
 }
+function craftRecipeRows(known) {
+    return known.map(r => ({ l: CRAFT_ITEMS[r.id].name + '　<small style="color:#ffd24a">' + starStr(craftStars(r.id)) + '</small><br><small style="color:#aeb6e8">' + [CRAFT_ITEMS[r.id].hp ? 'HP+' + CRAFT_ITEMS[r.id].hp : '', CRAFT_ITEMS[r.id].mp ? 'MP+' + CRAFT_ITEMS[r.id].mp : ''].filter(Boolean).join('　') + '　作成' + craftCount(r.id) + '回</small><br><small style="color:#cfd6ff">' + matText(r.cost) + '</small>', r: '', off: !craftCan(r) }));
+}
+function fmCraft(keep) {
+    FM.craft = true; const tabs = ['ちょうごう', 'りょうり'];
+    if (FM.mode === 'main') FM.tab = 0;
+    if (FM.tab === 0) {
+        const known = CRAFT_RECIPES.filter(craftKnown), lock = CRAFT_RECIPES.length - known.length, rows = craftRecipeRows(known);
+        if (lock) rows.push({ l: '<small style="color:#8b93c9">まだ覚えていないレシピ　' + lock + '件（薬草屋で買える）</small>', r: '', off: true });
+        fmSub(CRAFT_MENU_NAME, rows, i => { const r = known[i]; if (!r) return; if (craftBusy) return; if (!craftCan(r)) return fmMsg('素材が足りない。');
+            const res = craftMake(r); craftAnim('mix', res, () => { fmMsg(''); fmCraft(true); }); }, tabs, keep);
+    } else fmSub(CRAFT_MENU_NAME, [{ l: '<small style="color:#8b93c9">料理はまだできない。（準備中）</small>', r: '', off: true }], () => fmMsg('料理はまだできない。'), tabs, keep);
+}
+const fmRefresh = () => FM.shop ? fmShop(true) : FM.craft ? fmCraft(true) : fmItems(true);
 function fmMagic() {
     const p = gameState.player, mp = flags.mp ?? mpMax();
     fmSub('まほう', [{ l: 'ファイア', r: 'MP6', off: true }, { l: 'ヒール', r: 'MP5', off: mp < 5 || p.hp >= p.maxHp }], i => {
@@ -3071,8 +3100,9 @@ function fmEquipPick(sl) {
 }
 function fmCmd(i) {
     const c = FM.cmds[i]; FM.sel = i; sound.playBlip(560); fmMsg('');
+    if (c[0] === 'craft' && !CRAFT_OPEN()) { fmMsg('まだ何もつくれない。'); return fmRenderMain(); }
     if (c[2] && !(c[0] === 'pact' && flags.pact1)) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
-    ({ equip: () => fmEquip(false), pact: fmPact, items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
+    ({ craft: () => fmCraft(false), equip: () => fmEquip(false), pact: fmPact, items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
 }
 
@@ -3098,8 +3128,8 @@ const CRAFT_RECIPES = [
 ];
 const CRAFT_QUAL = { f: { label: '粗悪な', mult: 0.6 }, n: { label: '', mult: 1 }, g: { label: '極上の', mult: 1.5 } };
 const CRAFT_STAR_AT = [0, 3, 8, 15, 25];
-const craftCount = cat => (flags.crafts = flags.crafts || {})[cat] || 0;
-const craftStars = cat => { const n = craftCount(cat); let st = 1; CRAFT_STAR_AT.forEach((t, i) => { if (n >= t) st = i + 1; }); return st; };
+const craftCount = id => (flags.crafts = flags.crafts || {})[id] || 0;
+const craftStars = id => { const n = craftCount(id); let st = 1; CRAFT_STAR_AT.forEach((t, i) => { if (n >= t) st = i + 1; }); return st; };
 const starStr = st => '★'.repeat(st) + '☆'.repeat(5 - st);
 const craftKnown = r => !r.price || !!(flags.recipes && flags.recipes[r.id]);
 const craftBag = () => (flags.crafted = flags.crafted || {});
@@ -3108,16 +3138,67 @@ const craftName = key => { const [id, q] = key.split(':'); return CRAFT_QUAL[q].
 const craftEff = key => { const v = craftVal(key); return [v.hp ? 'HP+' + v.hp : '', v.mp ? 'MP+' + v.mp : ''].filter(Boolean).join('　'); };
 const craftKeys = () => Object.keys(craftBag()).filter(k => craftBag()[k] > 0).sort();
 const craftCan = r => Object.keys(r.cost).every(k => (MATS()[k] || 0) >= r.cost[k]);
-function craftRoll(cat) { const st = craftStars(cat), g = 0.06 + 0.04 * (st - 1), f = Math.max(0.04, 0.24 - 0.05 * (st - 1)), x = Math.random(); return x < g ? 'g' : x < g + f ? 'f' : 'n'; }
-function craftMake(r) {
-    if (!craftCan(r)) return '素材が足りない。';
+function craftRoll(id) { const st = craftStars(id), g = 0.06 + 0.04 * (st - 1), f = Math.max(0.04, 0.24 - 0.05 * (st - 1)), x = Math.random(); return x < g ? 'g' : x < g + f ? 'f' : 'n'; }
+function craftMake(r) {   // 素材を消費して結果を確定（演出のあとで表示する）
     Object.keys(r.cost).forEach(k => MATS()[k] -= r.cost[k]);
-    const before = craftStars(r.cat), q = craftRoll(r.cat), key = r.id + ':' + q + ':' + before;
-    craftBag()[key] = (craftBag()[key] || 0) + 1; flags.crafts[r.cat] = craftCount(r.cat) + 1;
-    const after = craftStars(r.cat), nm = craftName(key);
-    let msg = q === 'g' ? '大成功！　' + nm + 'ができた！' : q === 'f' ? '失敗……　' + nm + 'ができてしまった。' : nm + 'ができた。';
-    if (after > before) msg += '　調合の熟練度が上がった！ ' + starStr(after);
-    return msg;
+    const before = craftStars(r.id), q = craftRoll(r.id), key = r.id + ':' + q + ':' + before;
+    craftBag()[key] = (craftBag()[key] || 0) + 1; flags.crafts[r.id] = craftCount(r.id) + 1;
+    const after = craftStars(r.id), nm = craftName(key);
+    return { key, q, nm, eff: craftEff(key), before, after, up: after > before };
+}
+const CRAFT_MENU_NAME = 'クラフト';   // メニュー項目名（変更したいときはここだけ）
+const CRAFT_ANIM = { mix: { ms: 2800, title: 'ちょうごう中……' }, cook: { ms: 2800, title: 'りょうり中……' } };
+let craftBusy = false;
+function craftAnim(kind, res, done) {
+    const pop = document.getElementById('craft-pop'), cv = document.getElementById('cp-cv'), bar = document.getElementById('cp-bar'), tt = document.getElementById('cp-title'), rs = document.getElementById('cp-res'), cx = cv.getContext('2d');
+    craftBusy = true; pop.classList.add('on'); rs.innerHTML = ''; tt.textContent = CRAFT_ANIM[kind].title; bar.style.width = '0%';
+    const T0 = performance.now(), D = CRAFT_ANIM[kind].ms, W = cv.width, H = cv.height; let fin = false, lastS = 0, bub = [], raf = 0;
+    const spark = []; for (let i = 0; i < 18; i++) spark.push({ a: Math.random() * 6.28, v: 30 + Math.random() * 70, s: 2 + Math.random() * 3 });
+    function draw(t, resT) {
+        cx.clearRect(0, 0, W, H); cx.imageSmoothingEnabled = false;
+        const ph = t * 14;
+        if (kind === 'mix') {
+            const wob = fin ? 0 : Math.sin(ph) * 2;
+            // かまど
+            cx.fillStyle = '#3a2a22'; cx.fillRect(W / 2 - 70, H - 38, 140, 22); cx.fillStyle = '#ff8a2a'; for (let i = 0; i < 5; i++) { const fh = 10 + 8 * Math.abs(Math.sin(ph * .7 + i * 1.7)); cx.fillRect(W / 2 - 52 + i * 24, H - 38 - fh, 14, fh); } cx.fillStyle = '#ffd24a'; for (let i = 0; i < 5; i++) cx.fillRect(W / 2 - 48 + i * 24, H - 38 - 6, 6, 6);
+            // つぼ
+            cx.fillStyle = '#2b2f52'; cx.beginPath(); cx.ellipse(W / 2, H - 72, 62, 46, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#434a82'; cx.beginPath(); cx.ellipse(W / 2 - 14, H - 80, 36, 28, 0, 0, 6.28); cx.fill();
+            cx.fillStyle = '#2b2f52'; cx.fillRect(W / 2 - 46, H - 124, 92, 14);
+            cx.fillStyle = fin && res.q === 'f' ? '#6a5a3a' : fin && res.q === 'g' ? '#9affc8' : '#5ecf7a'; cx.beginPath(); cx.ellipse(W / 2, H - 118, 44, 9, 0, 0, 6.28); cx.fill();
+            // あわ
+            if (!fin && Math.random() < .45) bub.push({ x: W / 2 - 34 + Math.random() * 68, y: H - 116, r: 2 + Math.random() * 4, v: 20 + Math.random() * 30, life: 0 });
+            bub.forEach(b => { b.y -= b.v * .016; b.life += .016; cx.fillStyle = 'rgba(210,255,220,.85)'; cx.fillRect(b.x | 0, b.y | 0, b.r | 0, b.r | 0); }); bub = bub.filter(b => b.life < 1);
+            // かきまぜ棒
+            if (!fin) { const a = ph * .55, bx = W / 2 + Math.cos(a) * 26, by = H - 118 + Math.sin(a) * 4; cx.strokeStyle = '#c89a5a'; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(bx, by); cx.lineTo(W / 2 + Math.cos(a) * 44 + 28, H - 206); cx.stroke(); }
+            // 湯気
+            for (let i = 0; i < 3; i++) { const sy = ((t * 40 + i * 28) % 90); cx.fillStyle = 'rgba(255,255,255,' + (.4 - sy / 260) + ')'; cx.fillRect(W / 2 - 24 + i * 24 + Math.sin(sy / 9 + i) * 5, H - 130 - sy, 8, 8); }
+        } else {
+            cx.fillStyle = '#ff8a2a'; for (let i = 0; i < 6; i++) { const fh = 8 + 8 * Math.abs(Math.sin(ph * .8 + i * 1.3)); cx.fillRect(W / 2 - 56 + i * 20, H - 30 - fh, 12, fh); }
+            const sh = fin ? 0 : Math.sin(ph) * 10;
+            cx.save(); cx.translate(W / 2, H - 70 + sh * .4); cx.rotate(fin ? 0 : Math.sin(ph) * .12);
+            cx.fillStyle = '#2b2f52'; cx.beginPath(); cx.ellipse(0, 0, 56, 14, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#434a82'; cx.beginPath(); cx.ellipse(0, -3, 50, 10, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#2b2f52'; cx.fillRect(52, -4, 56, 8); cx.restore();
+            if (!fin) { for (let i = 0; i < 5; i++) { const u = (t * 2.2 + i * .2) % 1, hx = W / 2 - 30 + i * 15, hy = H - 80 - Math.sin(u * 3.14) * 60; cx.fillStyle = ['#e85a4a', '#7acf5a', '#f2c24a', '#d9a0e8', '#e8e0c8'][i]; cx.fillRect(hx | 0, hy | 0, 9, 9); } }
+        }
+        if (fin) { const k = Math.min(1, resT * 3); spark.forEach(p => { const d = p.v * k; cx.fillStyle = res.q === 'g' ? '#ffd24a' : res.q === 'f' ? '#8a8a98' : '#bfe8ff'; if (res.q !== 'f' || p.s > 3.5) cx.fillRect((W / 2 + Math.cos(p.a) * d) | 0, (H / 2 - 20 + Math.sin(p.a) * d * .8 - (res.q === 'f' ? d * .5 : 0)) | 0, p.s | 0, p.s | 0); }); }
+    }
+    function tick(now) {
+        const t = (now - T0) / 1000, p = Math.min(1, (now - T0) / D);
+        if (!fin) {
+            bar.style.width = (p * 100) + '%';
+            if (now - lastS > (kind === 'mix' ? 150 : 70) + Math.random() * 60) { lastS = now; kind === 'mix' ? sound.playBubble() : sound.playSizzle(); }
+            if (p >= 1) { fin = true; craftFinish(); }
+            draw(t, 0);
+        } else draw(t, (now - T0 - D) / 1000);
+        raf = requestAnimationFrame(tick);
+    }
+    function craftFinish() {
+        const c = res.q === 'g' ? '#ffd24a' : res.q === 'f' ? '#9aa0b8' : '#ffffff';
+        tt.textContent = res.q === 'g' ? '大成功！' : res.q === 'f' ? '失敗……' : 'できあがり！';
+        rs.innerHTML = '<div style="font-size:22px;color:' + c + '">' + res.nm + '</div><div style="font-size:14px;color:#cfd6ff;margin-top:4px">' + res.eff + '　（★' + res.before + '）</div>' + (res.up ? '<div style="color:#ffd24a;margin-top:6px;font-size:14px">熟練度が上がった！　' + starStr(res.after) + '</div>' : '') + '<div style="margin-top:10px;font-size:12px;color:#8b93c9">タップでもどる</div>';
+        bar.style.width = '100%'; sound.playBlip(res.q === 'g' ? 1200 : res.q === 'f' ? 220 : 880); if (res.q === 'g') setTimeout(() => sound.playBlip(1500), 140);
+        setTimeout(() => { pop.onclick = e => { e.stopPropagation(); cancelAnimationFrame(raf); pop.classList.remove('on'); pop.onclick = null; craftBusy = false; done(); }; }, 350);
+    }
+    pop.onclick = e => e.stopPropagation(); raf = requestAnimationFrame(tick);
 }
 const craftRows = () => craftKeys().map(k => ({ key: k, l: craftName(k) + '<br><small style="color:#aeb6e8">★' + k.split(':')[2] + '　' + craftEff(k) + '</small>', r: '×' + craftBag()[k] }));
 const matText = m => Object.keys(m).map(k => MAT_DB[k].name + '×' + m[k] + '(' + (MATS()[k] || 0) + ')').join(' ');
