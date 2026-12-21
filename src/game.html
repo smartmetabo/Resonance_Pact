@@ -1013,7 +1013,8 @@ const ROADS = {
         L: ['野営地へ', [70,430], 'camp', 160, 585], R: ['次の街道へ', [1930,830], 'road2', 170, 450] },
     road2: { name: '街道（森の入口）', src: '@@BLOB:image/webp:c96d89e57f.webp@@', spawn: [170, 450],
         poly: [[0,350],[500,440],[1000,540],[1500,620],[2000,700],[2000,960],[1500,900],[1000,790],[500,620],[0,480]],
-        L: ['手前の街道へ', [70,420], 'road1', 1820, 800], R: ['次の街道へ', [1930,830], 'road3', 170, 480] },
+        L: ['手前の街道へ', [70,420], 'road1', 1820, 800], R: ['次の街道へ', [1930,830], 'road3', 170, 480],
+        X: ['森の小道へ', [1000,575], 'forest1', 1140, 1000] },
     road3: { name: '街道（薬草の村の手前）', src: '@@BLOB:image/webp:dd97249c95.webp@@', spawn: [170, 480],
         poly: [[0,420],[500,470],[1000,540],[1500,590],[2000,650],[2000,930],[1500,850],[1000,770],[500,670],[0,540]],
         L: ['手前の街道へ', [70,480], 'road2', 1820, 800], R: ['薬草の村へ', [1930,790], 'herb', 981, 950] }
@@ -1023,14 +1024,45 @@ Object.keys(ROADS).forEach(id => {
     TOWNS[id] = {
         name: R.name, size: 12, tile: () => ({ type: 'grass', h: 2 }), houses: [], bushes: [],
         pic: { src: R.src, W: 2000, H: 1125, spawn: R.spawn, poly: R.poly, obst: [],
-            pos: { [R.L[0]]: R.L[1], [R.R[0]]: R.R[1] }, extraDef: [] },
+            pos: Object.assign({ [R.L[0]]: R.L[1], [R.R[0]]: R.R[1] }, R.X ? { [R.X[0]]: R.X[1] } : {}), extraDef: [] },
         make: () => [
             { type: 'GATE', name: R.L[0], gx: 0, gy: 0, h: 2, to: R.L[2], tx: R.L[3], ty: R.L[4], r: 80 },
             R.R[2] ? { type: 'GATE', name: R.R[0], gx: 0, gy: 0, h: 2, to: R.R[2], tx: R.R[3], ty: R.R[4], r: 80 }
                    : { type: 'GATE', name: R.R[0], gx: 0, gy: 0, h: 2, soon: true, r: 80 }
-        ]
+        ].concat(R.X ? [{ type: 'GATE', name: R.X[0], gx: 0, gy: 0, h: 2, to: R.X[2], tx: R.X[3], ty: R.X[4], r: 70 }] : [])
     };
 });
+
+// ---- 森（スライムの森）：4マップ。②が分かれ道のハブ、③と④は隠し通路でもつながる ----
+// 歩ける範囲(poly)は目安。ゲーム内マップエディタで調整して貼り付けると上書きされる
+const FOREST_GATE = (name, to, tx, ty, extra) => Object.assign({ type: 'GATE', name, gx: 0, gy: 0, h: 2, to, tx, ty, r: 70 }, extra || {});
+const FOREST = {
+    forest1: { name: '森の入口', src: '@@BLOB:image/webp:cd8f2176d5.webp@@', spawn: [1140, 1000],
+        poly: [[880,1125],[950,1020],[920,930],[760,900],[560,810],[420,730],[330,700],[320,640],[420,610],[560,700],[780,790],[990,760],[1060,660],[1090,540],[1100,440],[1150,380],[1200,300],[1230,250],[1300,250],[1320,330],[1290,420],[1340,500],[1360,600],[1350,720],[1320,860],[1380,980],[1400,1125]],
+        pos: { '街道へ': [1140, 1100], '分かれ道へ': [1265, 275] }, extraDef: [{ key: 'f1hide', x: 370, y: 655 }],
+        make: () => [FOREST_GATE('街道へ', 'road2', 1000, 690), FOREST_GATE('分かれ道へ', 'forest2', 1090, 990)] },
+    forest2: { name: '分かれ道の広場', src: '@@BLOB:image/webp:e541dfab2a.webp@@', spawn: [1090, 1000],
+        poly: [[1000,1125],[1050,980],[990,860],[930,740],[820,660],[640,630],[500,570],[440,520],[470,470],[560,470],[640,520],[760,560],[900,545],[1050,540],[1230,520],[1330,480],[1470,400],[1620,300],[1730,190],[1790,190],[1790,260],[1700,380],[1620,500],[1500,590],[1380,660],[1230,740],[1180,860],[1190,980],[1160,1125]],
+        pos: { '森の入口へ': [1090, 1100], '湿った窪地へ': [470, 462], '熊の縄張りへ': [1745, 200], '木こり': [780, 600] }, extraDef: [],
+        make: () => [FOREST_GATE('森の入口へ', 'forest1', 1265, 400), FOREST_GATE('湿った窪地へ', 'forest3', 1780, 690), FOREST_GATE('熊の縄張りへ', 'forest4', 270, 520),
+            { type: 'NPC', name: '木こり', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('木こり', 'この先の沼は気味が悪くてな。……右の道は、でっかい熊の縄張りだ。爪の跡を見たろう？ 腕に自信がなけりゃ近づかんほうがいい。……沼の奥の古い木の洞に、妙な抜け道があるなんて噂も聞くがね。') }] },
+    forest3: { name: '湿った窪地', src: '@@BLOB:image/webp:371e00dbbc.webp@@', spawn: [1780, 690],
+        poly: [[388,270],[540,330],[850,400],[1160,460],[1400,580],[1700,620],[1960,640],[1960,740],[1700,730],[1400,690],[1160,560],[850,500],[600,440],[400,360],[340,300]],
+        pos: { '分かれ道へ': [1930, 690], '木の洞': [430, 300] }, extraDef: [{ key: 'f3pond', x: 1000, y: 490 }],
+        waterDef: [], lightsDef: [],
+        make: () => [FOREST_GATE('分かれ道へ', 'forest2', 590, 520), FOREST_GATE('木の洞', 'forest4', 1700, 330, { hidden: true, r: 60, msg: '……木の洞の奥に、道が続いている。' })] },
+    forest4: { name: '熊の縄張り', src: '@@BLOB:image/webp:036b0a0288.webp@@', spawn: [270, 520],
+        poly: [[90,380],[200,350],[420,420],[640,330],[900,300],[1000,230],[1100,230],[1200,300],[1500,260],[1700,200],[1760,160],[1800,200],[1780,330],[1700,480],[1500,600],[1400,700],[1100,760],[800,700],[500,640],[300,600],[150,570],[90,520]],
+        pos: { '分かれ道へ': [110, 410], '洞の奥へ': [1740, 205], '大熊': [1000, 500] }, extraDef: [{ key: 'f4altar', x: 1030, y: 215 }],
+        make: () => [FOREST_GATE('分かれ道へ', 'forest2', 1680, 310), FOREST_GATE('洞の奥へ', 'forest3', 480, 380, { hidden: true, r: 60, msg: '……細い獣道だ。洞の奥へ続いている。' })]
+            .concat(flags.fbear ? [] : [{ type: 'FBOSS', name: '大熊', gx: 0, gy: 0, h: 2, r: 130, enemy: 'bear' }]) }
+};
+Object.keys(FOREST).forEach(id => {
+    const F = FOREST[id];
+    TOWNS[id] = { name: F.name, size: 12, tile: () => ({ type: 'grass', h: 2 }), houses: [], bushes: [],
+        pic: { src: F.src, W: 2000, H: 1125, spawn: F.spawn, poly: F.poly, obst: [], pos: F.pos, extraDef: F.extraDef, waterDef: F.waterDef || [], lightsDef: F.lightsDef || [] }, make: F.make };
+});
+const GATED_CHESTS = { f4altar: 'fbear' };
 
 // ---- 薬草の村（街道③の先） ----
 TOWNS.herb = {
@@ -1091,6 +1123,9 @@ XLOOT.i1 = () => { gold(200); return '宝箱を開けた。……200ゴート。
 XLOOT.h2a = () => { flags.herbs = (flags.herbs ?? 3) + 3; return '宝箱を開けた。……やくそうを3つ手に入れた。'; };
 XLOOT.xmxvn7a5f = () => { flags.ethers = (flags.ethers ?? 2) + 2; gold(150); return '宝箱を開けた。……エーテル2つと150ゴートを手に入れた！'; };
 XLOOT.h2b = () => { flags.ethers = (flags.ethers ?? 2) + 2; gold(150); return '宝箱を開けた。……エーテル2つと150ゴートを手に入れた！'; };
+XLOOT.f1hide = () => { MATS().dew = (MATS().dew || 0) + 3; flags.ethers = (flags.ethers ?? 2) + 1; return '茂みの奥の宝箱を開けた。……エーテルと、朝露の雫を3つ手に入れた！'; };
+XLOOT.f3pond = () => { gold(200); MATS().leaf = (MATS().leaf || 0) + 4; return '宝箱を開けた。……200ゴートと、薬草の葉を4枚手に入れた！'; };
+XLOOT.f4altar = () => { flags.herbs = (flags.herbs ?? 3) + 5; flags.ethers = (flags.ethers ?? 2) + 2; return '祠の宝箱を開けた。……やくそう5つと、エーテル2つを手に入れた！'; };
 const xloot = key => XLOOT[key] || (() => { gold(120); return '宝箱を開けた。……120ゴート。'; });
 function polyHit(q, x, y) {
     let ins = false;
@@ -1140,7 +1175,7 @@ function setMap(id, gx, gy) {
         if (PICMAP) {
             HOUSES = []; if (!PICMAP.img) { PICMAP.img = new Image(); PICMAP.img.src = PICMAP.src; }
             picInit(PICMAP, id);
-            PICMAP.extra.forEach(e => interactables.push({ type: 'CHEST', name: '宝箱', key: e.key, gx: e.x, gy: e.y, h: 2, opened: !!(flags.chests && flags.chests[e.key]), loot: xloot(e.key) }));
+            PICMAP.extra.forEach(e => GATED_CHESTS[e.key] && !flags[GATED_CHESTS[e.key]] ? 0 : interactables.push({ type: 'CHEST', name: '宝箱', key: e.key, gx: e.x, gy: e.y, h: 2, opened: !!(flags.chests && flags.chests[e.key]), loot: xloot(e.key) }));
             T.make().forEach(o => { if (o.type === 'CHEST' && id !== 'camp') return; const p = PICMAP.posUse[o.key || o.name]; if (!p) return; o.gx = p[0]; o.gy = p[1]; if (o.type === 'CHEST' && o.key) o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
             if (gx === undefined) { gx = gameState.player.gx; gy = gameState.player.gy; }
             if (!picWalk(gx, gy) && !MEDIT.on) { gx = PICMAP.spawn[0]; gy = PICMAP.spawn[1]; }
@@ -1170,10 +1205,20 @@ function warp(id, gx, gy) {
         }, 350);
     }, 350);
 }
+function checkBoss() {
+    const p = gameState.player;
+    for (const o of interactables) if (o.type === 'FBOSS' && gameState.mode === 'FIELD' && !MEDIT.on && Math.hypot(p.gx - o.gx, p.gy - o.gy) < o.r) {
+        battleDone = () => {
+            if (lastBattleWin) { flags.fbear = 1; MATS().claw = (MATS().claw || 0) + 2; setMap(CUR); showDialog('クロド', '……倒した。奥の祠に、何かありそうだ。（大熊の爪を2つ手に入れた）', 'smile'); }
+            else { const sp = PICMAP.spawn; p.gx = sp[0]; p.gy = sp[1]; }
+        };
+        startBattle(o.enemy); return;
+    }
+}
 function checkGate() {
     if (warping) return;
     const p = gameState.player;
-    for (const o of interactables) if (o.type === 'GATE' && (PICMAP ? (o.r ? Math.hypot(p.gx - o.gx, p.gy - o.gy) < o.r : (Math.abs(p.gx - o.gx) < 120 && p.gy > o.gy - 30)) : Math.hypot(p.gx - o.gx, p.gy - o.gy) < 0.85)) { if (o.soon) { p.gx = o.gx - 160; showDialog('ジミニ', '薬草の村は、もうすぐそこだ。……この先は、まだ準備中らしい。'); return; } return warp(o.to, o.tx, o.ty); }
+    for (const o of interactables) if (o.type === 'GATE' && (PICMAP ? (o.r ? Math.hypot(p.gx - o.gx, p.gy - o.gy) < o.r : (Math.abs(p.gx - o.gx) < 120 && p.gy > o.gy - 30)) : Math.hypot(p.gx - o.gx, p.gy - o.gy) < 0.85)) { if (o.soon) { p.gx = o.gx - 160; showDialog('ジミニ', '薬草の村は、もうすぐそこだ。……この先は、まだ準備中らしい。'); return; } if (o.msg && !(flags.found && flags.found[o.name])) { (flags.found = flags.found || {})[o.name] = 1; sound.playBlip(1000); dialogNext = () => { gameState.mode = 'FIELD'; warp(o.to, o.tx, o.ty); }; showDialog('クロド', o.msg); return; } return warp(o.to, o.tx, o.ty); }
 }
 
 /**
@@ -1560,7 +1605,7 @@ const bCanvas = document.getElementById('battle-canvas');
 const bctx = bCanvas.getContext('2d');
 const flashOverlay = document.getElementById('flash-overlay');
 const battlePad = document.getElementById('battle-pad');
-let B = null;
+let B = null, lastBattleWin = false;
 
 function drawHero(g, key, x, y, flip, scale) {
     const f = F[key];
@@ -1643,6 +1688,7 @@ const ENEMIES = {
     bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
     hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
     slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, color: ['#7fcf6a', '#2f7a45'], power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
+    bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, color: ['#a77a50', '#5a3a22'], power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },   // 仮の見た目（スライム描画）。絵が用意できたら spr に差し替え
     green: { name: 'もりスライム', hp: 100, size: 1,   color: ['#7fcf6a', '#2f7a45'], power: 10, gold: 35 },
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
     boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
@@ -1702,6 +1748,7 @@ function endBattle() {
     document.getElementById('hud-hp').textContent = gameState.player.hp;
     gameState.player.stepDistance = 0;
     gameState.mode = 'FIELD';
+    lastBattleWin = !!(B && B.over === 'win');
     if (B) { flags.mp = B.mp; flags.herbs = B.herbs; flags.ethers = B.ethers; }
     B = null;
     const cb = battleDone; battleDone = null;
@@ -1765,7 +1812,7 @@ function command(key) {
 
 function flee() {
     if (!B || B.over || B.act) return;
-    if (B.foe.boss || B.foe.story) { B.warn = 1.8; B.msg = '⚠ この戦いからは逃げられない！'; sound.playBlip(160); return; }
+    if (B.foe.boss || B.foe.story || B.foe.fboss) { B.warn = 1.8; B.msg = '⚠ この戦いからは逃げられない！'; sound.playBlip(160); return; }
     if (Math.random() < 0.2) begin('fail', '逃げられなかった！');
     else begin('flee', 'うまく逃げ切った！');
 }
@@ -2457,7 +2504,14 @@ function renderPic(now) {
             if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);
         } else if (o.type === 'CHEST') {
             const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
+        } else if (o.type === 'FBOSS') {   // 仮の大熊（絵が用意できたら差し替え）
+            const b = Math.sin(now * 0.003) * 3; ctx.save(); ctx.translate(o.gx, o.gy + b);
+            ctx.fillStyle = '#5e3c22'; ctx.beginPath(); ctx.ellipse(0, -62, 78, 62, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#74492a'; ctx.beginPath(); ctx.ellipse(0, -128, 44, 40, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(-34, -160, 14, 0, 7); ctx.arc(34, -160, 14, 0, 7); ctx.fill();
+            ctx.fillStyle = '#b08a62'; ctx.beginPath(); ctx.ellipse(0, -116, 22, 16, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#1a0f08'; ctx.beginPath(); ctx.arc(0, -122, 6, 0, 7); ctx.fill();
+            ctx.fillStyle = '#ffdf6a'; ctx.fillRect(-22, -138, 8, 5); ctx.fillRect(14, -138, 8, 5); ctx.restore();
         } else if (o.type === 'GATE') {
+            if (o.hidden && !MEDIT.on) return;
             ctx.fillStyle = 'rgba(255,236,150,' + (0.65 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.font = '30px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', o.gx, o.gy - 4 + Math.sin(now * 0.006) * 4);
             label(o.name, o.gx, o.gy - 40);
         }
@@ -2499,7 +2553,7 @@ function animate(now) {
                 if (picWalk(P.gx + ux * sp, P.gy)) P.gx += ux * sp;
                 if (picWalk(P.gx, P.gy + uy * sp)) P.gy += uy * sp;
                 P.stepDistance += Math.hypot(P.gx - ox, P.gy - oy);
-                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && (CUR === 'camp' || CUR.startsWith('road')) && !MEDIT.on && Math.random() < 0.45) startBattle(); }
+                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && (CUR === 'camp' || CUR.startsWith('road') || CUR.startsWith('forest')) && !MEDIT.on && Math.random() < 0.45) startBattle(); }
             }
             mx = my = 0;
         }
@@ -2545,7 +2599,7 @@ function animate(now) {
         }
 
         // 水辺（左下エリア x<=2, y>=8）との距離に応じたせせらぎ音
-        checkGate();
+        checkGate(); checkBoss();
         const distToWater = CUR === 'camp' && !PICMAP ? Math.hypot(gameState.player.gx - 2.0, gameState.player.gy - 8.5) : 99;
         if (distToWater < 4.5) {
             const vol = Math.max(0, 1 - (distToWater - 1.2) / 3.3);
@@ -3131,7 +3185,7 @@ function fmCmd(i) {
 
 // ===== 店（売買・製造）: メニューと同じ操作で使える =====
 // 鍛冶屋 = 武器防具の購入／素材を使った製造／売却。よろず屋 = 回復・便利アイテムと素材の売買
-const MAT_DB = { scrap: { name: 'さびた鉄片', price: 12 }, jelly: { name: 'スライムのゼリー', price: 8 }, bone: { name: 'ほねのかけら', price: 10 }, crystal: { name: 'ドーパーの結晶', price: 25 }, leaf: { name: '薬草の葉', price: 10 }, dew: { name: '朝露の雫', price: 14 } };
+const MAT_DB = { scrap: { name: 'さびた鉄片', price: 12 }, jelly: { name: 'スライムのゼリー', price: 8 }, bone: { name: 'ほねのかけら', price: 10 }, crystal: { name: 'ドーパーの結晶', price: 25 }, leaf: { name: '薬草の葉', price: 10 }, dew: { name: '朝露の雫', price: 14 }, claw: { name: '大熊の爪', price: 60 } };
 const MATS = () => (flags.mats = flags.mats || {});
 const RECIPES = [{ id: 'w4', gold: 200, mat: { scrap: 4, bone: 2 } }, { id: 'a4', gold: 180, mat: { scrap: 5, jelly: 3 } }, { id: 'c6', gold: 150, mat: { crystal: 3 } }];
 const SHOPS = {
