@@ -283,9 +283,11 @@
     #craft-pop.on{display:flex}
     .cp-box{width:min(88vw,330px);background:#14206a;border:3px solid #fff;border-radius:8px;padding:12px;text-align:center;box-shadow:0 0 0 3px #0a0f3a}
     #cp-title{font-size:18px;color:#ffd24a;margin-bottom:6px;min-height:26px}
-    #cp-cv{width:100%;image-rendering:pixelated;background:#0d1450;border:2px solid #5a68c8;border-radius:6px}
+    #craft-pop.res #cp-cv,#craft-pop.res .cp-bw{display:none}#craft-pop.res .cp-box{padding:28px 12px}#craft-pop.res #cp-title{font-size:26px;margin-bottom:14px}#craft-pop.res #cp-res{animation:cpPop .35s ease-out}
+    @keyframes cpPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+    #cp-cv{display:block;margin:0 auto;width:100%;image-rendering:pixelated;background:#0d1450;border:2px solid #5a68c8;border-radius:6px}
     .cp-bw{height:16px;border:2px solid #fff;border-radius:4px;margin:10px 0;background:#0a0f3a;overflow:hidden}.cp-bw i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb84a,#ffe98a)}
-    #cp-res{min-height:70px}
+    #cp-res{min-height:0}
     .fw{background:linear-gradient(180deg,#2a3cc8 0%,#0c1670 55%,#070d4e 100%);border:2px solid #f2f2f2;border-radius:8px;box-shadow:0 0 0 2px #3a4bb0 inset,0 0 0 2px #000;padding:8px 10px;min-height:0}
     #fm-main{flex:1;display:flex;gap:8px;min-height:0}
     #fm-party{flex:1.5;display:flex;flex-direction:column;gap:8px;overflow:auto}
@@ -584,17 +586,25 @@ class SoundEngine {
             const bin = atob(uri.slice(uri.indexOf(',') + 1)), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
             this.ctx.decodeAudioData(b.buffer, buf => { this.se[k] = buf; }, e => console.warn('SE decode failed', e)); } catch (e) { console.warn(e); } });
     }
-    startLoop(k) {   // 戻り値: ループ音を鳴らせたか
-        if (!this.isInitialized || !this.se || !this.se[k]) return false;
-        this.stopLoop(); const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.se[k]; s.loop = true; g.gain.value = 0.9; s.connect(g); g.connect(this.seBus); s.start(); this.loopSrc = s; this.loopGain = g; return true;
+    startLoop(k) {   // 戻り値: 用意したループ音を鳴らせたか。無ければ合成音の「ベッド」だけ流す
+        if (!this.isInitialized) return false;
+        this.stopLoop(); const g = this.ctx.createGain(); let s, wav = false;
+        if (this.se && this.se[k]) { s = this.ctx.createBufferSource(); s.buffer = this.se[k]; g.gain.value = 0.9; s.connect(g); wav = true; }
+        else { s = this.ctx.createBufferSource(); s.buffer = this._noise(); const f = this.ctx.createBiquadFilter();
+            if (k === 'mix') { f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = 0.16; } else { f.type = 'highpass'; f.frequency.value = 1800; g.gain.value = 0.05; }
+            s.connect(f); f.connect(g); }
+        s.loop = true; g.connect(this.seBus); s.start(); this.loopSrc = s; this.loopGain = g; return wav;
     }
     stopLoop() { if (!this.loopSrc) return; const s = this.loopSrc, g = this.loopGain, now = this.ctx.currentTime; this.loopSrc = null; try { g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.12); s.stop(now + 0.14); } catch (e) {} }
     _noise() { if (!this._nb) { const n = this.ctx.sampleRate * 0.3, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this._nb = b; } return this._nb; }
-    playBubble() {   // グツグツ
-        if (!this.isInitialized) return; const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = 150 + Math.random() * 200;
-        o.type = 'sine'; o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 2.2, now + 0.09);
-        g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.12, now + 0.02); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        o.connect(g); g.connect(this.seBus); o.start(now); o.stop(now + 0.13);
+    playBubble() {   // ボコッ（低めの泡が弾ける音。ピッチと大きさを毎回ランダムに）
+        if (!this.isInitialized) return; const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = 90 + Math.random() * 190, d = 0.07 + Math.random() * 0.09, v = 0.12 + Math.random() * 0.2;
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * (1.8 + Math.random()), now + d * 0.6);
+        g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(v, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, now + d);
+        o.connect(g); g.connect(this.seBus); o.start(now); o.stop(now + d + 0.02);
+        const n = this.ctx.createBufferSource(), nf = this.ctx.createBiquadFilter(), ng = this.ctx.createGain();   // 弾ける「ぷち」
+        n.buffer = this._noise(); nf.type = 'bandpass'; nf.frequency.value = 700 + Math.random() * 900; ng.gain.setValueAtTime(v * 0.35, now + d * 0.5); ng.gain.exponentialRampToValueAtTime(0.0005, now + d * 0.5 + 0.03);
+        n.connect(nf); nf.connect(ng); ng.connect(this.seBus); n.start(now + d * 0.5); n.stop(now + d * 0.5 + 0.05);
     }
     playSizzle() {   // ジュワー
         if (!this.isInitialized) return; const now = this.ctx.currentTime, s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
@@ -3160,15 +3170,17 @@ function craftMake(r) {   // 素材を消費して結果を確定（演出のあ
     return { key, q, nm, eff: craftEff(key), before, after, up: after > before };
 }
 // 差し替え用の絵と音（スプライトシート: cols×rows のコマ割り、SE: ループ用wav）。無ければコード描画／合成音に切替
-const CRAFT_ART = { mix: { src: '@@BLOB:image/webp:7451b8d6eb.webp@@', fw: 224, fh: 280, cols: 4, n: 8, fps: 8 } };
-const CRAFT_SE = { mix: '@@BLOB:audio/wav:8fa868c68c.wav@@' };
+// mix_old = 最初のポップ版（戻したいときは mix と入れ替える）
+const CRAFT_ART = { mix: { src: '@@BLOB:image/webp:8dd10a1ff6.webp@@', fw: 224, fh: 320, cols: 4, n: 8, fps: 8 } };
+const CRAFT_ART_OLD = { src: '@@BLOB:image/webp:7451b8d6eb.webp@@', fw: 224, fh: 280, cols: 4, n: 8, fps: 8 };
+const CRAFT_SE = {};   // 用意したループ音を使うときは { mix: '@@BLOB:audio/wav:8fa868c68c.wav@@' }（今は合成音を使用）
 Object.values(CRAFT_ART).forEach(a => { a.img = new Image(); a.img.onload = () => { a.ok = true; }; a.img.src = a.src; });
 const CRAFT_MENU_NAME = 'クラフト';   // メニュー項目名（変更したいときはここだけ）
 const CRAFT_ANIM = { mix: { ms: 2800, title: '調合中……' }, cook: { ms: 2800, title: '料理中……' } };
 let craftBusy = false;
 function craftAnim(kind, res, done) {
     const pop = document.getElementById('craft-pop'), cv = document.getElementById('cp-cv'), bar = document.getElementById('cp-bar'), tt = document.getElementById('cp-title'), rs = document.getElementById('cp-res'), cx = cv.getContext('2d');
-    craftBusy = true; pop.classList.add('on'); rs.innerHTML = ''; tt.textContent = CRAFT_ANIM[kind].title; bar.style.width = '0%';
+    craftBusy = true; pop.classList.add('on'); pop.classList.remove('res'); rs.innerHTML = ''; tt.textContent = CRAFT_ANIM[kind].title; bar.style.width = '0%';
     const art = CRAFT_ART[kind] && CRAFT_ART[kind].ok ? CRAFT_ART[kind] : null; cv.width = art ? art.fw : 240; cv.height = art ? art.fh : 210; cv.style.width = art ? '78%' : '100%';
     const useLoop = sound.startLoop(kind);
     const T0 = performance.now(), D = CRAFT_ANIM[kind].ms, W = cv.width, H = cv.height; let fin = false, lastS = 0, bub = [], raf = 0;
@@ -3205,7 +3217,7 @@ function craftAnim(kind, res, done) {
         const t = (now - T0) / 1000, p = Math.min(1, (now - T0) / D);
         if (!fin) {
             bar.style.width = (p * 100) + '%';
-            if (!useLoop && now - lastS > (kind === 'mix' ? 150 : 70) + Math.random() * 60) { lastS = now; kind === 'mix' ? sound.playBubble() : sound.playSizzle(); }
+            if (!useLoop && now - lastS > (kind === 'mix' ? 85 : 70) + Math.random() * 110) { lastS = now; kind === 'mix' ? sound.playBubble() : sound.playSizzle(); }
             if (p >= 1) { fin = true; craftFinish(); }
             draw(t, 0);
         } else draw(t, (now - T0 - D) / 1000);
@@ -3215,7 +3227,7 @@ function craftAnim(kind, res, done) {
         const c = res.q === 'g' ? '#ffd24a' : res.q === 'f' ? '#9aa0b8' : '#ffffff';
         tt.textContent = res.q === 'g' ? '大成功！' : res.q === 'f' ? '失敗……' : 'できあがり！';
         rs.innerHTML = '<div style="font-size:22px;color:' + c + '">' + res.nm + '</div><div style="font-size:14px;color:#cfd6ff;margin-top:4px">' + res.eff + '　（★' + res.before + '）</div>' + (res.up ? '<div style="color:#ffd24a;margin-top:6px;font-size:14px">熟練度が上がった！　' + starStr(res.after) + '</div>' : '') + '<div style="margin-top:10px;font-size:12px;color:#8b93c9">タップでもどる</div>';
-        bar.style.width = '100%'; sound.stopLoop(); sound.playBlip(res.q === 'g' ? 1200 : res.q === 'f' ? 220 : 880); if (res.q === 'g') setTimeout(() => sound.playBlip(1500), 140);
+        pop.classList.add('res'); bar.style.width = '100%'; sound.stopLoop(); sound.playBlip(res.q === 'g' ? 1200 : res.q === 'f' ? 220 : 880); if (res.q === 'g') setTimeout(() => sound.playBlip(1500), 140);
         setTimeout(() => { pop.onclick = e => { e.stopPropagation(); cancelAnimationFrame(raf); pop.classList.remove('on'); pop.onclick = null; craftBusy = false; done(); }; }, 350);
     }
     pop.onclick = e => e.stopPropagation(); raf = requestAnimationFrame(tick);
