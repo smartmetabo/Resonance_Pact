@@ -1050,11 +1050,15 @@ const FOREST = {
         poly: [[388,270],[540,330],[850,400],[1160,460],[1400,580],[1700,620],[1960,640],[1960,740],[1700,730],[1400,690],[1160,560],[850,500],[600,440],[400,360],[340,300]],
         pos: { '分かれ道へ': [1930, 690], '木の洞': [430, 300] }, extraDef: [{ key: 'f3pond', x: 1000, y: 490 }],
         waterDef: [], lightsDef: [],
-        make: () => [FOREST_GATE('分かれ道へ', 'forest2', 590, 520), FOREST_GATE('木の洞', 'forest4', 1700, 330, { hidden: true, r: 60, msg: '……木の洞の奥に、道が続いている。' })] },
+        make: () => [FOREST_GATE('分かれ道へ', 'forest2', 590, 520), FOREST_GATE('木の洞', 'forest5', 1780, 940, { hidden: true, r: 60, msg: '……木の洞の内側は、上へ続く細い空洞になっていた。登りきると、そこは見知らぬ丘の上だった。' })] },
+    forest5: { name: '見晴らしの薬草畑', src: '@@BLOB:image/webp:01fdba0b6b.webp@@', spawn: [1780, 940],
+        poly: [[470,470],[700,440],[900,450],[1150,520],[1400,570],[1700,620],[1990,680],[1990,1110],[760,1110],[700,980],[620,830],[480,640],[430,520]],
+        pos: { '木の洞へ': [1930, 1040] }, extraDef: [{ key: 'f5grave', x: 640, y: 480 }],
+        make: () => [FOREST_GATE('木の洞へ', 'forest3', 480, 380, { r: 60, msg: '……幹の中を伝って、下へ降りた。' })] },
     forest4: { name: '熊の縄張り', src: '@@BLOB:image/webp:036b0a0288.webp@@', spawn: [270, 520],
         poly: [[90,380],[200,350],[420,420],[640,330],[900,300],[1000,230],[1100,230],[1200,300],[1500,260],[1700,200],[1760,160],[1800,200],[1780,330],[1700,480],[1500,600],[1400,700],[1100,760],[800,700],[500,640],[300,600],[150,570],[90,520]],
-        pos: { '分かれ道へ': [110, 410], '洞の奥へ': [1740, 205], '大熊': [1000, 500] }, extraDef: [{ key: 'f4altar', x: 1030, y: 215 }],
-        make: () => [FOREST_GATE('分かれ道へ', 'forest2', 1680, 310), FOREST_GATE('洞の奥へ', 'forest3', 480, 380, { hidden: true, r: 60, msg: '……細い獣道だ。洞の奥へ続いている。' })]
+        pos: { '分かれ道へ': [110, 410], '近道（分かれ道へ）': [1740, 205], '大熊': [1000, 500] }, extraDef: [{ key: 'f4altar', x: 1030, y: 215 }],
+        make: () => [FOREST_GATE('分かれ道へ', 'forest2', 1680, 310), FOREST_GATE('近道（分かれ道へ）', 'forest2', 1680, 310)]
             .concat(flags.fbear ? [] : [{ type: 'FBOSS', name: '大熊', gx: 0, gy: 0, h: 2, r: 130, enemy: 'bear' }]) }
 };
 Object.keys(FOREST).forEach(id => {
@@ -1125,6 +1129,7 @@ XLOOT.xmxvn7a5f = () => { flags.ethers = (flags.ethers ?? 2) + 2; gold(150); ret
 XLOOT.h2b = () => { flags.ethers = (flags.ethers ?? 2) + 2; gold(150); return '宝箱を開けた。……エーテル2つと150ゴートを手に入れた！'; };
 XLOOT.f1hide = () => { MATS().dew = (MATS().dew || 0) + 3; flags.ethers = (flags.ethers ?? 2) + 1; return '茂みの奥の宝箱を開けた。……エーテルと、朝露の雫を3つ手に入れた！'; };
 XLOOT.f3pond = () => { gold(200); MATS().leaf = (MATS().leaf || 0) + 4; return '宝箱を開けた。……200ゴートと、薬草の葉を4枚手に入れた！'; };
+XLOOT.f5grave = () => { (flags.recipes = flags.recipes || {}).tonic = 1; MATS().leaf = (MATS().leaf || 0) + 6; return '墓石の根元に、古い箱があった。……中には色あせたレシピと、薬草の葉が詰まっていた。「元気ドリンク」のレシピを覚えた！'; };
 XLOOT.f4altar = () => { flags.herbs = (flags.herbs ?? 3) + 5; flags.ethers = (flags.ethers ?? 2) + 2; return '祠の宝箱を開けた。……やくそう5つと、エーテル2つを手に入れた！'; };
 const xloot = key => XLOOT[key] || (() => { gold(120); return '宝箱を開けた。……120ゴート。'; });
 function polyHit(q, x, y) {
@@ -2553,7 +2558,7 @@ function animate(now) {
                 if (picWalk(P.gx + ux * sp, P.gy)) P.gx += ux * sp;
                 if (picWalk(P.gx, P.gy + uy * sp)) P.gy += uy * sp;
                 P.stepDistance += Math.hypot(P.gx - ox, P.gy - oy);
-                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && (CUR === 'camp' || CUR.startsWith('road') || CUR.startsWith('forest')) && !MEDIT.on && Math.random() < 0.45) startBattle(); }
+                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && (CUR === 'camp' || CUR.startsWith('road') || CUR.startsWith('forest') && CUR !== 'forest5') && !MEDIT.on && Math.random() < 0.45) startBattle(); }
             }
             mx = my = 0;
         }
