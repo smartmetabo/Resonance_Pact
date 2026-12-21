@@ -1043,22 +1043,26 @@ const FOREST = {
         make: () => [FOREST_GATE('街道へ', 'road2', 1000, 690), FOREST_GATE('分かれ道へ', 'forest2', 1090, 990)] },
     forest2: { name: '分かれ道の広場', src: '@@BLOB:image/webp:e541dfab2a.webp@@', spawn: [1090, 1000],
         poly: [[1000,1125],[1050,980],[990,860],[930,740],[820,660],[640,630],[500,570],[440,520],[470,470],[560,470],[640,520],[760,560],[900,545],[1050,540],[1230,520],[1330,480],[1470,400],[1620,300],[1730,190],[1790,190],[1790,260],[1700,380],[1620,500],[1500,590],[1380,660],[1230,740],[1180,860],[1190,980],[1160,1125]],
-        pos: { '森の入口へ': [1090, 1100], '湿った窪地へ': [470, 462], '熊の縄張りへ': [1745, 200], '木こり': [780, 600] }, extraDef: [],
-        make: () => [FOREST_GATE('森の入口へ', 'forest1', 1265, 400), FOREST_GATE('湿った窪地へ', 'forest3', 1780, 690), FOREST_GATE('熊の縄張りへ', 'forest4', 270, 520),
-            { type: 'NPC', name: '木こり', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('木こり', 'この先の沼は気味が悪くてな。……右の道は、でっかい熊の縄張りだ。爪の跡を見たろう？ 腕に自信がなけりゃ近づかんほうがいい。……沼の奥の古い木の洞に、妙な抜け道があるなんて噂も聞くがね。') }] },
+        pos: { '森の入口へ': [1090, 1100], '湿った窪地へ': [470, 462], '迷いの道へ': [1745, 200], '木こり': [780, 600] }, extraDef: [],
+        make: () => [FOREST_GATE('森の入口へ', 'forest1', 1265, 400), FOREST_GATE('湿った窪地へ', 'forest3', 1780, 690), FOREST_GATE('迷いの道へ', 'forest6', 1030, 1000, { reset: 'mazeStep' }),
+            { type: 'NPC', name: '木こり', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('木こり', 'この先の沼は気味が悪くてな。……右の道は「迷いの道」だ。抜けた先には、でっかい熊のねぐらがある。腕に自信がなけりゃ近づかんほうがいい。\n同じ景色が延々と続いて、間違えると入口まで戻されちまう。俺の覚え方はこうだ。まず、苔の濃い「左」の道。次に、日の差す「右」の道。最後は、まっすぐ「中央」だ。……正しい道には、どんぐりが落ちてる。目印にするといい。\n……沼の奥の古い木の洞に、妙な抜け道があるなんて噂も聞くがね。') }] },
     forest3: { name: '湿った窪地', src: '@@BLOB:image/webp:371e00dbbc.webp@@', spawn: [1780, 690],
         poly: [[388,270],[540,330],[850,400],[1160,460],[1400,580],[1700,620],[1960,640],[1960,740],[1700,730],[1400,690],[1160,560],[850,500],[600,440],[400,360],[340,300]],
         pos: { '分かれ道へ': [1930, 690], '木の洞': [430, 300] }, extraDef: [{ key: 'f3pond', x: 1000, y: 490 }],
         waterDef: [], lightsDef: [],
         make: () => [FOREST_GATE('分かれ道へ', 'forest2', 590, 520), FOREST_GATE('木の洞', 'forest5', 1780, 940, { hidden: true, r: 60, msg: '……木の洞の内側は、上へ続く細い空洞になっていた。登りきると、そこは見知らぬ丘の上だった。' })] },
-    forest5: { name: '見晴らしの薬草畑', src: '@@BLOB:image/webp:01fdba0b6b.webp@@', spawn: [1780, 940],
+    forest5: { name: '見晴らしの薬草畑', src: '@@BLOB:image/webp:825feeebc1.webp@@', spawn: [1780, 940],
         poly: [[470,470],[700,440],[900,450],[1150,520],[1400,570],[1700,620],[1990,680],[1990,1110],[760,1110],[700,980],[620,830],[480,640],[430,520]],
         pos: { '木の洞へ': [1930, 1040] }, extraDef: [{ key: 'f5grave', x: 640, y: 480 }],
         make: () => [FOREST_GATE('木の洞へ', 'forest3', 480, 380, { r: 60, msg: '……幹の中を伝って、下へ降りた。' })] },
-    forest4: { name: '熊の縄張り', src: '@@BLOB:image/webp:036b0a0288.webp@@', spawn: [270, 520],
-        poly: [[90,380],[200,350],[420,420],[640,330],[900,300],[1000,230],[1100,230],[1200,300],[1500,260],[1700,200],[1760,160],[1800,200],[1780,330],[1700,480],[1500,600],[1400,700],[1100,760],[800,700],[500,640],[300,600],[150,570],[90,520]],
-        pos: { '分かれ道へ': [110, 410], '大熊': [1000, 500] }, extraDef: [{ key: 'f4altar', x: 1030, y: 215 }],
-        make: () => [FOREST_GATE('分かれ道へ', 'forest2', 1680, 310)]
+    forest6: { name: '迷いの道', src: '@@BLOB:image/webp:3a159922a4.webp@@', spawn: [1030, 1000],
+        poly: [[920,1125],[950,900],[940,700],[860,590],[700,570],[540,500],[440,380],[420,200],[470,60],[570,60],[560,200],[590,330],[700,430],[860,470],[930,380],[940,200],[960,40],[1090,40],[1090,200],[1090,380],[1160,470],[1300,440],[1480,330],[1590,210],[1620,110],[1740,110],[1730,230],[1660,350],[1540,480],[1380,560],[1180,600],[1140,760],[1170,950],[1180,1125]],
+        pos: { '来た道へ': [1030, 1100], '左の道': [520, 90], '中央の道': [1025, 70], '右の道': [1680, 140] }, extraDef: [],
+        make: () => [FOREST_GATE('来た道へ', 'forest2', 1680, 310, { reset: 'mazeStep' }), FOREST_GATE('左の道', 'forest6', 0, 0, { maze: 'L', hidden: true, r: 70, mark: [620, 500] }), FOREST_GATE('中央の道', 'forest6', 0, 0, { maze: 'C', hidden: true, r: 70, mark: [1010, 430] }), FOREST_GATE('右の道', 'forest6', 0, 0, { maze: 'R', hidden: true, r: 70, mark: [1360, 500] })] },
+    forest4: { name: '熊のねぐら', src: '@@BLOB:image/webp:53c754452a.webp@@', spawn: [1010, 1000],
+        poly: [[960,1125],[980,980],[960,880],[850,820],[600,780],[420,700],[380,560],[480,450],[700,420],[800,330],[900,260],[1100,250],[1250,330],[1400,420],[1650,500],[1700,620],[1600,760],[1300,820],[1060,880],[1040,1000],[1060,1125]],
+        pos: { '迷いの道へ': [1010, 1100], '大熊': [1000, 430] }, extraDef: [{ key: 'f4altar', x: 1010, y: 290 }],
+        make: () => [FOREST_GATE('迷いの道へ', 'forest6', 1030, 1000, { reset: 'mazeStep' })]
             .concat(flags.fbear ? [] : [{ type: 'FBOSS', name: '大熊', gx: 0, gy: 0, h: 2, r: 130, enemy: 'bear' }]) }
 };
 Object.keys(FOREST).forEach(id => {
@@ -1210,6 +1214,16 @@ function warp(id, gx, gy) {
         }, 350);
     }, 350);
 }
+const MAZE_ROUTE = ['L', 'R', 'C'];   // 左 → 右 → 中央
+function mazeGo(o) {
+    const sp = PICMAP.spawn; let st = flags.mazeStep || 0;
+    const go = (to, x, y, msg, snd) => { sound.playBlip(snd); dialogNext = () => { gameState.mode = 'FIELD'; warp(to, x, y); }; showDialog('クロド', msg); };
+    if (MAZE_ROUTE[st] === o.maze) {
+        st++; flags.mazeStep = st;
+        if (st >= MAZE_ROUTE.length) { flags.mazeStep = 0; go('forest4', 1010, 1000, '……木々が途切れた。この先から、獣の臭いがする。', 1100); }
+        else go('forest6', sp[0], sp[1], st === 1 ? '……足元に、どんぐりが落ちている。道は合っているらしい。' : '……またどんぐりだ。この調子で進めば、抜けられそうだ。', 900);
+    } else { flags.mazeStep = 0; go('forest6', sp[0], sp[1], '……見覚えのある景色だ。いつの間にか、入口に戻されていた。', 200); }
+}
 function checkBoss() {
     const p = gameState.player;
     for (const o of interactables) if (o.type === 'FBOSS' && gameState.mode === 'FIELD' && !MEDIT.on && Math.hypot(p.gx - o.gx, p.gy - o.gy) < o.r) {
@@ -1223,7 +1237,7 @@ function checkBoss() {
 function checkGate() {
     if (warping) return;
     const p = gameState.player;
-    for (const o of interactables) if (o.type === 'GATE' && (PICMAP ? (o.r ? Math.hypot(p.gx - o.gx, p.gy - o.gy) < o.r : (Math.abs(p.gx - o.gx) < 120 && p.gy > o.gy - 30)) : Math.hypot(p.gx - o.gx, p.gy - o.gy) < 0.85)) { if (o.soon) { p.gx = o.gx - 160; showDialog('ジミニ', '薬草の村は、もうすぐそこだ。……この先は、まだ準備中らしい。'); return; } if (o.msg && !(flags.found && flags.found[o.name])) { (flags.found = flags.found || {})[o.name] = 1; sound.playBlip(1000); dialogNext = () => { gameState.mode = 'FIELD'; warp(o.to, o.tx, o.ty); }; showDialog('クロド', o.msg); return; } return warp(o.to, o.tx, o.ty); }
+    for (const o of interactables) if (o.type === 'GATE' && (PICMAP ? (o.r ? Math.hypot(p.gx - o.gx, p.gy - o.gy) < o.r : (Math.abs(p.gx - o.gx) < 120 && p.gy > o.gy - 30)) : Math.hypot(p.gx - o.gx, p.gy - o.gy) < 0.85)) { if (o.maze) return mazeGo(o); if (o.reset) flags[o.reset] = 0; if (o.soon) { p.gx = o.gx - 160; showDialog('ジミニ', '薬草の村は、もうすぐそこだ。……この先は、まだ準備中らしい。'); return; } if (o.msg && !(flags.found && flags.found[o.name])) { (flags.found = flags.found || {})[o.name] = 1; sound.playBlip(1000); dialogNext = () => { gameState.mode = 'FIELD'; warp(o.to, o.tx, o.ty); }; showDialog('クロド', o.msg); return; } return warp(o.to, o.tx, o.ty); }
 }
 
 /**
@@ -2523,7 +2537,7 @@ function renderPic(now) {
     const kf = SPR.kurodo && SPR.kurodo.anims.idle_se[0], PSC = kf ? HC / kf.h : 0.5;
     const label = (t, x, y) => { ctx.font = '22px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,12,4,.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff3c8'; ctx.fillText(t, x, y); };
     interactables.forEach(o => list.push({ y: o.gy, draw: () => {
-        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill();
+        if (!(o.type === 'GATE' && o.hidden && !MEDIT.on)) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill(); }
         if (o.type === 'NPC') {
             if (o.sheet && NPCSHEET[o.sheet].complete) {
                 const dx = pl.gx - o.gx, dy = pl.gy - o.gy, ix = o.dir8 !== undefined ? o.dir8 : Math.hypot(dx, dy) < 420 ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
@@ -2538,6 +2552,10 @@ function renderPic(now) {
                 ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy + 2, w * 0.4, 14, 0, 0, 7); ctx.fill();
                 ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 8 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
         } else if (o.type === 'GATE') {
+            if (o.maze && MAZE_ROUTE[flags.mazeStep || 0] === o.maze) {   // 正しい道には どんぐり
+                [[-26, -8], [4, 12], [30, -14]].forEach(([dx, dy], k) => { const x = o.mark[0] + dx, y = o.mark[1] + dy;
+                    ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.ellipse(x, y, 16, 20, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4a2c14'; ctx.beginPath(); ctx.ellipse(x, y - 13, 19, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c99a5a'; ctx.fillRect(x - 6, y - 6, 4, 10); });
+            }
             if (o.hidden && !MEDIT.on) return;
             ctx.fillStyle = 'rgba(255,236,150,' + (0.65 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.font = '30px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', o.gx, o.gy - 4 + Math.sin(now * 0.006) * 4);
             label(o.name, o.gx, o.gy - 40);
