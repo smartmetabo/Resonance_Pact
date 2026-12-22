@@ -417,7 +417,7 @@
                 <div style="flex:1;min-width:0">
                     <div id="dialog-speaker" class="text-amber-900 font-bold text-xs mb-1 border-b border-amber-900/20 pb-0.5">村人</div>
                     <div id="dialog-text" class="font-medium"></div>
-                    <div class="text-right text-[10px] text-amber-800 mt-1">▼ 下画面タップで閉じる</div>
+                    <div id="dialog-hint" class="text-right text-[10px] text-amber-800 mt-1">▼ 下画面タップで閉じる</div>
                 </div>
             </div>
         </div>
@@ -1187,7 +1187,11 @@ function setMap(id, gx, gy) {
             PICMAP.extra.forEach(e => GATED_CHESTS[e.key] && !flags[GATED_CHESTS[e.key]] ? 0 : interactables.push({ type: 'CHEST', name: '宝箱', key: e.key, gx: e.x, gy: e.y, h: 2, opened: !!(flags.chests && flags.chests[e.key]), loot: xloot(e.key) }));
             T.make().forEach(o => { if (o.type === 'CHEST' && id !== 'camp') return; const p = PICMAP.posUse[o.key || o.name]; if (!p) return; o.gx = p[0]; o.gy = p[1]; if (o.type === 'CHEST' && o.key) o.opened = !!(flags.chests && flags.chests[o.key]); interactables.push(o); });
             if (gx === undefined) { gx = gameState.player.gx; gy = gameState.player.gy; }
-            if (!picWalk(gx, gy) && !MEDIT.on) { gx = PICMAP.spawn[0]; gy = PICMAP.spawn[1]; }
+            if (!picWalk(gx, gy) && !MEDIT.on) {   // 到着点が歩けない場合は、指定位置にいちばん近い歩ける場所へ（編集でマスクが変わっても入口に戻されない）
+                let found = null;
+                for (let r = 12; r <= 480 && !found; r += 12) for (let a = 0; a < 24; a++) { const x = gx + Math.cos(a * Math.PI / 12) * r, y = gy + Math.sin(a * Math.PI / 12) * r; if (picWalk(x, y)) { found = [x, y]; break; } }
+                if (found) { gx = found[0]; gy = found[1]; } else { gx = PICMAP.spawn[0]; gy = PICMAP.spawn[1]; }
+            }
         } else {
         for (let y = 0; y < MAP_SIZE; y++) { const row = []; for (let x = 0; x < MAP_SIZE; x++) row.push(Object.assign({ x, y, seed: (x * 37 + y * 91) % 100 }, T.tile(x, y))); mapGrid.push(row); }
         T.bushes.forEach(([bx, by]) => { bushes.push({ gx: bx, gy: by, h: 2 }); mapGrid[Math.floor(by)][Math.floor(bx)].block = true; });
@@ -1217,12 +1221,12 @@ function warp(id, gx, gy) {
 const MAZE_ROUTE = ['L', 'R', 'C'];   // 左 → 右 → 中央
 function mazeGo(o) {
     const sp = PICMAP.spawn; let st = flags.mazeStep || 0;
-    const go = (to, x, y, msg, snd) => { sound.playBlip(snd); dialogNext = () => { gameState.mode = 'FIELD'; warp(to, x, y); }; showDialog('クロド', msg); };
+    const go = (to, x, y) => warp(to, x, y);   // テロップなし。木こりのヒントとどんぐりだけが頼り
     if (MAZE_ROUTE[st] === o.maze) {
         st++; flags.mazeStep = st;
-        if (st >= MAZE_ROUTE.length) { flags.mazeStep = 0; go('forest4', 1010, 1000, '……木々が途切れた。この先から、獣の臭いがする。', 1100); }
-        else go('forest6', sp[0], sp[1], st === 1 ? '……足元に、どんぐりが落ちている。道は合っているらしい。' : '……またどんぐりだ。この調子で進めば、抜けられそうだ。', 900);
-    } else { flags.mazeStep = 0; go('forest6', sp[0], sp[1], '……見覚えのある景色だ。いつの間にか、入口に戻されていた。', 200); }
+        if (st >= MAZE_ROUTE.length) { flags.mazeStep = 0; go('forest4', 1010, 1000); }
+        else go('forest6', sp[0], sp[1]);
+    } else { flags.mazeStep = 0; go('forest6', sp[0], sp[1]); }
 }
 function checkBoss() {
     const p = gameState.player;
@@ -1559,10 +1563,37 @@ function showDialog(speaker, text, face) {
     if (!dialogFace.hidden) dialogFace.src = FACES[face];
     if (DEV.fast && evActive) setTimeout(() => { if (gameState.mode === 'DIALOG') closeDialog(); }, 140);
     dialogSpeaker.textContent = speaker;
-    dialogText.textContent = text;
     dialogBox.classList.remove('hidden');
+    dlgPages(text);
     sound.playBlip(580);
 }
+// 長い会話は枠に収まる分ずつ分割し、タップで続きを表示する
+const DLG = { pages: [], i: 0 };
+function dlgFits() { return dialogBox.scrollHeight <= dialogBox.clientHeight + 1; }
+function dlgShow() {
+    dialogText.textContent = DLG.pages[DLG.i];
+    const last = DLG.i >= DLG.pages.length - 1, h = document.getElementById('dialog-hint');
+    if (h) h.textContent = last ? '▼ 下画面タップで閉じる' : '▼ 続きをタップ (' + (DLG.i + 1) + '/' + DLG.pages.length + ')';
+}
+function dlgPages(text) {
+    DLG.i = 0; DLG.pages = [text]; dialogText.textContent = text;
+    const h = document.getElementById('dialog-hint'); if (h) h.textContent = '▼ 続きをタップ (1/9)';
+    if (!dlgFits()) {
+        const pages = []; let rest = text, guard = 0;
+        while (rest && guard++ < 30) {
+            dialogText.textContent = rest;
+            if (dlgFits()) { pages.push(rest); break; }
+            let lo = 1, hi = rest.length;
+            while (lo < hi) { const mid = (lo + hi + 1) >> 1; dialogText.textContent = rest.slice(0, mid); if (dlgFits()) lo = mid; else hi = mid - 1; }
+            let cut = lo; const seg = rest.slice(0, lo), m = Math.max(seg.lastIndexOf('。'), seg.lastIndexOf('！'), seg.lastIndexOf('？'), seg.lastIndexOf('…'));
+            if (m > lo * 0.5) cut = m + 1;
+            pages.push(rest.slice(0, cut)); rest = rest.slice(cut);
+        }
+        DLG.pages = pages.length ? pages : [text];
+    }
+    dlgShow();
+}
+function dlgNext() { if (DLG.i < DLG.pages.length - 1) { DLG.i++; dlgShow(); sound.playBlip(500); return true; } return false; }
 
 function closeDialog() {
     dialogBox.classList.add('hidden');
@@ -1600,6 +1631,7 @@ function handleActionTap() {
         if (now - NARR.doneAt < 350) return;
     }
     if (gameState.mode === 'DIALOG') {
+        if (dlgNext()) return;
         closeDialog();
         return;
     }
@@ -2564,8 +2596,11 @@ function renderPic(now) {
                 ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 8 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
         } else if (o.type === 'GATE') {
             if (o.maze && MAZE_ROUTE[flags.mazeStep || 0] === o.maze) {   // 正しい道には どんぐり
-                [[-26, -8], [4, 12], [30, -14]].forEach(([dx, dy], k) => { const x = o.mark[0] + dx, y = o.mark[1] + dy;
-                    ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.ellipse(x, y, 16, 20, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4a2c14'; ctx.beginPath(); ctx.ellipse(x, y - 13, 19, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c99a5a'; ctx.fillRect(x - 6, y - 6, 4, 10); });
+                [[-34, -6, 1], [-8, 14, 0.9], [14, -10, 1.1], [38, 8, 0.85], [-20, -26, 0.8]].forEach(([dx, dy, k]) => { const x = o.mark[0] + dx, y = o.mark[1] + dy, sx = 7 * k, sy = 9 * k;   // 地面に自然に落ちているどんぐり（目立たない色・小さめ）
+                    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x + 1, y + sy * 0.8, sx * 1.1, sy * 0.35, 0, 0, 7); ctx.fill();
+                    ctx.fillStyle = '#7a5a34'; ctx.beginPath(); ctx.ellipse(x, y, sx, sy, 0.3, 0, 7); ctx.fill();
+                    ctx.fillStyle = '#9a7a4c'; ctx.fillRect(x - sx * 0.45, y - sy * 0.3, 2, 3);
+                    ctx.fillStyle = '#4a3220'; ctx.beginPath(); ctx.ellipse(x, y - sy * 0.65, sx * 1.1, sy * 0.5, 0.3, 0, 7); ctx.fill(); });
             }
             if (o.hidden && !MEDIT.on) return;
             ctx.fillStyle = 'rgba(255,236,150,' + (0.65 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.font = '30px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', o.gx, o.gy - 4 + Math.sin(now * 0.006) * 4);
