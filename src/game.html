@@ -967,9 +967,9 @@ TOWNS.haruden2 = {
     },
     make: () => [
         { type: 'GATE', name: '広場へ', gx: 0, gy: 0, h: 2, to: 'haruden', tx: 560, ty: 300, r: 70 },
-        { type: 'NPC', name: '神父', gx: 0, gy: 0, h: 2, img: VIL.e, talk: () => showDialog('神父', flags.pact1 ? '風と獣の盟約……古い礼拝堂の記録にも、その名が残っている。祈りは、いつでも歓迎しよう。' : 'この礼拝堂は、国境の町の人々が静かに祈る場所だ。旅人よ、好きなだけ休んでいくといい。') },
-        { type: 'NPC', name: '洗濯する女', gx: 0, gy: 0, h: 2, img: VIL.b, talk: () => showDialog('洗濯する女', '水路の水はきれいなのよ。……でも最近、上流から流れてくる物が増えてね。木箱とか、折れた旗とか。') },
-        { type: 'NPC', name: '本を読む老人', gx: 0, gy: 0, h: 2, img: VIL.c, talk: () => showDialog('本を読む老人', 'この橋は三百年前に架けられたものでな。戦争が三度あっても、壊れなかった。……四度目がなければいいが。') }
+        { type: 'NPC', name: '神父', gx: 0, gy: 0, h: 2, img: VIL.e, sheet: 'priest', talk: () => showDialog('神父', flags.pact1 ? '風と獣の盟約……古い礼拝堂の記録にも、その名が残っている。祈りは、いつでも歓迎しよう。' : 'この礼拝堂は、国境の町の人々が静かに祈る場所だ。旅人よ、好きなだけ休んでいくといい。', 'priest') },
+        { type: 'NPC', name: '洗濯する女', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'laundry', talk: () => showDialog('洗濯する女', '水路の水はきれいなのよ。……でも最近、上流から流れてくる物が増えてね。木箱とか、折れた旗とか。', 'laundry') },
+        { type: 'NPC', name: '本を読む老人', gx: 0, gy: 0, h: 2, img: VIL.c, sheet: 'reader', talk: () => showDialog('本を読む老人', 'この橋は三百年前に架けられたものでな。戦争が三度あっても、壊れなかった。……四度目がなければいいが。', 'reader') }
     ]
 };
 TOWNS.inn = {
@@ -985,7 +985,7 @@ TOWNS.inn = {
     make: () => [
         { type: 'GATE', name: '外へ', gx: 0, gy: 0, h: 2, to: 'haruden', tx: 1690, ty: 660, r: 60 },
         { type: 'NPC', name: '宿屋の主人', gx: 0, gy: 0, h: 2, img: VIL.d, sheet: 'innkeeper', reach: 260, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になっただろう。階段の上は客室だ。夜更かしは程々にな。', 'innkeeper'); } },
-        { type: 'NPC', name: '旅の商人', gx: 0, gy: 0, h: 2, img: VIL.b, talk: () => showDialog('旅の商人', '暖炉の前は特等席だよ。外は物騒だが、この宿の中だけは昔から変わらない。') },
+        { type: 'NPC', name: '旅の商人', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'trader', talk: () => showDialog('旅の商人', '暖炉の前は特等席だよ。外は物騒だが、この宿の中だけは昔から変わらない。', 'trader') },
         { type: 'NPC', name: '老兵', gx: 0, gy: 0, h: 2, img: VIL.c, sheet: 'veteran', talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。', 'veteran') },
         { type: 'NPC', name: '酔っぱらい', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'drunk', talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。', 'drunkard') }
     ]
@@ -1085,9 +1085,9 @@ TOWNS.herb = {
     },
     make: () => [
         { type: 'GATE', name: '街道へ', gx: 0, gy: 0, h: 2, to: 'road3', tx: 1820, ty: 800, r: 80 },
-        { type: 'NPC', name: '村長', gx: 0, gy: 0, h: 2, img: VIL.e, talk: () => showDialog('村長', '薬草の村へようこそ。小さな村だが、ここの薬草は街の薬屋にも卸しておる。ゆっくり見ていきなされ。') },
-        { type: 'NPC', name: '薬草屋の店主', gx: 0, gy: 0, h: 2, img: VIL.b, talk: () => { meet('herb'); showDialog('薬草屋の店主', '軒先の束は、乾かしたての薬草だよ。傷にも熱にも効く。……最近は森のスライムのせいで、採れる量が減っちまってね。'); dialogNext = () => openShop('herb'); } },
-        { type: 'NPC', name: '畑仕事の村人', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('畑仕事の村人', '薬草は水を選ぶんだ。水車の川の水が、この辺りの薬草にはちょうどいい。……宿かい？ 村には無いよ。隣の町まで行きな。') }
+        { type: 'NPC', name: '村長', gx: 0, gy: 0, h: 2, img: VIL.e, sheet: 'mayor', talk: () => showDialog('村長', '薬草の村へようこそ。小さな村だが、ここの薬草は街の薬屋にも卸しておる。ゆっくり見ていきなされ。', 'mayor') },
+        { type: 'NPC', name: '薬草屋の店主', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'herb', talk: () => { meet('herb'); showDialog('薬草屋の店主', '軒先の束は、乾かしたての薬草だよ。傷にも熱にも効く。……最近は森のスライムのせいで、採れる量が減っちまってね。', 'herb'); dialogNext = () => openShop('herb'); } },
+        { type: 'NPC', name: '畑仕事の村人', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'farmer', talk: () => showDialog('畑仕事の村人', '薬草は水を選ぶんだ。水車の川の水が、この辺りの薬草にはちょうどいい。……宿かい？ 村には無いよ。隣の町まで行きな。', 'farmer') }
     ]
 };
 const LDEF = {
@@ -1534,13 +1534,20 @@ const soundBadge = document.getElementById('sound-badge');
 // 顔グラ：normal / angry / surprise / sad / smile
 const FACES = {};
 for (const [n, src] of Object.entries({"normal": "@@BLOB:image/webp:8d3cd035ab.webp@@", "angry": "@@BLOB:image/webp:170012f50f.webp@@", "surprise": "@@BLOB:image/webp:4b4e89d7fa.webp@@", "sad": "@@BLOB:image/webp:2b532162ab.webp@@", "smile": "@@BLOB:image/webp:354cea5f92.webp@@"})) { FACES[n] = src; new Image().src = src; }
-FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:e1c620d52c.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:c2be3a40d1.webp@@'; FACES.drunkard = '@@BLOB:image/webp:358570988c.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:473ee6f068.webp@@';
+FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:e1c620d52c.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:c2be3a40d1.webp@@'; FACES.trader = '@@BLOB:image/webp:5d1b0f6d9c.webp@@'; FACES.priest = '@@BLOB:image/webp:2cb9b6739c.webp@@'; FACES.laundry = '@@BLOB:image/webp:6c693ffaef.webp@@'; FACES.reader = '@@BLOB:image/webp:3cabcbcfaa.webp@@'; FACES.farmer = '@@BLOB:image/webp:b1b6984e89.webp@@'; FACES.mayor = '@@BLOB:image/webp:f89c354c6a.webp@@'; FACES.herb = '@@BLOB:image/webp:18570d9415.webp@@'; FACES.drunkard = '@@BLOB:image/webp:358570988c.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:473ee6f068.webp@@';
 const NPCSHEET = {};
 NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:439a71bbfd.png@@';
 NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:63f885c16c.png@@';
 NPCSHEET.kid = new Image(); NPCSHEET.kid.src = '@@BLOB:image/png:4f081980f8.png@@';
 NPCSHEET.gate = new Image(); NPCSHEET.gate.src = '@@BLOB:image/png:e36e86a36e.png@@';
 NPCSHEET.wood = new Image(); NPCSHEET.wood.src = '@@BLOB:image/png:afe08582da.png@@';
+NPCSHEET.trader = new Image(); NPCSHEET.trader.src = '@@BLOB:image/png:ad24e45072.png@@';
+NPCSHEET.priest = new Image(); NPCSHEET.priest.src = '@@BLOB:image/png:2a511a4ba1.png@@';
+NPCSHEET.laundry = new Image(); NPCSHEET.laundry.src = '@@BLOB:image/png:8e9079ad45.png@@';
+NPCSHEET.reader = new Image(); NPCSHEET.reader.src = '@@BLOB:image/png:e7423f013f.png@@';
+NPCSHEET.farmer = new Image(); NPCSHEET.farmer.src = '@@BLOB:image/png:5688f6dac2.png@@';
+NPCSHEET.mayor = new Image(); NPCSHEET.mayor.src = '@@BLOB:image/png:06d77a1abc.png@@';
+NPCSHEET.herb = new Image(); NPCSHEET.herb.src = '@@BLOB:image/png:8ab60a9ebf.png@@';
 NPCSHEET.drunk = new Image(); NPCSHEET.drunk.src = '@@BLOB:image/png:8b79e35b11.png@@';
 ['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:972bd49609.png@@' : '@@BLOB:image/png:93c1578be7.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
