@@ -1695,7 +1695,7 @@ function eqText(it) { const o = []; for (const [k, l] of [['atk', 'ATK'], ['mtk'
 const COMBO_TIME = [0.80, 0.70, 0.65];     // 各コンボでリングが重なるまでの秒数
 const COMBO_WINDOW = 0.14;                 // タイミング判定の許容（秒）
 const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、通常攻撃(24〜30)より低くなる
-const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:31c8a2b187.png@@' }) };   // 静止画の敵（戦闘とマップ共用）
+const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:997f2bab0f.png@@' }) };   // 静止画の敵（戦闘とマップ共用）
 const ENEMIES = {
     soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
     captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
@@ -1708,7 +1708,7 @@ const ENEMIES = {
     bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
     hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
     slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, color: ['#7fcf6a', '#2f7a45'], power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
-    bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 72, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
+    bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 58, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
     green: { name: 'もりスライム', hp: 100, size: 1,   color: ['#7fcf6a', '#2f7a45'], power: 10, gold: 35 },
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
     boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
@@ -2548,7 +2548,7 @@ function renderPic(now) {
         } else if (o.type === 'CHEST') {
             const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
         } else if (o.type === 'FBOSS') {   // 戦闘と同じ絵をそのまま置く（呼吸だけ動く）。背景に馴染むよう色を落とす
-            const im = fieldBear(); if (im) { const h = 190, w = h * im.width / im.height, b = 1 + Math.sin(now * 0.0022) * 0.015;
+            const im = fieldBear(); if (im) { const h = 150, w = h * im.width / im.height, b = 1 + Math.sin(now * 0.0022) * 0.015;
                 ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy + 2, w * 0.4, 14, 0, 0, 7); ctx.fill();
                 ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 8 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
         } else if (o.type === 'GATE') {
