@@ -946,7 +946,7 @@ const TOWNS = {
             { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
             { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, sheet: 'merchant', dir8: 1, talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。', 'merchant'); dialogNext = () => openShop('goods'); } },
             { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, sheet: 'smith', dir8: 0, talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。', 'smith'); dialogNext = () => openShop('smith'); } },
-            { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, talk: () => showDialog('子ども', 'ねえ、知ってる？ 市場の隅っこに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
+            { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, sheet: 'kid', talk: () => showDialog('子ども', 'ねえ、知ってる？ 市場の隅っこに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
             { type: 'CHEST', name: '宝箱', key: 'hal1', gx: 1.5, gy: 3.0, h: 2, loot: () => { flags.herbs = (flags.herbs ?? 3) + 3; return '宝箱を開けた。……やくそうを3つ手に入れた。'; } },
             { type: 'CHEST', name: '宝箱', key: 'hal2', gx: 12.4, gy: 11.4, h: 2, loot: () => { gold(300); return '宝箱を開けた。……300ゴート。しばらく食いつなげそうだ。'; } },
             { type: 'CHEST', name: '宝箱', key: 'hal3', gx: 3.0, gy: 12.4, h: 2, loot: () => { const P = PL(); if (!P.inv.includes('c4')) { P.inv.push('c4'); flags.newEq = 1; } return '市場裏の宝箱だ。……商人のお守りを手に入れた！ (そうびできる)'; } }
@@ -1538,6 +1538,7 @@ FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:ima
 const NPCSHEET = {};
 NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:439a71bbfd.png@@';
 NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:63f885c16c.png@@';
+NPCSHEET.kid = new Image(); NPCSHEET.kid.src = '@@BLOB:image/png:4f081980f8.png@@';
 ['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:972bd49609.png@@' : '@@BLOB:image/png:93c1578be7.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
 
