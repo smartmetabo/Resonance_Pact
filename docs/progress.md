@@ -299,3 +299,6 @@
 
 ## v0.62 酔っぱらい顔グラ
 - 酔っぱらい(宿屋)に顔グラ(drunkard_face_v2)。木こりベース全身(woodcutter_base.png, マゼンタ除去済み)を保存。
+
+## v0.63 木こりスプライト
+- 木こりに8方向スプライト(woodcutter_sheet, Muse修正版の2x GIFを64pxに戻して緑背景を除去)を適用。

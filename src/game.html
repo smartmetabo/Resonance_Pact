@@ -1045,7 +1045,7 @@ const FOREST = {
         poly: [[1000,1125],[1050,980],[990,860],[930,740],[820,660],[640,630],[500,570],[440,520],[470,470],[560,470],[640,520],[760,560],[900,545],[1050,540],[1230,520],[1330,480],[1470,400],[1620,300],[1730,190],[1790,190],[1790,260],[1700,380],[1620,500],[1500,590],[1380,660],[1230,740],[1180,860],[1190,980],[1160,1125]],
         pos: { '森の入口へ': [1090, 1100], '湿った窪地へ': [470, 462], '迷いの道へ': [1745, 200], '木こり': [780, 600] }, extraDef: [],
         make: () => [FOREST_GATE('森の入口へ', 'forest1', 1265, 400), FOREST_GATE('湿った窪地へ', 'forest3', 1780, 690), FOREST_GATE('迷いの道へ', 'forest6', 1030, 1000, { reset: 'mazeStep' }),
-            { type: 'NPC', name: '木こり', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('木こり', 'この先の沼は気味が悪くてな。……右の道は「迷いの道」だ。抜けた先には、でっかい熊のねぐらがある。腕に自信がなけりゃ近づかんほうがいい。\n同じ景色が延々と続いて、間違えると入口まで戻されちまう。俺の覚え方はこうだ。まず、苔の濃い「左」の道。次に、日の差す「右」の道。最後は、まっすぐ「中央」だ。……正しい道には、どんぐりが落ちてる。目印にするといい。\n……沼の奥の古い木の洞に、妙な抜け道があるなんて噂も聞くがね。', 'woodcutter') }] },
+            { type: 'NPC', name: '木こり', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'wood', talk: () => showDialog('木こり', 'この先の沼は気味が悪くてな。……右の道は「迷いの道」だ。抜けた先には、でっかい熊のねぐらがある。腕に自信がなけりゃ近づかんほうがいい。\n同じ景色が延々と続いて、間違えると入口まで戻されちまう。俺の覚え方はこうだ。まず、苔の濃い「左」の道。次に、日の差す「右」の道。最後は、まっすぐ「中央」だ。……正しい道には、どんぐりが落ちてる。目印にするといい。\n……沼の奥の古い木の洞に、妙な抜け道があるなんて噂も聞くがね。', 'woodcutter') }] },
     forest3: { name: '湿った窪地', src: '@@BLOB:image/webp:371e00dbbc.webp@@', spawn: [1780, 690],
         poly: [[388,270],[540,330],[850,400],[1160,460],[1400,580],[1700,620],[1960,640],[1960,740],[1700,730],[1400,690],[1160,560],[850,500],[600,440],[400,360],[340,300]],
         pos: { '分かれ道へ': [1930, 690], '木の洞': [430, 300] }, extraDef: [{ key: 'f3pond', x: 1000, y: 490 }],
@@ -1540,6 +1540,7 @@ NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:439a7
 NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:63f885c16c.png@@';
 NPCSHEET.kid = new Image(); NPCSHEET.kid.src = '@@BLOB:image/png:4f081980f8.png@@';
 NPCSHEET.gate = new Image(); NPCSHEET.gate.src = '@@BLOB:image/png:e36e86a36e.png@@';
+NPCSHEET.wood = new Image(); NPCSHEET.wood.src = '@@BLOB:image/png:5979ee9d9e.png@@';
 ['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:972bd49609.png@@' : '@@BLOB:image/png:93c1578be7.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
 
