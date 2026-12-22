@@ -987,7 +987,7 @@ TOWNS.inn = {
         { type: 'NPC', name: '宿屋の主人', gx: 0, gy: 0, h: 2, img: VIL.d, sheet: 'innkeeper', reach: 260, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になっただろう。階段の上は客室だ。夜更かしは程々にな。', 'innkeeper'); } },
         { type: 'NPC', name: '旅の商人', gx: 0, gy: 0, h: 2, img: VIL.b, talk: () => showDialog('旅の商人', '暖炉の前は特等席だよ。外は物騒だが、この宿の中だけは昔から変わらない。') },
         { type: 'NPC', name: '老兵', gx: 0, gy: 0, h: 2, img: VIL.c, sheet: 'veteran', talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。', 'veteran') },
-        { type: 'NPC', name: '酔っぱらい', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。') }
+        { type: 'NPC', name: '酔っぱらい', gx: 0, gy: 0, h: 2, img: VIL.a, talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。', 'drunkard') }
     ]
 };
 
@@ -1534,7 +1534,7 @@ const soundBadge = document.getElementById('sound-badge');
 // 顔グラ：normal / angry / surprise / sad / smile
 const FACES = {};
 for (const [n, src] of Object.entries({"normal": "@@BLOB:image/webp:8d3cd035ab.webp@@", "angry": "@@BLOB:image/webp:170012f50f.webp@@", "surprise": "@@BLOB:image/webp:4b4e89d7fa.webp@@", "sad": "@@BLOB:image/webp:2b532162ab.webp@@", "smile": "@@BLOB:image/webp:354cea5f92.webp@@"})) { FACES[n] = src; new Image().src = src; }
-FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:e1c620d52c.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:c2be3a40d1.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:473ee6f068.webp@@';
+FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:e1c620d52c.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:c2be3a40d1.webp@@'; FACES.drunkard = '@@BLOB:image/webp:358570988c.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:473ee6f068.webp@@';
 const NPCSHEET = {};
 NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:439a71bbfd.png@@';
 NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:63f885c16c.png@@';
