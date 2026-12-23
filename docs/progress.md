@@ -330,3 +330,8 @@
 - クオン/ロピック: 顔5種を新版に差替(旧laugh→smile系へ割当、sad→resolve、kuon angry→tsun)。野営地NPCを8方向シート化(NPCSHEET.kuon/ropikku)。戦闘・パーティ側は旧アニメのまま(後でMuseで統一)。
 - 木こり/酔っ払い: 肩まで入った顔グラに差替(正方形に余白パディング)。
 - assets: kuon/ropikku の faces v3・8dirシート・全身参考画像を保存。
+
+## v0.71 (2026-12-23) 荷馬車の商人＋NPCセリフ一覧
+- 隊商の商人: 8方向ドット(NPCSHEET.wagon)＋顔(FACES.caravan)を追加。序章の商人セリフ3行にも顔を付与。
+- **NPCセリフをデータ化**: `src/npc_lines.json`（19人）。ゲームは `npcSay(id, key)` で読む。join.py に `@@JSON:file@@` トークンを追加。
+- `tools/npc_md.py` で読む用の `docs/npc_dialogue.md` を自動生成。セリフ修正は JSON の `lines` を書き換えるだけ。

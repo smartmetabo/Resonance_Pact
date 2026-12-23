@@ -852,7 +852,7 @@ const interactables = [
         gx: 4.5,
         gy: 4.5,
         h: 2,
-        img: knightSpriteImg,
+        sheet: 'wagon',
         talk: () => talkMerchant()
     },
     {
@@ -871,7 +871,7 @@ const interactables = [
         gy: 7.0,
         h: 2,
         sheet: 'ropikku',
-        talk: () => showDialog('ロピック', flags.c1a && !flags.c1b ? 'まずは商人に挨拶してこい。荷馬車のそばだ。' : '気ぃ抜くなよ。', 'ropikku_normal')
+        talk: () => npcSay('団長ロピック', flags.c1a && !flags.c1b ? 'before_merchant' : 'default')
     },
     {
         type: 'NPC',
@@ -880,7 +880,7 @@ const interactables = [
         gy: 7.2,
         h: 2,
         sheet: 'kuon',
-        talk: () => showDialog('クオン', 'さっさと行ってきなさいよ。のんびりしてると日が暮れるわ。', 'kuon_normal')
+        talk: () => npcSay('クオン')
     },
     {
         type: 'CHEST',
@@ -943,10 +943,10 @@ const TOWNS = {
             { type: 'GATE', name: '街道へ', gx: 7.0, gy: 13.55, h: 2, to: 'camp', tx: 1640, ty: 980 },
             { type: 'GATE', name: 'ハルデン2へ', gx: 0, gy: 0, h: 2, to: 'haruden2', tx: 1560, ty: 650, r: 55 },
             { type: 'GATE', name: '宿屋へ', gx: 0, gy: 0, h: 2, to: 'inn', tx: 1000, ty: 720, r: 55 },
-            { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, sheet: 'gate', talk: () => showDialog('門番', flags.done ? 'あの夜から、北の街道を通る者は減った。あんたたちは無事で何よりだ。' : 'ここは国境の町ハルデンだ。物騒な噂が絶えん。気をつけろよ。') },
-            { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, sheet: 'merchant', dir8: 1, talk: () => { meet('goods'); showDialog('よろず屋', 'いらっしゃい！ 薬から旅の小物まで、何でも扱ってるよ。素材の買い取りもやってる。', 'merchant'); dialogNext = () => openShop('goods'); } },
-            { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, sheet: 'smith', dir8: 0, talk: () => { meet('smith'); showDialog('鍛冶屋', '武器も防具も、うちで買えるし打ってやれる。素材と金があれば、市販品より良い物を作ってやるぞ。', 'smith'); dialogNext = () => openShop('smith'); } },
-            { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, sheet: 'kid', talk: () => showDialog('子ども', 'ねえ、知ってる？ 市場の隅っこに、キラキラ光る箱があるんだって！ ぼくは怖くて近づけないけど。') },
+            { type: 'NPC', name: '門番', gx: 5.4, gy: 11.6, h: 2, img: VIL.a, sheet: 'gate', talk: () => npcSay('門番', flags.done ? 'after_clear' : 'default') },
+            { type: 'NPC', name: 'よろず屋', gx: 8.7, gy: 4.5, h: 2, img: VIL.b, sheet: 'merchant', dir8: 1, talk: () => { meet('goods'); npcSay('よろず屋'); dialogNext = () => openShop('goods'); } },
+            { type: 'NPC', name: '鍛冶屋', gx: 9.6, gy: 7.6, h: 2, img: VIL.d, sheet: 'smith', dir8: 0, talk: () => { meet('smith'); npcSay('鍛冶屋'); dialogNext = () => openShop('smith'); } },
+            { type: 'NPC', name: '子ども', gx: 7.4, gy: 8.6, h: 2, img: VIL.e, sheet: 'kid', talk: () => npcSay('子ども') },
             { type: 'CHEST', name: '宝箱', key: 'hal1', gx: 1.5, gy: 3.0, h: 2, loot: () => { flags.herbs = (flags.herbs ?? 3) + 3; return '宝箱を開けた。……やくそうを3つ手に入れた。'; } },
             { type: 'CHEST', name: '宝箱', key: 'hal2', gx: 12.4, gy: 11.4, h: 2, loot: () => { gold(300); return '宝箱を開けた。……300ゴート。しばらく食いつなげそうだ。'; } },
             { type: 'CHEST', name: '宝箱', key: 'hal3', gx: 3.0, gy: 12.4, h: 2, loot: () => { const P = PL(); if (!P.inv.includes('c4')) { P.inv.push('c4'); flags.newEq = 1; } return '市場裏の宝箱だ。……商人のお守りを手に入れた！ (そうびできる)'; } }
@@ -967,9 +967,9 @@ TOWNS.haruden2 = {
     },
     make: () => [
         { type: 'GATE', name: '広場へ', gx: 0, gy: 0, h: 2, to: 'haruden', tx: 560, ty: 300, r: 70 },
-        { type: 'NPC', name: '神父', gx: 0, gy: 0, h: 2, img: VIL.e, sheet: 'priest', talk: () => showDialog('神父', flags.pact1 ? '風と獣の盟約……古い礼拝堂の記録にも、その名が残っている。祈りは、いつでも歓迎しよう。' : 'この礼拝堂は、国境の町の人々が静かに祈る場所だ。旅人よ、好きなだけ休んでいくといい。', 'priest') },
-        { type: 'NPC', name: '洗濯する女', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'laundry', talk: () => showDialog('洗濯する女', '水路の水はきれいなのよ。……でも最近、上流から流れてくる物が増えてね。木箱とか、折れた旗とか。', 'laundry') },
-        { type: 'NPC', name: '本を読む老人', gx: 0, gy: 0, h: 2, img: VIL.c, sheet: 'reader', talk: () => showDialog('本を読む老人', 'この橋は三百年前に架けられたものでな。戦争が三度あっても、壊れなかった。……四度目がなければいいが。', 'reader') }
+        { type: 'NPC', name: '神父', gx: 0, gy: 0, h: 2, img: VIL.e, sheet: 'priest', talk: () => npcSay('神父', flags.pact1 ? 'after_pact' : 'default') },
+        { type: 'NPC', name: '洗濯する女', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'laundry', talk: () => npcSay('洗濯する女') },
+        { type: 'NPC', name: '本を読む老人', gx: 0, gy: 0, h: 2, img: VIL.c, sheet: 'reader', talk: () => npcSay('本を読む老人') }
     ]
 };
 TOWNS.inn = {
@@ -984,10 +984,10 @@ TOWNS.inn = {
     },
     make: () => [
         { type: 'GATE', name: '外へ', gx: 0, gy: 0, h: 2, to: 'haruden', tx: 1690, ty: 660, r: 60 },
-        { type: 'NPC', name: '宿屋の主人', gx: 0, gy: 0, h: 2, img: VIL.d, sheet: 'innkeeper', reach: 260, talk: () => { meet('inn'); runHeal(); showDialog('宿屋の主人', 'ゆっくり休んでいきな。……さあ、元気になっただろう。階段の上は客室だ。夜更かしは程々にな。', 'innkeeper'); } },
-        { type: 'NPC', name: '旅の商人', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'trader', talk: () => showDialog('旅の商人', '暖炉の前は特等席だよ。外は物騒だが、この宿の中だけは昔から変わらない。', 'trader') },
-        { type: 'NPC', name: '老兵', gx: 0, gy: 0, h: 2, img: VIL.c, sheet: 'veteran', talk: () => showDialog('老兵', flags.pact1 ? '風と、獣と、盟約か……。わしの若い頃にも、そんな伝説があったわい。' : '最近、夜になると空の月が欠けて見える。昔の言い伝えでは、黒い月は王の災いを告げるそうだ。', 'veteran') },
-        { type: 'NPC', name: '酔っぱらい', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'drunk', talk: () => showDialog('酔っぱらい', 'ういー……最近よぉ、目が笑ってねぇやつらが増えたんだ。ずっとニコニコしてんだぜ……気味が悪ぃ……。', 'drunkard') }
+        { type: 'NPC', name: '宿屋の主人', gx: 0, gy: 0, h: 2, img: VIL.d, sheet: 'innkeeper', reach: 260, talk: () => { meet('inn'); runHeal(); npcSay('宿屋の主人'); } },
+        { type: 'NPC', name: '旅の商人', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'trader', talk: () => npcSay('旅の商人') },
+        { type: 'NPC', name: '老兵', gx: 0, gy: 0, h: 2, img: VIL.c, sheet: 'veteran', talk: () => npcSay('老兵', flags.pact1 ? 'after_pact' : 'default') },
+        { type: 'NPC', name: '酔っぱらい', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'drunk', talk: () => npcSay('酔っぱらい') }
     ]
 };
 
@@ -1045,7 +1045,7 @@ const FOREST = {
         poly: [[1000,1125],[1050,980],[990,860],[930,740],[820,660],[640,630],[500,570],[440,520],[470,470],[560,470],[640,520],[760,560],[900,545],[1050,540],[1230,520],[1330,480],[1470,400],[1620,300],[1730,190],[1790,190],[1790,260],[1700,380],[1620,500],[1500,590],[1380,660],[1230,740],[1180,860],[1190,980],[1160,1125]],
         pos: { '森の入口へ': [1090, 1100], '湿った窪地へ': [470, 462], '迷いの道へ': [1745, 200], '木こり': [780, 600] }, extraDef: [],
         make: () => [FOREST_GATE('森の入口へ', 'forest1', 1265, 400), FOREST_GATE('湿った窪地へ', 'forest3', 1780, 690), FOREST_GATE('迷いの道へ', 'forest6', 1030, 1000, { reset: 'mazeStep' }),
-            { type: 'NPC', name: '木こり', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'wood', talk: () => showDialog('木こり', 'この先の沼は気味が悪くてな。……右の道は「迷いの道」だ。抜けた先には、でっかい熊のねぐらがある。腕に自信がなけりゃ近づかんほうがいい。\n同じ景色が延々と続いて、間違えると入口まで戻されちまう。俺の覚え方はこうだ。まず、苔の濃い「左」の道。次に、日の差す「右」の道。最後は、まっすぐ「中央」だ。……正しい道には、どんぐりが落ちてる。目印にするといい。\n……沼の奥の古い木の洞に、妙な抜け道があるなんて噂も聞くがね。', 'woodcutter') }] },
+            { type: 'NPC', name: '木こり', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'wood', talk: () => npcSay('木こり') }] },
     forest3: { name: '湿った窪地', src: '@@BLOB:image/webp:371e00dbbc.webp@@', spawn: [1780, 690],
         poly: [[388,270],[540,330],[850,400],[1160,460],[1400,580],[1700,620],[1960,640],[1960,740],[1700,730],[1400,690],[1160,560],[850,500],[600,440],[400,360],[340,300]],
         pos: { '分かれ道へ': [1930, 690], '木の洞': [430, 300] }, extraDef: [{ key: 'f3pond', x: 1000, y: 490 }],
@@ -1085,9 +1085,9 @@ TOWNS.herb = {
     },
     make: () => [
         { type: 'GATE', name: '街道へ', gx: 0, gy: 0, h: 2, to: 'road3', tx: 1820, ty: 800, r: 80 },
-        { type: 'NPC', name: '村長', gx: 0, gy: 0, h: 2, img: VIL.e, sheet: 'mayor', talk: () => showDialog('村長', '薬草の村へようこそ。小さな村だが、ここの薬草は街の薬屋にも卸しておる。ゆっくり見ていきなされ。', 'mayor') },
-        { type: 'NPC', name: '薬草屋の店主', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'herb', talk: () => { meet('herb'); showDialog('薬草屋の店主', '軒先の束は、乾かしたての薬草だよ。傷にも熱にも効く。……最近は森のスライムのせいで、採れる量が減っちまってね。', 'herb'); dialogNext = () => openShop('herb'); } },
-        { type: 'NPC', name: '畑仕事の村人', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'farmer', talk: () => showDialog('畑仕事の村人', '薬草は水を選ぶんだ。水車の川の水が、この辺りの薬草にはちょうどいい。……宿かい？ 村には無いよ。隣の町まで行きな。', 'farmer') }
+        { type: 'NPC', name: '村長', gx: 0, gy: 0, h: 2, img: VIL.e, sheet: 'mayor', talk: () => npcSay('村長') },
+        { type: 'NPC', name: '薬草屋の店主', gx: 0, gy: 0, h: 2, img: VIL.b, sheet: 'herb', talk: () => { meet('herb'); npcSay('薬草屋の店主'); dialogNext = () => openShop('herb'); } },
+        { type: 'NPC', name: '畑仕事の村人', gx: 0, gy: 0, h: 2, img: VIL.a, sheet: 'farmer', talk: () => npcSay('畑仕事の村人') }
     ]
 };
 const LDEF = {
@@ -1538,7 +1538,7 @@ const soundBadge = document.getElementById('sound-badge');
 // 顔グラ：normal / angry / surprise / sad / smile
 const FACES = {};
 for (const [n, src] of Object.entries({"normal": "@@BLOB:image/webp:8d3cd035ab.webp@@", "angry": "@@BLOB:image/webp:170012f50f.webp@@", "surprise": "@@BLOB:image/webp:4b4e89d7fa.webp@@", "sad": "@@BLOB:image/webp:2b532162ab.webp@@", "smile": "@@BLOB:image/webp:354cea5f92.webp@@"})) { FACES[n] = src; new Image().src = src; }
-FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:e1c620d52c.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:c2be3a40d1.webp@@'; FACES.trader = '@@BLOB:image/webp:5d1b0f6d9c.webp@@'; FACES.priest = '@@BLOB:image/webp:2cb9b6739c.webp@@'; FACES.laundry = '@@BLOB:image/webp:6c693ffaef.webp@@'; FACES.reader = '@@BLOB:image/webp:3cabcbcfaa.webp@@'; FACES.farmer = '@@BLOB:image/webp:b1b6984e89.webp@@'; FACES.mayor = '@@BLOB:image/webp:f89c354c6a.webp@@'; FACES.herb = '@@BLOB:image/webp:18570d9415.webp@@'; FACES.drunkard = '@@BLOB:image/webp:111d1bfb6d.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:25cf4b2dea.webp@@';
+FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:e1c620d52c.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:c2be3a40d1.webp@@'; FACES.trader = '@@BLOB:image/webp:5d1b0f6d9c.webp@@'; FACES.priest = '@@BLOB:image/webp:2cb9b6739c.webp@@'; FACES.laundry = '@@BLOB:image/webp:6c693ffaef.webp@@'; FACES.reader = '@@BLOB:image/webp:3cabcbcfaa.webp@@'; FACES.farmer = '@@BLOB:image/webp:b1b6984e89.webp@@'; FACES.mayor = '@@BLOB:image/webp:f89c354c6a.webp@@'; FACES.herb = '@@BLOB:image/webp:18570d9415.webp@@'; FACES.drunkard = '@@BLOB:image/webp:111d1bfb6d.webp@@'; FACES.caravan = '@@BLOB:image/webp:74ea48fd47.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:25cf4b2dea.webp@@';
 const NPCSHEET = {};
 NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:439a71bbfd.png@@';
 NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:63f885c16c.png@@';
@@ -1555,9 +1555,18 @@ NPCSHEET.herb = new Image(); NPCSHEET.herb.src = '@@BLOB:image/png:8ab60a9ebf.pn
 NPCSHEET.jimini = new Image(); NPCSHEET.jimini.src = '@@BLOB:image/png:f936ebbfc5.png@@';
 NPCSHEET.ropikku = new Image(); NPCSHEET.ropikku.src = '@@BLOB:image/png:e2893b609e.png@@';
 NPCSHEET.kuon = new Image(); NPCSHEET.kuon.src = '@@BLOB:image/png:3e1e0706c8.png@@';
+NPCSHEET.wagon = new Image(); NPCSHEET.wagon.src = '@@BLOB:image/png:19ff528a49.png@@';
 NPCSHEET.drunk = new Image(); NPCSHEET.drunk.src = '@@BLOB:image/png:8b79e35b11.png@@';
 ['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:972bd49609.png@@' : '@@BLOB:image/png:93c1578be7.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
+
+// ---- NPCのセリフ（src/npc_lines.json が元データ。docs/npc_dialogue.md は tools/npc_md.py で自動生成）----
+const NPC_LINES = @@JSON:npc_lines.json@@;
+function npcSay(id, key) {
+    const n = NPC_LINES[id]; if (!n) return;
+    const t = n.lines[key || 'default'] ?? n.lines.default;
+    showDialog(n.name || id, t, n.face || undefined);
+}
 
 function showDialog(speaker, text, face) {
     gameState.mode = 'DIALOG';
@@ -3653,8 +3662,8 @@ const CHAPTERS = {
         { fn: () => { flags.c1a = 1; setGoal('隊商の商人と話す'); } }
     ],
     [
-        {"say": "商人", "t": "アルゴ傭兵団の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。"},
-        {"say": "商人", "t": "報酬は前金で半分、残りは町に着いてからだ。……頼んだぞ。"},
+        {"say": "商人", "t": "アルゴ傭兵団の方々か。助かるよ。荷を国境の町まで、無事に届けてくれ。", "f": "caravan"},
+        {"say": "商人", "t": "報酬は前金で半分、残りは町に着いてからだ。……頼んだぞ。", "f": "caravan"},
         {"say": "クロド", "t": "……承知した。", "f": "normal"},
         {"fade": "out", "ms": 600},
         {"card": "街道", "ms": 1600},
@@ -3680,7 +3689,7 @@ const CHAPTERS = {
         {"card": "", "ms": 300},
         { fn: () => setEvBg("inn", 0.1) },
         {"fade": "in", "ms": 700},
-        {"say": "商人", "t": "無事に着いた。礼を言う。……そうだ、最近は街道が物騒でな。北から兵が増えている。"},
+        {"say": "商人", "t": "無事に着いた。礼を言う。……そうだ、最近は街道が物騒でな。北から兵が増えている。", "f": "caravan"},
         {"say": "ロピック", "t": "帝国か。徴発の季節には、まだ早いな。", "f": "ropikku_normal"},
         {"say": "メエタ", "t": "団長ぉ、難しい顔してないで、飲みましょうよぉ。ついでにお肉も……。", "f": "meeta_normal"},
         {"say": "ジミニ", "t": "ほら、ご飯！ 俺のおごりです！", "f": "jimini_smile"},
@@ -3946,16 +3955,16 @@ function runChapter(n) {
     runSteps(steps, () => { if (n === 1 && flags.c1a && !flags.c1b) return; nextChapter(n); });
 }
 function talkMerchant() {
-    if (flags.done) return showDialog('商人', '……あの日のことは、忘れられんよ。あんたたちのおかげで、荷は無事だった。');
+    if (flags.done) return npcSay('隊商の商人', 'after_clear');
     if (flags.ch === 1 && flags.c1a && !flags.c1b) {
         flags.c1b = 1; setGoal('');
         return runSteps(CHAPTERS[1].parts[1], () => nextChapter(1));
     }
-    showDialog('商人', '頼んだぞ。荷が無事なら、報酬は弾む。');
+    npcSay('隊商の商人');
 }
 function talkElio() {
-    if (flags.c1a && !flags.c1b) return showDialog(E, '商人なら荷馬車のそばだ。愛想よくな！ 顔つきが悪いと、依頼主がビビるぞ。', 'jimini_smile');
-    showDialog(E, 'ん？ どうした？', 'jimini_smile');
+    if (flags.c1a && !flags.c1b) return npcSay('ジミニ', 'before_merchant');
+    npcSay('ジミニ');
 }
 
 // セーブ内容に合わせて、ワールドの状態を整える
