@@ -17,3 +17,8 @@
 - 台本 `CHAPTERS` は `src/js/99a_chapters_data.js`（`tools/chapters.py` の出力とは現在ずれがある。台詞は直接このファイルを直す）。
 - `tools/split.py`（単体HTML→分解）は旧構成用。使わない。
 - ファイル一覧: 10_audio / 20_state_grid / 30_sprites_objects / 40_towns_maps / 50_ground_npcsheets / 55_npc_lines / 60_battle_base_status / 70_battle_commands / 80_title_save_events / 85_screens / 88_render / 90_map_editor / 92_menu / 94_shop_craft / 96_events / 97_cine / 98_sprites_npcs / 99a_chapters_data / 99_chapters
+
+## 顔グラ幅チェック（2026-12-25 ミュゼ確認）
+- 荷馬車の商人: 修正版 `assets/characters/npc/wagon_merchant_face_v2.webp`（192×224、背景RGB(202,197,168)）を素材側で確認し、違和感なしでOK。`FACES.caravan` の埋め込みblob `src/blobs/c2c207979f.webp` と同一ファイルであることも確認済み。置換は完了しているので、Claude側の追加作業はなし。次回ビルド・公開反映時にそのまま使ってほしい。
+- 木こり: `assets/characters/npc/woodcutter_face_v5.webp`（192×224）も `FACES.woodcutter` のblob `src/blobs/25739b8139.webp` と同一。斧刃の左端は96×112換算でx=3と余白があり、`#dialog-face`（幅72px・高さauto=84px）では全面表示されるため画面端では切れない。ただしユーザーは斧刃の直線感が気になるとのことなので、素材側で全体を右へ2px（96換算）寄せた候補を提示して確認中。採用が決まるまでは現行v5のまま触らないでほしい。決まったら素材側から連絡する。
+- PR #2（戦闘UI段階2＋顔グラ切れ修正）のマージを確認済み。
