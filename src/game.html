@@ -1558,7 +1558,9 @@ const NPCFR = {};
 function npcFrame(key, ix) {
     const im = NPCSHEET[key]; if (!im || !im.complete || !im.naturalWidth || !im.naturalHeight) return null;
     const cs = im.naturalHeight, k = key + ':' + ix + ':' + cs + ':' + im.naturalWidth; let c = NPCFR[k]; if (c) return c;
-    c = document.createElement('canvas'); c.width = c.height = cs + 2; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, ix * cs, 0, cs, cs, 1, 1, cs, cs);
+    c = document.createElement('canvas'); c.width = c.height = cs + 2; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(im, ix * cs, 0, cs, cs, 1, 1, cs, cs);
+    // Firefox系でデコード結果が捨てられた状態だと空白が焼き付く。空白ならキャッシュせず次フレームで再試行する
+    try { const d = g.getImageData(1, 1, cs, cs).data; let any = false; for (let i = 3; i < d.length; i += 64) if (d[i]) { any = true; break; } if (!any) { if (im.decode) im.decode().catch(() => {}); return null; } } catch (e) {}
     c._cs = cs; return (NPCFR[k] = c);
 }
 function drawNpcFrame(ctx, key, ix, x, y, size) {   // x,y = 左上、size = 表示サイズ
