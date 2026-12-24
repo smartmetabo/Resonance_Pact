@@ -1785,7 +1785,7 @@ const ENEMIES = {
 
 const BACKHERO = new Image(); BACKHERO.src = '@@BLOB:image/png:9363b2bd7c.png@@';   // 仮素材: クロド後ろ姿の待機
 const BG = {};
-for (const [n, src] of Object.entries({"town": "@@BLOB:image/jpeg:876b2fbc50.jpg@@", "ruins": "@@BLOB:image/jpeg:e2761c1353.jpg@@", "forest": "@@BLOB:image/jpeg:b941259113.jpg@@", "grass": "@@BLOB:image/jpeg:c0ec9dcc84.jpg@@", "camp": "@@BLOB:image/png:0044b759f1.png@@", "highway": "@@BLOB:image/png:a079672286.png@@", "inn": "@@BLOB:image/png:7b90f16704.png@@", "village": "@@BLOB:image/png:60f9a329f8.png@@", "nroad": "@@BLOB:image/png:f698811183.png@@", "fort": "@@BLOB:image/png:aa13e25eb5.png@@", "church": "@@BLOB:image/png:e48a94f9f2.png@@", "imperial": "@@BLOB:image/png:8644d6c702.png@@", "throne": "@@BLOB:image/png:cf9d7f01ba.png@@"})) { BG[n] = new Image(); BG[n].src = src; }
+for (const [n, src] of Object.entries({"road": "@@BLOB:image/webp:1a77ecc271.webp@@", "town": "@@BLOB:image/jpeg:876b2fbc50.jpg@@", "ruins": "@@BLOB:image/jpeg:e2761c1353.jpg@@", "forest": "@@BLOB:image/jpeg:b941259113.jpg@@", "grass": "@@BLOB:image/jpeg:c0ec9dcc84.jpg@@", "camp": "@@BLOB:image/png:0044b759f1.png@@", "highway": "@@BLOB:image/png:a079672286.png@@", "inn": "@@BLOB:image/png:7b90f16704.png@@", "village": "@@BLOB:image/png:60f9a329f8.png@@", "nroad": "@@BLOB:image/png:f698811183.png@@", "fort": "@@BLOB:image/png:aa13e25eb5.png@@", "church": "@@BLOB:image/png:e48a94f9f2.png@@", "imperial": "@@BLOB:image/png:8644d6c702.png@@", "throne": "@@BLOB:image/png:cf9d7f01ba.png@@"})) { BG[n] = new Image(); BG[n].src = src; }
 const NORMAL_BGS = ['grass', 'forest', 'town'];
 
 let PP = { n: 1, a: -1, g: -1 };   // パーティ並び: 人数 / ジミニの枠 / ゲストの枠
@@ -1800,7 +1800,7 @@ function pickEncounter() {
     const m = (typeof CUR === 'string' && CUR) || '';
     const T = (m === 'camp' || m.startsWith('road')) ? [['wolf', 3], ['boar', 2]]
         : m.startsWith('forest') ? [['green', 3], ['wasp', 2], ['shroom', 2], ['wolf', 1]] : [['green', 1]];
-    ENC_BG = m.startsWith('forest') ? 'forest' : (m === 'camp' || m.startsWith('road')) ? 'grass' : null;
+    ENC_BG = m.startsWith('forest') ? 'forest' : (m === 'camp' || m.startsWith('road')) ? 'road' : null;
     let r = Math.random() * T.reduce((t, x) => t + x[1], 0);
     for (const [k, w] of T) { if ((r -= w) < 0) return k; }
     return T[0][0];
@@ -2434,7 +2434,7 @@ function drawSlime(f, ground) {
 
 document.getElementById('debug-battle-btn').addEventListener('click', () => {
     sound.init();
-    if (gameState.mode === 'FIELD') startBattle();
+    if (gameState.mode === 'FIELD') startBattle(pickEncounter());
 });
 document.getElementById('debug-boss-btn').addEventListener('click', () => {
     sound.init();
