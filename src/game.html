@@ -1753,6 +1753,10 @@ const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、�
 const ACORN_IMG = ['@@BLOB:image/png:64c9d2b88b.png@@', '@@BLOB:image/png:8a31778f2d.png@@', '@@BLOB:image/png:a32ef831d1.png@@'].map(src => Object.assign(new Image(), { src }));   // 迷いの道のどんぐり（assets/objects/）
 const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:997f2bab0f.png@@' }),
     slime: Object.assign(new Image(), { src: '@@BLOB:image/png:f2d6848963.png@@' }),
+    wolf: Object.assign(new Image(), { src: '@@BLOB:image/png:969b06731c.png@@' }),
+    boar: Object.assign(new Image(), { src: '@@BLOB:image/png:4c0197c663.png@@' }),
+    wasp: Object.assign(new Image(), { src: '@@BLOB:image/png:685ad630fa.png@@' }),
+    shroom: Object.assign(new Image(), { src: '@@BLOB:image/png:ad01478031.png@@' }),
     lava: Object.assign(new Image(), { src: '@@BLOB:image/png:b70dcc7a60.png@@' }),
     treasure: Object.assign(new Image(), { src: '@@BLOB:image/png:54c60b5fbf.png@@' }) };   // 静止画の敵（戦闘とマップ共用）
 const ENEMIES = {
@@ -1769,6 +1773,10 @@ const ENEMIES = {
     slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 64, power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
     bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 58, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
     green: { name: 'もりスライム', hp: 100, size: 1, imgRef: 'slime', imgH: 64, power: 10, gold: 35 },
+    wolf:  { name: 'オオカミ', hp: 90, size: 1, imgRef: 'wolf', imgH: 70, power: 11, gold: 30, pack: 0.4 },
+    boar:  { name: '大イノシシ', hp: 150, size: 1, imgRef: 'boar', imgH: 90, power: 14, gold: 45 },
+    wasp:  { name: '大蜂', hp: 70, size: 1, imgRef: 'wasp', imgH: 62, power: 10, gold: 28, weak: 'fire', pack: 0.3 },
+    shroom: { name: '毒キノコ', hp: 120, size: 1, imgRef: 'shroom', imgH: 74, power: 9, gold: 38, weak: 'fire' },
     lava:  { name: 'ラヴァスライム', hp: 150, size: 1, imgRef: 'lava', imgH: 84, power: 14, gold: 60 },        // 溶岩系マップ用（未配置）
     treasure: { name: 'トレジャースライム', hp: 320, size: 1, imgRef: 'treasure', imgH: 92, power: 20, gold: 200, boss: true },   // 宝・遺跡系マップ用（未配置）
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
@@ -1786,6 +1794,17 @@ function layout() {
     return { W, H, hx: X(0), hy: y, ax: X(Math.max(0, PP.a)), ay: y, gx: X(Math.max(0, PP.g)), gy: y, fx: W * 0.50, fy: H * 0.37 };   // 上=敵、下=味方を横並び
 }
 
+// 歩数エンカウントで出る敵（マップ別）。街道・野営地=獣、森=スライム/蜂/キノコ/狼
+let ENC_BG = null;
+function pickEncounter() {
+    const m = (typeof CUR === 'string' && CUR) || '';
+    const T = (m === 'camp' || m.startsWith('road')) ? [['wolf', 3], ['boar', 2]]
+        : m.startsWith('forest') ? [['green', 3], ['wasp', 2], ['shroom', 2], ['wolf', 1]] : [['green', 1]];
+    ENC_BG = m.startsWith('forest') ? 'forest' : (m === 'camp' || m.startsWith('road')) ? 'grass' : null;
+    let r = Math.random() * T.reduce((t, x) => t + x[1], 0);
+    for (const [k, w] of T) { if ((r -= w) < 0) return k; }
+    return T[0][0];
+}
 function startBattle(kind) {
     gameState.mode = 'BATTLE';
     gameState.input.active = false;
@@ -1797,7 +1816,7 @@ function startBattle(kind) {
     setTimeout(() => { flashOverlay.style.opacity = '0'; }, 150);
     battleScreen.style.display = 'block';
     battlePad.style.display = 'flex';
-    const e = ENEMIES[kind] || ENEMIES.green;
+    const e0 = ENEMIES[kind] || ENEMIES.green, e = (e0.pack && !e0.count && Math.random() < e0.pack) ? Object.assign({}, e0, { count: 2 }) : e0;   // 群れで出る敵は一定確率で2体
     sound.stopBgm(0.2);
     sound.startBgm(e.bgm || (e.boss ? 'boss' : 'normal'));
     { const ha = !(typeof flags !== 'undefined' && flags.done), hg = !!e.guest; PP = { n: 1 + (ha ? 1 : 0) + (hg ? 1 : 0), a: ha ? 1 : -1, g: hg ? (ha ? 2 : 1) : -1 }; }
@@ -1805,14 +1824,14 @@ function startBattle(kind) {
     B = {
         t: 0, over: null, overT: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
         msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
-        bg: e.bg || (e.boss ? 'ruins' : NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)]),
+        bg: e.bg || (e.boss ? 'ruins' : (ENC_BG || NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)])),
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
         hero: { x: L.hx, y: L.hy, anim: 'idle', fi: 0, flip: true, ghosts: [] },
         ally: (typeof flags !== 'undefined' && !flags.done) ? { x: L.ax, y: L.ay, anim: 'idle', fi: 0, arrow: null } : null,
         guest: e.guest ? { x: L.gx, y: L.gy, anim: 'idle_se', fi: 0 } : null,
         foe: Object.assign({ x: L.fx, y: L.fy, ox: 0, oy: 0, dir: 1, anim: 'idle', fi: 0, state: 'walk', st: 0, flash: 0, lift: 0, max: e.hp }, e)
     };
-    B.foes = [B.foe];
+    B.foes = [B.foe]; ENC_BG = null;
     const n = e.count || 1, XS = { 1: [0], 2: [-72, 72], 3: [-108, 0, 108] }[Math.min(3, n)], YS = { 1: [0], 2: [0, 0], 3: [10, -8, 10] }[Math.min(3, n)];
     B.foe.size = (e.size || 1) * (n > 1 ? 0.85 : 1.25); B.foe.ox = XS[0]; B.foe.oy = YS[0];
     for (let i = 1; i < n; i++) B.foes.push(Object.assign({}, B.foe, { ox: XS[i], oy: YS[i], st: i * 0.7 }));
@@ -2660,7 +2679,7 @@ function animate(now) {
                 if (picWalk(P.gx + ux * sp, P.gy)) P.gx += ux * sp;
                 if (picWalk(P.gx, P.gy + uy * sp)) P.gy += uy * sp;
                 P.stepDistance += Math.hypot(P.gx - ox, P.gy - oy);
-                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && (CUR === 'camp' || CUR.startsWith('road') || CUR.startsWith('forest') && CUR !== 'forest5') && !MEDIT.on && Math.random() < 0.45) startBattle(); }
+                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && (CUR === 'camp' || CUR.startsWith('road') || CUR.startsWith('forest') && CUR !== 'forest5') && !MEDIT.on && Math.random() < 0.45) startBattle(pickEncounter()); }
             }
             mx = my = 0;
         }
@@ -2700,7 +2719,7 @@ function animate(now) {
             if (gameState.player.stepDistance > 12) {
                 gameState.player.stepDistance = 0;
                 if (flags.done && CUR === 'camp' && Math.random() < 0.45) {
-                    startBattle();
+                    startBattle(pickEncounter());
                 }
             }
         }
