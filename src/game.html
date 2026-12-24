@@ -413,7 +413,7 @@
         <!-- 会話・メッセージウィンドウ（下の操作エリアに固定表示） -->
         <div id="dialog-box" class="hidden speech-window p-3.5 text-sm leading-relaxed">
             <div style="display:flex;gap:10px;align-items:flex-start">
-                <img id="dialog-face" alt="" hidden style="width:72px;height:72px;flex:none;border:2px solid #6b4a1e;background:#2a2118;image-rendering:pixelated;object-fit:cover">
+                <img id="dialog-face" alt="" hidden style="width:72px;height:auto;max-height:90px;flex:none;border:2px solid #6b4a1e;background:#2a2118;image-rendering:pixelated;object-fit:cover;object-position:50% 0">
                 <div style="flex:1;min-width:0">
                     <div id="dialog-speaker" class="text-amber-900 font-bold text-xs mb-1 border-b border-amber-900/20 pb-0.5">村人</div>
                     <div id="dialog-text" class="font-medium"></div>
@@ -1538,12 +1538,12 @@ const soundBadge = document.getElementById('sound-badge');
 // 顔グラ：normal / angry / surprise / sad / smile
 const FACES = {};
 for (const [n, src] of Object.entries({"normal": "@@BLOB:image/webp:8d3cd035ab.webp@@", "angry": "@@BLOB:image/webp:170012f50f.webp@@", "surprise": "@@BLOB:image/webp:4b4e89d7fa.webp@@", "sad": "@@BLOB:image/webp:2b532162ab.webp@@", "smile": "@@BLOB:image/webp:354cea5f92.webp@@"})) { FACES[n] = src; new Image().src = src; }
-FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:877c64bb61.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:c704030b85.webp@@'; FACES.trader = '@@BLOB:image/webp:5d1b0f6d9c.webp@@'; FACES.priest = '@@BLOB:image/webp:2cb9b6739c.webp@@'; FACES.laundry = '@@BLOB:image/webp:6c693ffaef.webp@@'; FACES.reader = '@@BLOB:image/webp:3cabcbcfaa.webp@@'; FACES.farmer = '@@BLOB:image/webp:b1b6984e89.webp@@'; FACES.mayor = '@@BLOB:image/webp:f89c354c6a.webp@@'; FACES.herb = '@@BLOB:image/webp:18570d9415.webp@@'; FACES.drunkard = '@@BLOB:image/webp:111d1bfb6d.webp@@'; FACES.caravan = '@@BLOB:image/webp:74ea48fd47.webp@@'; FACES.kid = '@@BLOB:image/webp:b553df0477.webp@@'; FACES.gate = '@@BLOB:image/webp:ac69394217.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:25cf4b2dea.webp@@';
+FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:7d6f650694.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:413f3554cb.webp@@'; FACES.trader = '@@BLOB:image/webp:5d1b0f6d9c.webp@@'; FACES.priest = '@@BLOB:image/webp:2cb9b6739c.webp@@'; FACES.laundry = '@@BLOB:image/webp:6c693ffaef.webp@@'; FACES.reader = '@@BLOB:image/webp:3cabcbcfaa.webp@@'; FACES.farmer = '@@BLOB:image/webp:b1b6984e89.webp@@'; FACES.mayor = '@@BLOB:image/webp:f89c354c6a.webp@@'; FACES.herb = '@@BLOB:image/webp:18570d9415.webp@@'; FACES.drunkard = '@@BLOB:image/webp:82ecb102d4.webp@@'; FACES.caravan = '@@BLOB:image/webp:74ea48fd47.webp@@'; FACES.kid = '@@BLOB:image/webp:4f733142b1.webp@@'; FACES.gate = '@@BLOB:image/webp:517b44edf2.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:6805a5bfb0.webp@@';
 const NPCSHEET = {};
-NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:ab966308a5.png@@';
-NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:ddcb9b0b11.png@@';
-NPCSHEET.kid = new Image(); NPCSHEET.kid.src = '@@BLOB:image/png:3e62e49493.png@@';
-NPCSHEET.gate = new Image(); NPCSHEET.gate.src = '@@BLOB:image/png:8435691cd4.png@@';
+NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:b8d51bac8a.png@@';
+NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:8bf17c185c.png@@';
+NPCSHEET.kid = new Image(); NPCSHEET.kid.src = '@@BLOB:image/png:52a5b3ad80.png@@';
+NPCSHEET.gate = new Image(); NPCSHEET.gate.src = '@@BLOB:image/png:73a7129183.png@@';
 NPCSHEET.wood = new Image(); NPCSHEET.wood.src = '@@BLOB:image/png:afe08582da.png@@';
 NPCSHEET.trader = new Image(); NPCSHEET.trader.src = '@@BLOB:image/png:ad24e45072.png@@';
 NPCSHEET.priest = new Image(); NPCSHEET.priest.src = '@@BLOB:image/png:2a511a4ba1.png@@';
@@ -1553,11 +1553,11 @@ NPCSHEET.farmer = new Image(); NPCSHEET.farmer.src = '@@BLOB:image/png:5688f6dac
 NPCSHEET.mayor = new Image(); NPCSHEET.mayor.src = '@@BLOB:image/png:06d77a1abc.png@@';
 NPCSHEET.herb = new Image(); NPCSHEET.herb.src = '@@BLOB:image/png:8ab60a9ebf.png@@';
 NPCSHEET.jimini = new Image(); NPCSHEET.jimini.src = '@@BLOB:image/png:f936ebbfc5.png@@';
-NPCSHEET.ropikku = new Image(); NPCSHEET.ropikku.src = '@@BLOB:image/png:e2893b609e.png@@';
-NPCSHEET.kuon = new Image(); NPCSHEET.kuon.src = '@@BLOB:image/png:3e1e0706c8.png@@';
-NPCSHEET.wagon = new Image(); NPCSHEET.wagon.src = '@@BLOB:image/png:19ff528a49.png@@';
+NPCSHEET.ropikku = new Image(); NPCSHEET.ropikku.src = '@@BLOB:image/png:d6c6172abf.png@@';
+NPCSHEET.kuon = new Image(); NPCSHEET.kuon.src = '@@BLOB:image/png:b621222c2e.png@@';
+NPCSHEET.wagon = new Image(); NPCSHEET.wagon.src = '@@BLOB:image/png:99d78716df.png@@';
 NPCSHEET.drunk = new Image(); NPCSHEET.drunk.src = '@@BLOB:image/png:8b79e35b11.png@@';
-['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:581f0cd2bd.png@@' : '@@BLOB:image/png:8aa091eda3.png@@'; });
+['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:753ec6793f.png@@' : '@@BLOB:image/png:f9a70531d1.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
 
 // ---- NPCのセリフ（src/npc_lines.json が元データ。docs/npc_dialogue.md は tools/npc_md.py で自動生成）----
@@ -2487,7 +2487,7 @@ function renderField(now, dt) {
 
                 if (obj.type === 'NPC') {
                     const bob = Math.sin(now * 0.004) * 1.5;
-                    if (obj.sheet && NPCSHEET[obj.sheet] && NPCSHEET[obj.sheet].complete) { const ix = obj.dir8 || 0; ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[obj.sheet], ix * 64, 0, 64, 64, pos.x - 40, pos.y + 4 - 80, 80, 80); ctx.imageSmoothingEnabled = true; }
+                    if (obj.sheet && NPCSHEET[obj.sheet] && NPCSHEET[obj.sheet].complete) { const ix = obj.dir8 || 0, cs = NPCSHEET[obj.sheet].naturalHeight || 64; ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[obj.sheet], ix * cs, 0, cs, cs, pos.x - 40, pos.y + 4 - 80, 80, 80); ctx.imageSmoothingEnabled = true; }
                     else if (obj.spr) drawSpr(ctx, obj.spr, 'idle_' + (obj.dir || 'se'), Math.floor(now / (obj.spr === 'ropikku' ? 220 : 450)), pos.x, pos.y + 4, FIELD_SC, !!obj.flip);
                     else if (obj.img) ctx.drawImage(obj.img, pos.x - obj.img.width / 2, pos.y - obj.img.height + 4 + bob);
                 } else if (obj.type === 'CHEST') {
@@ -2603,7 +2603,7 @@ function renderPic(now) {
         if (o.type === 'NPC') {
             if (o.sheet && NPCSHEET[o.sheet].complete) {
                 const dx = pl.gx - o.gx, dy = pl.gy - o.gy, ix = o.dir8 !== undefined ? o.dir8 : Math.hypot(dx, dy) < 420 ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
-                ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[o.sheet], ix * 64, 0, 64, 64, o.gx - 62, o.gy + 6 - 124, 124, 124); ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[o.sheet], ix * (NPCSHEET[o.sheet].naturalHeight || 64), 0, NPCSHEET[o.sheet].naturalHeight || 64, NPCSHEET[o.sheet].naturalHeight || 64, o.gx - 62, o.gy + 6 - 124, 124, 124); ctx.imageSmoothingEnabled = true;
             } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else if (o.img) { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
             if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);
@@ -2615,8 +2615,8 @@ function renderPic(now) {
                 ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 8 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
         } else if (o.type === 'GATE') {
             if (o.maze && MAZE_ROUTE[flags.mazeStep || 0] === o.maze) {   // 正しい道には どんぐり
-                [[-34, -6, 0], [-8, 14, 1], [14, -10, 2], [38, 8, 0], [-20, -26, 1]].forEach(([dx, dy, k], j) => { const im = ACORN_IMG[k]; if (!im.complete || !im.naturalWidth) return;   // 地面に落ちているどんぐり（画像・マップに溶け込む）
-                    const x = o.mark[0] + dx, y = o.mark[1] + dy; ctx.save(); ctx.translate(x, y); ctx.rotate([0.25, -0.35, 0.1, -0.15, 0.4][j]); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); ctx.imageSmoothingEnabled = true; ctx.restore(); });
+                [[-22, -2, 0], [18, 12, 2]].forEach(([dx, dy, k], j) => { const im = ACORN_IMG[k]; if (!im.complete || !im.naturalWidth) return;   // 地面に落ちているどんぐり（画像・マップに溶け込む）
+                    const x = o.mark[0] + dx, y = o.mark[1] + dy; ctx.save(); ctx.translate(x, y); ctx.rotate([0.25, -0.35][j]); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); ctx.imageSmoothingEnabled = true; ctx.restore(); });
             }
             if (o.hidden && !MEDIT.on) return;
             ctx.fillStyle = 'rgba(255,236,150,' + (0.65 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.font = '30px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', o.gx, o.gy - 4 + Math.sin(now * 0.006) * 4);
