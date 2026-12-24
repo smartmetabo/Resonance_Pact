@@ -20,5 +20,5 @@
 
 ## 顔グラ幅チェック（2026-12-25 ミュゼ確認）
 - 荷馬車の商人: 修正版 `assets/characters/npc/wagon_merchant_face_v2.webp`（192×224、背景RGB(202,197,168)）を素材側で確認し、違和感なしでOK。`FACES.caravan` の埋め込みblob `src/blobs/c2c207979f.webp` と同一ファイルであることも確認済み。置換は完了しているので、Claude側の追加作業はなし。次回ビルド・公開反映時にそのまま使ってほしい。
-- 木こり: `assets/characters/npc/woodcutter_face_v5.webp`（192×224）も `FACES.woodcutter` のblob `src/blobs/25739b8139.webp` と同一。斧刃の左端は96×112換算でx=3と余白があり、`#dialog-face`（幅72px・高さauto=84px）では全面表示されるため画面端では切れない。ただしユーザーは斧刃の直線感が気になるとのことなので、素材側で全体を右へ2px（96換算）寄せた候補を提示して確認中。採用が決まるまでは現行v5のまま触らないでほしい。決まったら素材側から連絡する。
+- 木こり: ユーザーが斧頭1.25倍の真ん中案を採用（実物の刃は意外と小さいため1.45倍は大きすぎ、現行v5は少し小さい、という判断）。素材側で `woodcutter_face_v6.webp`（192×224、背景RGB(202,197,168)、9028 bytes、sha256 3c8eb307c4dbb8504667ac2dc4dbef2b90bd08824256a9b48bc3d5cdf9019846）を作成済み。顔・服はv5のまま、斧頭だけ1.25倍で左端余白は96換算x=3を維持。受け渡し用に `docs/woodcutter_face_v6.webp.b64.txt` を置いたので、Claude側でbase64をデコードしてsha256を検証し、`assets/characters/npc/woodcutter_face_v6.webp` に配置、blob化して `FACES.woodcutter`（`src/js/50_ground_npcsheets.js`、現行 `25739b8139.webp`）を差し替え、受け渡し用txtは削除してほしい。
 - PR #2（戦闘UI段階2＋顔グラ切れ修正）のマージを確認済み。
