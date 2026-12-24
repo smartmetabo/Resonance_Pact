@@ -243,6 +243,12 @@
         #flee-btn { display:none !important; }
         #battle-screen { touch-action:none; }
         #cmd-list button.fle { background:#3a3a44; max-height:30px; font-size:13px; }
+        #cmd-list button { position:relative; }
+        #cmd-list button.sel::before { content:'▶'; position:absolute; left:2px; top:50%; transform:translateY(-50%); font-size:10px; color:#ffd24a; }
+        .bbtn { position:absolute; top:8px; width:48px; height:46px; border:2px solid #c8b68e; border-radius:8px; background:rgba(22,24,30,.92); color:#fff; font:12px 'DotGothic16',sans-serif; z-index:30; touch-action:none; }
+        #log-btn { right:10px; } #auto-btn { right:62px; }
+        #auto-btn.on { background:#8a5a12; border-color:#ffd24a; color:#ffe9a0; }
+        #log-full { position:absolute; left:10px; right:10px; top:60px; max-height:55%; overflow:auto; z-index:35; display:none; background:rgba(10,12,18,.94); border:2px solid #c8b68e; border-radius:8px; padding:8px 10px; color:#e8e2d4; font:13px/1.55 'DotGothic16',sans-serif; }
         #cmd-list button.sel { outline:3px solid #ffd24a; outline-offset:-1px; filter:brightness(1.35); }
         #front { position:absolute; inset:0; z-index:100; background:#05060a; color:#fff; font-family:'Shippori Mincho B1',serif; transition:opacity .6s; user-select:none; -webkit-user-select:none; touch-action:none; }
         #front [hidden] { display:none !important; }
@@ -393,7 +399,7 @@
         </div>
 
         <!-- 戦闘画面（コマンド） -->
-        <div id="battle-screen"><canvas id="battle-canvas"></canvas><button id="flee-btn">🏃 逃げる</button></div>
+        <div id="battle-screen"><canvas id="battle-canvas"></canvas><button id="auto-btn" class="bbtn">AUTO</button><button id="log-btn" class="bbtn">LOG</button><div id="log-full"></div><button id="flee-btn">🏃 逃げる</button></div>
 
         <!-- エンカウントフラッシュ -->
         <div id="flash-overlay"></div>
@@ -1834,12 +1840,15 @@ function startBattle(kind) {
         guest: e.guest ? { x: L.gx, y: L.gy, anim: 'idle_se', fi: 0 } : null,
         foe: Object.assign({ x: L.fx, y: L.fy, ox: 0, oy: 0, dir: 1, anim: 'idle', fi: 0, state: 'walk', st: 0, flash: 0, lift: 0, max: e.hp }, e)
     };
+    { let _m = B.msg; B.log = []; Object.defineProperty(B, 'msg', { get: () => _m, set: v => { _m = v; if (v && B.log[B.log.length - 1] !== v) B.log.push(v); } }); B.log.push(_m); }
+    document.getElementById('log-full').style.display = 'none';
     B.foes = [B.foe]; ENC_BG = null;
     const n = e.count || 1, XS = { 1: [0], 2: [-72, 72], 3: [-108, 0, 108] }[Math.min(3, n)], YS = { 1: [0], 2: [0, 0], 3: [10, -8, 10] }[Math.min(3, n)];
     B.foe.size = (e.size || 1) * (n > 1 ? 0.85 : 1.25); B.foe.ox = XS[0]; B.foe.oy = YS[0];
     for (let i = 1; i < n; i++) B.foes.push(Object.assign({}, B.foe, { ox: XS[i], oy: YS[i], st: i * 0.7 }));
     B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; });
     B.msg = (e.count > 1) ? (e.name + ' たちがあらわれた！') : B.msg;
+    B.log = [B.msg];
     showMenu('main');
 }
 
@@ -2104,7 +2113,7 @@ function launchFoe() {
 function updateBattle(dt) {
     if (!B) return;
     const L = layout(), h = B.hero, f = B.foe, p = gameState.player, al = B.ally;
-    B.t += dt;
+    B.t += dt; autoPlay(dt);
     B.shake = Math.max(0, B.shake - dt); B.hurt = Math.max(0, (B.hurt || 0) - dt);
     B.warn = Math.max(0, B.warn - dt);
     B.foes.forEach(o => { o.flash = Math.max(0, o.flash - dt); });
@@ -2277,13 +2286,14 @@ function renderBattle() {
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bctx.font = 'bold 13px DotGothic16, sans-serif';
     // 上：メッセージ
-    panel(10, 8, W - 20, 28);
-    if (B.warn > 0) { bctx.fillStyle = '#7a1d1d'; bctx.fillRect(11, 9, W - 22, 26); }
-    bctx.fillStyle = B.warn > 0 ? '#fff' : '#fde68a'; bctx.fillText(B.msg, W / 2, 27);
+    panel(10, 8, W - 130, 46);
+    if (B.warn > 0) { bctx.fillStyle = '#7a1d1d'; bctx.fillRect(11, 9, W - 132, 44); }
+    { const ls = B.log.slice(-3); bctx.textAlign = 'left'; bctx.font = '12px DotGothic16, sans-serif';
+      ls.forEach((t, i) => { const k = ls.length - 1 - i; bctx.fillStyle = B.warn > 0 ? '#fff' : (k === 0 ? '#fde68a' : k === 1 ? '#b9b19a' : '#7d786a'); bctx.fillText(t.length > 22 ? t.slice(0, 21) + '…' : t, 18, 24 + (3 - ls.length + i) * 14); }); bctx.font = 'bold 13px DotGothic16, sans-serif'; }
     // 右上：敵の情報（左上は「逃げる」ボタン）
-    panel(W - 160, 46, 150, 40);
-    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), W - 150, 63);
-    bar(W - 150, 72, 130, f.hp / f.max, '#e5564b');
+    panel(W - 160, 60, 150, 40);
+    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), W - 150, 77);
+    bar(W - 150, 86, 130, f.hp / f.max, '#e5564b');
     // 下：味方を横並びで表示（HP/MP）
     const p = gameState.player, mem = [{ n: 'クロド', x: L.hx, hp: p.hp, mh: p.maxHp, mp: B.mp, mm: mpMax(), tp: B.tp, act: B.turn === 'hero' }];
     if (B.ally) mem.push({ n: 'ジミニ', x: L.ax, hp: 40, mh: 40, mp: 8, mm: 8, act: B.turn === 'ally' });
@@ -2319,7 +2329,7 @@ function bcmdMove(d) { if (!B) return; const n = bcmdEls().length, pv = B.cur; B
 function bcmdDecide() { if (!B) return; const e = bcmdEls()[B.cur]; if (e && !e.disabled) { sound.init(); command(e.dataset.key); } }
 (() => {
     let d = null; const STEP = 34;
-    const dn = e => { if (!B || B.over || e.target.closest('#flee-btn')) return; d = { x: e.clientX, y: e.clientY, ay: e.clientY, moved: false, fired: false, t: e.target }; };
+    const dn = e => { if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full')) return; d = { x: e.clientX, y: e.clientY, ay: e.clientY, moved: false, fired: false, t: e.target }; };
     const mv = e => {
         if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
         if (!d.moved && Math.hypot(dx, dy) > 12) d.moved = true;
@@ -2336,6 +2346,18 @@ function bcmdDecide() { if (!B) return; const e = bcmdEls()[B.cur]; if (e && !e.
     };
     [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { d = null; }); });
 })();
+let AUTO_ON = false;
+const autoBtn = document.getElementById('auto-btn'), logBtn = document.getElementById('log-btn'), logFull = document.getElementById('log-full');
+[autoBtn, logBtn, logFull].forEach(el => { el.addEventListener('pointerdown', e => e.stopPropagation()); });
+autoBtn.addEventListener('click', () => { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) B.autoT = 0; });
+logBtn.addEventListener('click', () => { if (!B) return; const on = logFull.style.display !== 'block'; if (on) { logFull.innerHTML = B.log.slice(-40).map(t => '<div>' + t + '</div>').join(''); logFull.style.display = 'block'; logFull.scrollTop = 99999; } else logFull.style.display = 'none'; });
+logFull.addEventListener('click', () => { logFull.style.display = 'none'; });
+function autoPlay(dt) {   // AUTO：コマンド入力待ちになったら自動で選ぶ（HPが低ければ薬草、必殺はタイミング操作なので使わない）
+    if (!AUTO_ON || !B || B.over || B.act || (B.turn !== 'hero' && B.turn !== 'ally')) { if (B) B.autoT = 0; return; }
+    B.autoT = (B.autoT || 0) + dt; if (B.autoT < 0.55) return; B.autoT = 0;
+    const p = gameState.player; if (B.menu !== 'main') showMenu('main');
+    if (p.hp < p.maxHp * 0.35 && B.herbs > 0) command('herb'); else command('attack');
+}
 fleeBtn.addEventListener('pointerdown', e => { e.preventDefault(); sound.init(); flee(); });
 actionBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); timingTap(); });
 // 必殺中は画面のどこを押してもOK（防御は専用ボタンのみ）
