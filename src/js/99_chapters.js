@@ -1,0 +1,59 @@
+// ---- 第1〜4章（台本は docs/script_ch1-4.md。tools/chapters.py から生成） ----
+
+function nextChapter(n) {
+    flags.ch = n + 1;
+    if (n < 10) runChapter(n + 1);
+}
+function runChapter(n) {
+    const c = CHAPTERS[n];
+    flags.ch = n; flags.part = 0; grantChapter(n);
+    const steps = c.intro.concat(c.parts[0]);
+    runSteps(steps, () => { if (n === 1 && flags.c1a && !flags.c1b) return; nextChapter(n); });
+}
+function talkMerchant() {
+    if (flags.done) return npcSay('隊商の商人', 'after_clear');
+    if (flags.ch === 1 && flags.c1a && !flags.c1b) {
+        flags.c1b = 1; setGoal('');
+        return runSteps(CHAPTERS[1].parts[1], () => nextChapter(1));
+    }
+    npcSay('隊商の商人');
+}
+function talkElio() {
+    if (flags.c1a && !flags.c1b) return npcSay('ジミニ', 'before_merchant');
+    npcSay('ジミニ');
+}
+
+// セーブ内容に合わせて、ワールドの状態を整える
+function applyWorld() {
+    if (CUR !== 'camp') return;
+    [ELIO, ROPIKKU, KUON].forEach(o => {
+        const has = interactables.includes(o);
+        if (flags.done && has && !MEDIT.on) interactables.splice(interactables.indexOf(o), 1);
+        if ((!flags.done || MEDIT.on) && !has) interactables.push(o);
+    });
+    if (CUR === 'camp') {   // 自由行動になったら、町への道が開く
+        [CAMP_GATE, CAMP_GATE2].forEach(G => {
+            const has = interactables.includes(G);
+            if ((flags.done || MEDIT.on) && !has) interactables.push(G);
+            if (!flags.done && !MEDIT.on && has) interactables.splice(interactables.indexOf(G), 1);
+        });
+    }
+    questEl.textContent = flags.goal ? '目的：' + flags.goal : '';
+}
+
+function startStory(data) {
+    Object.keys(flags).forEach(k => delete flags[k]);
+    if (data && data.flags) Object.assign(flags, data.flags);
+    recalcMax(); document.getElementById('hud-hp').textContent = gameState.player.hp;
+    if ((flags.map || 'camp') !== CUR || !PICMAP) setMap(flags.map || 'camp');
+    townBar(); applyWorld();
+    if (flags.done) return;
+    if (!flags.ch) flags.ch = 1;
+    if (flags.ch === 1 && flags.c1a) { setGoal('隊商の商人と話す'); return; }   // 野営地イベント後（商人待ち）から再開
+    runChapter(flags.ch);
+}
+
+openFront('tap');
+
+// 読み込み完了イベントを待たずに開始（プレビュー環境で止まるのを防ぐ）
+requestAnimationFrame(animate);

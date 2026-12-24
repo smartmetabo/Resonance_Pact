@@ -1,0 +1,119 @@
+
+    <div id="craft-pop"><div class="cp-box"><div id="cp-title"></div><canvas id="cp-cv" width="240" height="210"></canvas><div class="cp-bw"><i id="cp-bar"></i></div><div id="cp-res"></div></div></div>
+    <div id="fmenu">
+        <div id="fm-main">
+            <div id="fm-party" class="fw"></div>
+            <div id="fm-side">
+                <div class="fw"><div id="fm-cmds"></div></div>
+                <div class="fw" style="font-size:13px"><div>Gold <b id="fm-gold" style="float:right;color:#ffd24a"></b></div><div id="fm-goal" style="margin-top:6px;color:#bfe8ff;font-size:12px"></div></div>
+            </div>
+        </div>
+        <div id="fm-sub" class="fw"></div>
+        <div class="fw" id="fm-msg"></div>
+    </div>
+    <button id="dev-skip" style="display:none;position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:6px;z-index:99999;padding:6px 10px;font-size:12px;border-radius:8px;border:1px solid #fff6;background:#000a;color:#fff;opacity:.75"></button>
+    <div id="front">
+        <canvas id="front-canvas"></canvas>
+        <div id="fr-logo">
+            <svg viewBox="0 0 120 56" width="96" aria-hidden="true"><path d="M10 48 L4 12 L34 28 L60 4 L86 28 L116 12 L110 48 Z" fill="#c9a24a" stroke="#4a3510" stroke-width="3"/><path d="M62 6 L54 22 L66 30 L56 48" fill="none" stroke="#1a0d05" stroke-width="3"/></svg>
+            <h1>レゾナンス・パクト</h1>
+            <p>～ 偽りの王冠 ～</p>
+        </div>
+        <button id="fr-tap" class="fr-full"><span>TAP TO START</span></button>
+        <div id="fr-title" class="fr-menu" hidden>
+            <button id="btn-new">はじめから</button>
+            <button id="btn-continue">つづきから</button>
+            <button id="btn-chap">チャプター選択（調整用）</button>
+            <button id="btn-medit">マップ編集（調整用）</button>
+            <button id="btn-settings">設定</button>
+            <small id="save-info"></small>
+        </div>
+        <div id="fr-chap" class="fr-menu" hidden></div>
+        <div id="fr-confirm" class="fr-menu" hidden>
+            <p>はじめから遊ぶと、今のセーブは上書きされます。</p>
+            <button id="btn-new-yes">はじめから遊ぶ</button>
+            <button id="btn-new-no">もどる</button>
+        </div>
+        <div id="fr-settings" class="fr-menu" hidden>
+            <button id="set-bgm"></button>
+            <button id="set-se"></button>
+            <button id="set-speed"></button>
+            <button id="set-delete"></button>
+            <button id="btn-back">もどる</button>
+        </div>
+        <div id="fr-movie" class="fr-full" hidden>
+            <video id="fr-video" playsinline muted preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video>
+            <button id="btn-movie-skip" style="position:absolute;right:12px;top:12px;padding:8px 14px;font:13px 'DotGothic16',sans-serif;color:#fff;background:rgba(0,0,0,.55);border:1px solid #888">スキップ ▶▶</button>
+        </div>
+        <div id="fr-story" class="fr-full" hidden>
+            <button id="btn-skip">スキップ ▶▶</button>
+            <div id="story-box"><b id="story-speaker"></b><p id="story-text"></p></div>
+        </div>
+    </div>
+    <!-- 上部3/4: クォータービュー・ゲーム画面 -->
+    <div id="game-viewport">
+        <canvas id="iso-canvas"></canvas>
+        <div id="tactics-atmosphere"></div>
+
+        <!-- フィールドUI（ステータス・環境音インジケータ・エンカウントボタン） -->
+        <div id="field-hud" class="absolute top-3 left-3 right-3 flex justify-between items-start pointer-events-none z-10">
+            <div class="rpg-window px-3 py-1.5 text-xs">
+                <div class="text-amber-300 font-bold">Lv.1 風使いの戦士</div>
+                <div>HP: <span id="hud-hp">50</span>/50 | G: <span id="hud-gold">0</span></div>
+                <div id="hud-quest" class="text-[10px] text-cyan-200 mt-0.5"></div>
+            </div>
+            <div class="flex flex-col items-end gap-1.5">
+                <div id="sound-badge" class="rpg-window px-2.5 py-1 text-[11px] text-cyan-300 hidden">
+                    🌊 水辺のせせらぎ
+                </div>
+                <button id="debug-battle-btn" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] bg-red-950/90 hover:bg-red-900 text-amber-100 active:scale-95 transition">
+                    ⚔️ 戦闘テスト
+                </button>
+                <button id="debug-boss-btn" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] bg-red-950/90 text-amber-100">👑 ボス戦テスト</button>
+                <button id="btn-menu" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] text-amber-100">☰ メニュー</button>
+                <button id="btn-title" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] text-amber-100">タイトル</button>
+            </div>
+        </div>
+
+        <!-- アクション可能アイコン（NPCや宝箱の近くで表示） -->
+        <div id="interact-prompt" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 rpg-window px-3 py-1 text-xs text-amber-200 animate-bounce z-10 pointer-events-none">
+            ▼ 下の黒画面をタップで調べる
+        </div>
+
+        <!-- 戦闘画面（コマンド） -->
+        <div id="battle-screen"><canvas id="battle-canvas"></canvas><button id="auto-btn" class="bbtn">AUTO</button><button id="log-btn" class="bbtn">LOG</button><div id="log-full"></div><button id="flee-btn">🏃 逃げる</button></div>
+
+        <!-- エンカウントフラッシュ -->
+        <div id="flash-overlay"></div>
+    </div>
+
+    <!-- 下部1/4: 漆黒のバーチャル操作領域 -->
+    <div id="control-pad">
+        <div id="control-hint">
+            【操作エリア】<br>
+            ドラッグ：移動<br>タップ：話す・調べる
+        </div>
+        <div id="cmd-panel"></div>
+        <div id="joystick-base">
+            <div id="joystick-knob"></div>
+        </div>
+    </div>
+        <!-- 会話・メッセージウィンドウ（下の操作エリアに固定表示） -->
+        <div id="dialog-box" class="hidden speech-window p-3.5 text-sm leading-relaxed">
+            <div style="display:flex;gap:10px;align-items:flex-start">
+                <img id="dialog-face" alt="" hidden style="width:72px;height:auto;max-height:90px;flex:none;border:2px solid #6b4a1e;background:#2a2118;image-rendering:pixelated;object-fit:cover;object-position:50% 0">
+                <div style="flex:1;min-width:0">
+                    <div id="dialog-speaker" class="text-amber-900 font-bold text-xs mb-1 border-b border-amber-900/20 pb-0.5">村人</div>
+                    <div id="dialog-text" class="font-medium"></div>
+                    <div id="dialog-hint" class="text-right text-[10px] text-amber-800 mt-1">▼ 下画面タップで閉じる</div>
+                </div>
+            </div>
+        </div>
+
+<div id="battle-pad">
+        <div id="cmd-list"></div>
+        <div id="mini-log"></div>
+        <div id="action-area"><button id="action-btn" style="visibility:hidden"></button></div>
+    </div>
+</div>
+

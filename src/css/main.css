@@ -1,0 +1,276 @@
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0d0f12;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'DotGothic16', sans-serif;
+            color: #fff;
+        }
+        /* スマホ縦画面固定フレーム */
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 450px;
+            max-height: 900px;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.95);
+            overflow: hidden;
+        }
+        /* 上部3/4: クォータービュー・ゲーム画面 */
+        #game-viewport {
+            position: relative;
+            width: 100%;
+            height: 75%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #4b5d4e 0%, #7d8c75 40%, #3a4a3c 100%);
+        }
+        #iso-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* 重厚なビネット＆奥行き空気感オーバーレイ */
+        #tactics-atmosphere {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 55px rgba(10, 14, 18, 0.75);
+            background: radial-gradient(
+                circle at 50% 48%,
+                rgba(255, 248, 220, 0.06) 0%,
+                rgba(18, 24, 20, 0.35) 100%
+            );
+        }
+        /* 下部1/4: 漆黒のバーチャル操作パッド領域 */
+        #control-pad {
+            position: relative;
+            width: 100%;
+            height: 25%;
+            background-color: #050506;
+            border-top: 2px solid #2c2a29;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+        #control-pad { padding-left: 46%; }
+        #cmd-panel { position:absolute; left:6px; top:6px; bottom:6px; width:44%; display:none; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:6px; z-index:5; cursor:default }
+        #cmd-panel button { font:13px DotGothic16,sans-serif; color:#fff7dc; background:linear-gradient(#2a3f78,#16224a); border:2px solid #c8b68e; border-radius:8px; padding:2px; line-height:1.15 }
+        #cmd-panel button:active { filter:brightness(1.4) }
+        #cmd-panel button.off { color:#6d6a63; background:#17181c; border-color:#3a3833 }
+        #cmd-panel button small { display:block; font-size:9px; opacity:.8 }
+        #control-hint {
+            color: #5c5852;
+            font-size: 0.85rem;
+            text-align: center;
+            pointer-events: none;
+            line-height: 1.5;
+        }
+        /* 動的バーチャルパッド */
+        #joystick-base {
+            position: absolute;
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            border: 2px solid rgba(235, 215, 175, 0.4);
+            background: radial-gradient(circle, rgba(235, 215, 175, 0.1) 0%, rgba(255,255,255,0.02) 100%);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            display: none;
+        }
+        #joystick-knob {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(245, 232, 200, 0.85);
+            box-shadow: 0 0 12px rgba(245, 232, 200, 0.5);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* タクティクスオウガ風 重厚羊皮紙・石枠ウィンドウ */
+        .rpg-window {
+            background: rgba(22, 24, 30, 0.94);
+            border: 2px solid #c8b68e;
+            border-radius: 6px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #474137;
+        }
+        /* 会話吹き出し風ウィンドウ（スクショ参考） */
+        .speech-window {
+            background: linear-gradient(180deg, #f7f3e8 0%, #e6dec8 100%);
+            color: #231f1a;
+            border: 2px solid #594a36;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #fffdf7;
+        }
+
+        /* 戦闘画面 (上部3/4内に展開) */
+        #battle-screen {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 35%, rgba(42, 58, 52, 0.86) 0%, rgba(14, 18, 22, 0.94) 100%);
+            backdrop-filter: blur(2px);
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px;
+            z-index: 20;
+        }
+        /* 初代ポケモン風配置: 右上に敵、左下に味方 */
+        .battle-stage {
+            position: relative;
+            flex: 1;
+            width: 100%;
+        }
+        .enemy-zone {
+            position: absolute;
+            top: 6%;
+            right: 6%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .player-zone {
+            position: absolute;
+            bottom: 3%;
+            left: 6%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .platform-oval {
+            width: 134px;
+            height: 34px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 2px solid rgba(200, 182, 142, 0.35);
+            border-radius: 50%;
+            margin-top: -12px;
+        }
+        .sprite-bounce {
+            animation: idleBounce 1.2s infinite ease-in-out;
+        }
+        @keyframes idleBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .shake-anim {
+            animation: shake 0.35s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* ATBゲージ */
+        .bar-container {
+            width: 100%;
+            height: 8px;
+            background: #1e2229;
+            border: 1px solid #8c7d65;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .hp-fill {
+            height: 100%;
+            background: #22c55e;
+            transition: width 0.25s ease;
+        }
+        .atb-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #d97706, #fde047);
+            width: 0%;
+        }
+        .atb-ready {
+            box-shadow: 0 0 8px #fef08a;
+            background: #38bdf8;
+        }
+
+        /* 画面フラッシュ演出（エンカウント時） */
+        #flash-overlay {
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+            transition: opacity 0.15s ease;
+        }
+
+        #battle-screen { position:absolute; inset:0; padding:0; display:none; z-index:20; }
+        #battle-canvas { display:block; width:100%; height:100%; }
+        #dialog-box { position:absolute; left:8px; right:8px; bottom:8px; height:calc(25% - 16px); overflow:auto; z-index:45; pointer-events:none; box-sizing:border-box; padding:10px 12px; }
+        #battle-pad { position:absolute; left:0; right:0; bottom:0; height:25%; display:none; gap:12px; padding:8px 12px; box-sizing:border-box; background:#050506; border-top:2px solid #2c2a29; z-index:40; touch-action:none; user-select:none; -webkit-user-select:none; }
+        #action-btn { display:none !important; }
+        #cmd-list { width:36%; display:flex; flex-direction:column; gap:5px; }
+        #cmd-list button { flex:1; min-height:0; max-height:46px; display:flex; justify-content:space-between; align-items:center; padding:0 12px; border-radius:8px; border:2px solid #c8b68e; background:#3a3630; color:#fff; font:16px 'DotGothic16',sans-serif; touch-action:none; }
+        #cmd-list button small { font-size:11px; opacity:.75; }
+        #cmd-list button.atk { background:#7a2b24; }
+        #cmd-list button.skl { background:#1f3f73; }
+        #cmd-list button.mag { background:#4b2a73; }
+        #cmd-list button.itm { background:#1f4a34; }
+        #cmd-list button:active { filter:brightness(1.7); }
+        #cmd-list button:disabled { opacity:.35; }
+        #action-area { flex:1; display:flex; align-items:flex-end; justify-content:flex-end; }
+        #action-btn { width:112px; height:112px; max-height:100%; border-radius:50%; border:4px solid #fff; color:#fff; font:24px 'DotGothic16',sans-serif; touch-action:none; }
+        #action-btn.guard { background:#1f5f8f; }
+        #action-btn.slash { background:#a3372c; }
+        #action-btn.used { opacity:.4; }
+        #action-btn:active { filter:brightness(1.6); }
+        #flee-btn { position:absolute; left:10px; top:46px; height:40px; padding:0 14px; border:2px solid #c8b68e; background:rgba(22,24,30,.92); color:#fff; font:14px 'DotGothic16',sans-serif; touch-action:none; }
+        #flee-btn:disabled { opacity:.4; }
+        #flee-btn { display:none !important; }
+        #battle-screen { touch-action:none; }
+        #cmd-list button.fle { background:#3a3a44; max-height:30px; font-size:13px; }
+        #cmd-list button { position:relative; }
+        #cmd-list button.sel::before { content:'▶'; position:absolute; left:2px; top:50%; transform:translateY(-50%); font-size:10px; color:#ffd24a; }
+        .bbtn { position:absolute; top:8px; width:48px; height:46px; border:2px solid #c8b68e; border-radius:8px; background:rgba(22,24,30,.92); color:#fff; font:12px 'DotGothic16',sans-serif; z-index:30; touch-action:none; }
+        #mini-log { position:absolute; left:calc(36% + 22px); right:12px; top:8px; bottom:8px; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; font:13px/1.5 'DotGothic16',sans-serif; color:#7d786a; pointer-events:none; }
+        #mini-log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        #mini-log div.n0 { color:#fde68a; } #mini-log div.n1 { color:#b9b19a; } #mini-log div.warn { color:#ff8a80; }
+        #log-btn { right:10px; } #auto-btn { right:62px; }
+        #auto-btn.on { background:#8a5a12; border-color:#ffd24a; color:#ffe9a0; }
+        #log-full { position:absolute; left:10px; right:10px; top:60px; max-height:55%; overflow:auto; z-index:35; display:none; background:rgba(10,12,18,.94); border:2px solid #c8b68e; border-radius:8px; padding:8px 10px; color:#e8e2d4; font:13px/1.55 'DotGothic16',sans-serif; }
+        #cmd-list button.sel { outline:3px solid #ffd24a; outline-offset:-1px; filter:brightness(1.35); }
+        #front { position:absolute; inset:0; z-index:100; background:#05060a; color:#fff; font-family:'Shippori Mincho B1',serif; transition:opacity .6s; user-select:none; -webkit-user-select:none; touch-action:none; }
+        #front [hidden] { display:none !important; }
+        #front-canvas { position:absolute; inset:0; width:100%; height:100%; }
+        #fr-logo { position:absolute; left:0; right:0; top:16%; text-align:center; pointer-events:none; }
+        #fr-logo h1 { margin:8px 0 0; font-size:min(36px,8.8vw); font-weight:800; letter-spacing:.02em; white-space:nowrap; color:#f3dc9a; text-shadow:0 2px 0 #5a3d0c, 0 0 18px rgba(255,200,90,.55), 0 4px 10px #000; }
+        #fr-logo p { margin:6px 0 0; font-size:18px; letter-spacing:.2em; color:#e8e2d4; text-shadow:0 2px 6px #000; }
+        .fr-full { position:absolute; inset:0; width:100%; height:100%; background:none; border:0; color:#fff; font:inherit; }
+        #fr-tap span { position:absolute; left:0; right:0; bottom:20%; font-size:18px; letter-spacing:.25em; animation:fr-blink 1.6s ease-in-out infinite; }
+        @keyframes fr-blink { 50% { opacity:.25; } }
+        .fr-menu { position:absolute; left:50%; bottom:12%; transform:translateX(-50%); width:min(260px,80%); display:flex; flex-direction:column; gap:10px; text-align:center; }
+        .fr-menu button { padding:12px; font:17px 'Shippori Mincho B1',serif; color:#fff; background:rgba(16,18,28,.85); border:1px solid #c8b68e; box-shadow:inset 0 0 0 2px #2c2a29; }
+        #fr-chap { bottom:auto; top:6%; max-height:86%; overflow:auto; gap:6px; width:min(300px,88%); }
+        #fr-chap button { padding:8px; font-size:15px; }
+        #fr-chap p { margin:0; color:#fff; font-size:14px; line-height:1.5; }
+        .fr-menu button:active { background:#4a3a18; }
+        .fr-menu button:disabled { opacity:.35; }
+        .fr-menu p { margin:0; font-size:14px; text-shadow:0 2px 4px #000; }
+        .fr-menu small { font-size:12px; opacity:.75; }
+        #btn-skip { position:absolute; right:12px; top:12px; padding:8px 14px; font:13px 'DotGothic16',sans-serif; color:#fff; background:rgba(0,0,0,.55); border:1px solid #888; }
+        #story-box { position:absolute; left:16px; right:16px; bottom:9%; min-height:120px; padding:12px 14px; background:rgba(0,0,0,.62); border-top:1px solid #c8b68e; border-bottom:1px solid #c8b68e; text-align:left; }
+        #story-box b { display:block; font-size:13px; color:#f3dc9a; }
+        #story-box p { margin:4px 0 0; font-size:17px; line-height:1.8; white-space:pre-wrap; }
+        #ev-bg { position:absolute; inset:0; z-index:27; opacity:0; pointer-events:none; transition:opacity .6s; background-size:cover; background-position:center; image-rendering:pixelated; }
+        #ev-fade { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:28; display:flex; align-items:center; justify-content:center; transition:opacity .8s; }
+        #ev-card.narr { display:block; max-width:84%; text-align:left; color:#fff; font:20px/2 'DotGothic16',monospace; letter-spacing:.06em; text-shadow:none; -webkit-font-smoothing:none; font-smooth:never; }
+        #ev-card { color:#f3dc9a; font:22px/1.9 'Shippori Mincho B1',serif; letter-spacing:.15em; text-align:center; white-space:pre-line; opacity:0; transition:opacity .6s; text-shadow:0 2px 8px #000; }

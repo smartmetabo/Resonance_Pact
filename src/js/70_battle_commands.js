@@ -1,0 +1,936 @@
+// ---- コマンド欄 ----
+function showMenu(name) {
+    B.menu = name;
+    const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
+    const items = ally ? {
+        main: [['attack', 'こうげき（弓）', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
+        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['back', 'もどる', '', '']]
+    }[name] : {
+        main: [['flee', 'にげる', '', 'fle'], ['attack', 'こうげき', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['magic', '魔法', 'MP' + B.mp, 'mag'], ['item', 'アイテム', '', 'itm']],
+        magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full], ['back', 'もどる', '', '']],
+        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length], ['back', 'もどる', '', '']],
+        craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; }).concat([['back', 'もどる', '', '']])
+    }[name];
+    const lock = !!(B.act || B.over);
+    cmdList.innerHTML = items.map(([k, label, sub, cls, off]) =>
+        `<button data-key="${k}" class="${cls}" ${off || lock ? 'disabled' : ''}>${label}<small>${sub}</small></button>`).join('');
+    fleeBtn.disabled = lock || ally;
+    B.cur = (name === 'main' && !ally) ? 1 : 0; bcmdCur();
+}
+
+function setActionButton(text, cls) {
+    actionBtn.textContent = text || '';
+    actionBtn.className = cls || '';
+    actionBtn.style.visibility = text ? 'visible' : 'hidden';
+}
+
+function begin(type, msg) {
+    B.msg = msg;
+    B.act = { type, t: 0, step: 0, tap: null, i: 0, ct: 0, phase: 'dash' };
+    showMenu('main');
+}
+
+function command(key) {
+    if (!B || B.over || B.act) return;
+    if (key === 'back') return showMenu('main');
+    if (key === 'magic' || key === 'item' || key === 'craft') return showMenu(key);
+    sound.playBlip(520);
+    if (B.turn === 'ally') {
+        if (key === 'attack') begin('ally_bow', 'ジミニの弓！');
+        else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('ally_skill', 'ジミニの連続斬り！'); }
+        else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('ally_herb', 'ジミニがキュアハーブを使った！'); }
+        return;
+    }
+    if (key === 'flee') return flee();
+    if (key === 'attack') begin('attack', 'クロドのこうげき！');
+    else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('skill', '疾風剣！'); }
+    else if (key === 'fire' && B.mp >= 6) { B.mp -= 6; begin('fire', 'ファイア！'); }
+    else if (key === 'cure' && B.mp >= 5) { B.mp -= 5; begin('cure', 'ヒール！'); }
+    else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('herb', 'キュアハーブを使った！'); }
+    else if (key === 'ether' && B.ethers > 0) { B.ethers--; begin('ether', 'エーテルを使った！'); }
+    else if (key.startsWith('cr:') && craftBag()[key.slice(3)] > 0) { const k = key.slice(3); craftBag()[k]--; begin('craft', craftName(k) + 'を使った！'); B.act.cv = craftVal(k); }
+}
+
+function flee() {
+    if (!B || B.over || B.act) return;
+    if (B.foe.boss || B.foe.story || B.foe.fboss) { B.warn = 1.8; B.msg = '⚠ この戦いからは逃げられない！'; sound.playBlip(160); return; }
+    if (Math.random() < 0.2) begin('fail', '逃げられなかった！');
+    else begin('flee', 'うまく逃げ切った！');
+}
+
+// タイミング入力（コンボ／防御）
+function timingTap() { /* タイミングタップは廃止（良い案が出るまで保留） */ }
+
+function damageFoe(dmg, slash, fire) {
+    const f = B.foe;
+    if (fire && f.weak === 'fire') dmg = Math.round(dmg * 1.6);
+    if (f.scripted) dmg = Math.min(dmg, 1);   // 勝てない戦い：刃も矢もほぼ通らない
+    f.hp = Math.max(0, f.hp - dmg);
+    f.flash = 0.14;
+    B.shake = 0.18;
+    B.fx.push({ kind: 'slash', x: f.x, y: f.y - 34 * f.size, a: slash, t: 0 });
+    pop(f.x + (Math.random() - 0.5) * 30, f.y - 70 - 20 * f.size, String(dmg), '#fff3a0');
+    sound.playHit();
+}
+
+const BSC = 1.0;   // 戦闘スプライト倍率（アトラスは待機=高さ約120px）
+const HF = (h, anim, i) => { h.anim = anim; h.fi = i; };
+const idleAnim = h => { const p = gameState.player; HF(h, p.hp < p.maxHp * 0.3 ? 'lowhp' : 'idle', Math.floor(B.t * 5)); };
+const front = L => ({ x: B.foe.x + 62 + 18 * B.foe.size, y: L.fy + 14 });
+
+// その場で攻撃する（近づかない）
+function heroAttack(a, L) {
+    const h = B.hero, t = a.t;
+    const fr = Math.min(4, Math.floor(t / 0.10));
+    HF(h, 'attack', fr);
+    if (a.step === 0 && fr >= 3) {
+        a.step = 1;
+        const D = derived(), f = B.foe;
+        if (Math.random() * 100 >= Math.min(100, Math.max(40, D.HIT + 7 - (f.eva || 0)))) { pop(f.x, f.y - 70 - 20 * f.size, 'MISS', '#cfd6ff'); sound.playBlip(260); }
+        else { const crit = Math.random() * 100 < D.CRT; let d = Math.round(D.ATK * 1.15 * (0.9 + Math.random() * 0.2)); if (crit) { d = Math.round(d * 1.5); pop(f.x, f.y - 100 - 20 * f.size, 'CRITICAL!', '#ffb347'); } damageFoe(d, -0.8); }
+        B.tp = Math.min(100, B.tp + 15);
+    }
+    return t >= 0.75;
+}
+
+// 必殺：その場で3連撃（コマ1・3・5で命中）
+function heroSkill(a, L) {
+    const h = B.hero, t = a.t;
+    const fr = Math.min(5, Math.floor(t / 0.13));
+    HF(h, 'special', fr);
+    const AT = derived().ATK, hits = [[1, Math.round(AT * 0.55), -0.9], [3, Math.round(AT * 0.55), 0.7], [5, Math.round(AT * 0.95), -0.1]];
+    if (a.step < 3 && fr >= hits[a.step][0]) {
+        const [, d, ang] = hits[a.step];
+        damageFoe(d, ang);
+        if (a.step === 2) 
+        a.step++;
+    }
+    return t >= 0.95;
+}
+
+function guestFire(a, L) {
+    const g = B.guest, f = B.foe, t = a.t;
+    if (t > 0.35 && t < 0.8) {
+        const k = (t - 0.35) / 0.45;
+        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(L.gx, f.x, k) + rand(-8, 8), y: mix(L.gy - 50, f.y - 35 * f.size, k) + rand(-8, 8), t: 0.1 * Math.random() });
+    }
+    if (a.step === 0 && t >= 0.8) {
+        a.step = 1; const keep = B.foe;
+        const al = B.foes.filter(o => !o.dead && o.hp > 0); [al[Math.floor(Math.random() * al.length)]].filter(Boolean).forEach(o => {
+            B.foe = o; damageFoe(rand(26, 32), 0.5, true);
+            for (let i = 0; i < 28; i++) B.fx.push({ kind: 'ember', x: o.x + rand(-40, 40) * o.size, y: o.y - rand(0, 70) * o.size, t: -Math.random() * 0.2 });
+        });
+        B.foe = keep;
+    }
+    return t >= 1.3;
+}
+function heroFire(a, L) {
+    const h = B.hero, f = B.foe, t = a.t;
+    HF(h, 'ready', t < 0.5 ? 0 : 1);
+    if (t > 0.5 && t < 0.95) {
+        const k = (t - 0.5) / 0.45;
+        for (let i = 0; i < 3; i++) B.fx.push({ kind: 'ember', x: mix(L.hx, f.x, k) + rand(-8, 8), y: mix(L.hy - 70, f.y - 35 * f.size, k) + rand(-8, 8), t: 0.1 * Math.random() });
+    }
+    if (a.step === 0 && t >= 0.95) {
+        a.step = 1;
+        damageFoe(Math.round(derived().MTK * 3.3 * (0.9 + Math.random() * 0.2)), 0.5, true);
+        for (let i = 0; i < 40; i++) B.fx.push({ kind: 'ember', x: f.x + rand(-40, 40) * f.size, y: f.y - rand(0, 70) * f.size, t: -Math.random() * 0.2 });
+    }
+    return t >= 1.4;
+}
+
+function heroSupport(a) {
+    const h = B.hero, p = gameState.player;
+    HF(h, 'item', Math.min(2, Math.floor(a.t * 4)));
+    if (a.step === 0 && a.t > 0.25) {
+        a.step = 1;
+        if (a.type === 'ether') {
+            const v = Math.min(10, mpMax() - B.mp);
+            B.mp += v; pop(layout().hx, layout().hy - 110, 'MP+' + v, '#8fe3ff');
+        } else if (a.type === 'craft') {
+            const cv = a.cv || { hp: 0, mp: 0 };
+            if (cv.hp) { const v = Math.min(cv.hp, p.maxHp - p.hp); p.hp += v; pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a'); }
+            if (cv.mp) { const v = Math.min(cv.mp, mpMax() - B.mp); B.mp += v; pop(layout().hx + (cv.hp ? 50 : 0), layout().hy - (cv.hp ? 140 : 110), 'MP+' + v, '#8fe3ff'); }
+        } else {
+            const v = Math.min(a.type === 'herb' ? 30 : 25, p.maxHp - p.hp);
+            p.hp += v; pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a');
+        }
+        sound.playBlip(720);
+        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: layout().hx + (Math.random() - 0.5) * 80, y: layout().hy - 90 - Math.random() * 40, t: -Math.random() * 0.25 });
+    }
+    return a.t >= 0.9;
+}
+
+function heroFlee(a) {
+    const h = B.hero;
+    if (a.type === 'fail') { HF(h, 'hit', Math.floor(a.t * 8) % 2); return a.t >= 0.8; }
+    h.flip = false;   // クロドの逃走絵は右向き＝反転せず、右へ走り去る
+    HF(h, 'flee', Math.floor(a.t * 12) % 4); h.x += 7;
+    if (a.t >= 0.8) { endBattle(); }
+    return false;
+}
+
+// ジミニの行動（コマンド選択式・その場で行う）。矢の絵は bow の4コマ目
+function allyBow(a, L) {
+    const al = B.ally, f = B.foe, t = a.t;
+    HF(al, 'bow', t < 0.6 ? Math.min(2, Math.floor(t / 0.2)) : 4);
+    if (a.step === 0 && t >= 0.6) { a.step = 1; sound.playBlip(900); }
+    if (a.step === 1) {
+        const k = Math.min(1, (t - 0.6) / 0.25);
+        al.arrow = { x: mix(L.ax, f.x, k), y: mix(L.ay - 60, f.y - 48 * f.size, k), x0: L.ax, y0: L.ay - 60 };
+        if (k >= 1) { a.step = 2; al.arrow = null; damageFoe(rand(12, 16), 0.4); B.tp = Math.min(100, B.tp + 10); }
+    }
+    return t >= 1.1;
+}
+function allySkill(a, L) {
+    const al = B.ally, t = a.t, fr = Math.min(5, Math.floor(t / 0.13));
+    HF(al, 'special', fr);
+    const hits = [[1, 10], [3, 10], [5, 18]];
+    if (a.step < 3 && fr >= hits[a.step][0]) { damageFoe(hits[a.step][1], 0.5 - a.step * 0.6); a.step++; }
+    return t >= 0.95;
+}
+function allyHerb(a, L) {
+    const al = B.ally, p = gameState.player;
+    HF(al, 'item', Math.min(2, Math.floor(a.t * 4)));
+    if (a.step === 0 && a.t > 0.25) {
+        a.step = 1;
+        const v = Math.min(30, p.maxHp - p.hp); p.hp += v;
+        pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a'); sound.playBlip(720);
+        for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: layout().hx + (Math.random() - 0.5) * 80, y: layout().hy - 90 - Math.random() * 40, t: -Math.random() * 0.25 });
+    }
+    return a.t >= 0.9;
+}
+
+// 敵の攻撃：命中の瞬間に合わせて「防御」を押すとダメージ軽減
+function foeAttack(a, L) {
+    const f = B.foe, p = gameState.player, t = a.t;
+    const charge = a.charge, dur = 0.5;
+    idleAnim(B.hero);
+    if (t < 0) return false;
+    const nA = f.spr ? SPR[f.spr].anims.attack.length : 5;
+    if (t < charge) { f.state = 'charge'; f.anim = 'attack'; f.fi = 0; }
+    else {
+        const k = Math.min(1, (t - charge) / dur);
+        f.state = 'jump'; f.anim = 'attack'; f.fi = Math.min(nA - 1, 1 + Math.floor(k * (nA - 1)));
+        if (!f.spr) f.lift = Math.sin(k * Math.PI) * 40;
+        if (a.step === 0 && k >= 0.5) {
+            a.step = 1;
+            const D = derived();
+            if (Math.random() * 100 < Math.min(25, D.SPD * 0.5)) { pop(L.hx, L.hy - 110, 'かわした！', '#cfd6ff'); sound.playBlip(420); }
+            else {
+                const v = Math.max(1, Math.round((f.power + rand(0, 3)) * 100 / (100 + (f.magic ? D.MEF : D.DEF) * 3)));
+                p.hp = Math.max(0, p.hp - v);
+                pop(L.hx, L.hy - 110, String(v), '#ff8a80'); B.hurt = 0.3;
+                sound.playHit(); B.shake = 0.25; B.tp = Math.min(100, B.tp + 8);
+            }
+        }
+        if (a.step === 1 && t < charge + dur + 0.3) HF(B.hero, 'hit', Math.floor((t - charge) * 12) % 2);
+    }
+    return t >= charge + dur + 0.25;
+}
+
+function startEnemyTurn() {
+    B.tgt = B.foe; B.queue = B.foes.filter(o => !o.dead && o.hp > 0); B.foe = B.queue.shift(); B.turn = 'hero';
+    launchFoe();
+}
+function launchFoe() {
+    begin('enemy', B.foe.name + ' のこうげき！');
+    B.act.t = -0.5;
+    B.act.charge = 0.35 + Math.random() * (B.foe.boss ? 0.5 : 0.25);
+}
+
+function updateBattle(dt) {
+    if (!B) return;
+    const L = layout(), h = B.hero, f = B.foe, p = gameState.player, al = B.ally;
+    B.t += dt; autoPlay(dt); updMiniLog();
+    B.shake = Math.max(0, B.shake - dt); B.hurt = Math.max(0, (B.hurt || 0) - dt);
+    B.warn = Math.max(0, B.warn - dt);
+    B.foes.forEach(o => { o.flash = Math.max(0, o.flash - dt); });
+    B.pops.forEach(o => o.t += dt); B.pops = B.pops.filter(o => o.t < 0.9);
+    B.fx.forEach(o => o.t += dt); B.fx = B.fx.filter(o => o.t < 0.5);
+    h.ghosts.forEach(g => g.t += dt); h.ghosts = h.ghosts.filter(g => g.t < 0.18);
+    if (al && !(B.act && B.act.type.startsWith('ally'))) { al.x = L.ax; al.y = L.ay; al.arrow = null; HF(al, 'idle', Math.floor(B.t * 5)); }
+
+    if (B.over) {
+        B.overT += dt;
+        if (B.over === 'win') { HF(h, 'victory', Math.floor(B.overT * 5) % 3); if (al) HF(al, 'victory', Math.floor(B.overT * 5) % 3); }
+        else HF(h, 'down', Math.min(2, Math.floor(B.overT * 4)));
+        if (B.overT > 2.2) endBattle();
+        return;
+    }
+    const a = B.act;
+    if (!a) { h.x = L.hx; h.y = L.hy; B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; }); idleAnim(h); return; }
+
+    const px = h.x;
+    a.t += dt;
+    const fn = { attack: heroAttack, skill: heroSkill, fire: heroFire, cure: heroSupport, herb: heroSupport, ether: heroSupport, craft: heroSupport, flee: heroFlee, fail: heroFlee, enemy: foeAttack, ally_bow: allyBow, ally_skill: allySkill, ally_kuon: guestFire, ally_herb: allyHerb }[a.type];
+    const done = a.type === 'cure' || a.type === 'herb' || a.type === 'ether' || a.type === 'craft' || a.type === 'flee' || a.type === 'fail' ? fn(a) : fn(a, L, dt);
+    if (!B) return;   // 逃走成功
+    if (a.type !== 'enemy' && !a.type.startsWith('ally') && Math.abs(h.x - px) > 3) h.ghosts.push({ x: px, y: h.y, anim: h.anim, fi: h.fi, flip: h.flip, t: 0 });
+    if (!done) return;
+
+    B.act = null;
+    setActionButton();
+    h.x = L.hx; h.y = L.hy; h.flip = true; idleAnim(h);
+    B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; o.lift = 0; o.state = 'walk'; o.anim = 'idle'; if (o.hp <= 0) o.dead = true; });
+    const alive = B.foes.filter(o => !o.dead);
+    const midQueue = a.type === 'enemy' && B.queue && B.queue.length;
+    if (!midQueue && alive.length) { const keep = (a.type === 'enemy' ? B.tgt : B.foe); B.foe = (keep && !keep.dead) ? keep : alive[0]; }
+    if (p.hp <= 0) { B.over = 'lose'; HF(h, 'down', 0); showMenu('main'); }
+    else if (!alive.length) {
+        B.over = 'win';
+        B.goldTotal = B.foes.reduce((n, o) => n + (o.gold || 0), 0);
+        p.gold += B.goldTotal;
+        flags.mats = flags.mats || {}; B.dropN = 0;
+        B.foes.forEach(o => { if (Math.random() < 0.7) { const k = /slime/i.test(o.key || o.name || '') || /スライム/.test(o.name || '') ? 'jelly' : /hollow|ドーパー|偽/.test((o.key || '') + (o.name || '')) ? 'crystal' : /soldier|captain|knight|兵|騎士|隊長/.test((o.key || '') + (o.name || '')) ? 'scrap' : 'bone'; flags.mats[k] = (flags.mats[k] || 0) + 1; B.dropN++; if (k === 'jelly' && Math.random() < 0.5) { flags.mats.dew = (flags.mats.dew || 0) + 1; B.dropN++; } } });
+        B.expTotal = B.foes.reduce((n, o) => n + (o.exp ?? Math.round(o.max / 5 + o.power * 1.5)), 0);
+        B.lvUp = gainExp(B.expTotal); if (B.lvUp) { recalcMax(); B.msg = 'レベルが ' + PL().lv + ' に上がった！ SP+' + (B.lvUp * 5); }
+        document.getElementById('hud-gold').textContent = p.gold;
+        showMenu('main');
+    } else if (midQueue) { B.foe = B.queue.shift(); launchFoe(); }
+    else if (a.type === 'enemy' && f.scripted && (B.rounds = (B.rounds || 0) + 1) >= f.scripted) { endBattle(); return; }
+    else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのコマンドは？'; showMenu('main'); }
+    else if (a.type.startsWith('ally')) { if (B.guest && a.type !== 'ally_kuon') { begin('ally_kuon', 'クオンのファイア！'); } else startEnemyTurn(); }
+    else if (al) { B.turn = 'ally'; B.msg = 'ジミニのコマンドは？'; showMenu('main'); }
+    else startEnemyTurn();
+}
+
+function bar(x, y, w, rate, color) {
+    bctx.fillStyle = '#14141a'; bctx.fillRect(x - 1, y - 1, w + 2, 8);
+    bctx.fillStyle = color; bctx.fillRect(x, y, w * Math.max(0, Math.min(1, rate)), 6);
+}
+
+function panel(x, y, w, h) {
+    bctx.fillStyle = 'rgba(22,24,30,.92)'; bctx.fillRect(x, y, w, h);
+    bctx.strokeStyle = '#c8b68e'; bctx.lineWidth = 2; bctx.strokeRect(x, y, w, h);
+}
+
+function renderBattle() {
+    if (!B) return;
+    const dpr = window.devicePixelRatio || 1;
+    const L = layout(), W = L.W, H = L.H, h = B.hero, f = B.foe;
+    if (bCanvas.width !== Math.round(W * dpr) || bCanvas.height !== Math.round(H * dpr)) {
+        bCanvas.width = Math.round(W * dpr); bCanvas.height = Math.round(H * dpr);
+    }
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (B.shake > 0) bctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
+    // 背景：高さに合わせて拡大し、中央を切り出す
+    const bg = BG[B.bg];
+    bctx.fillStyle = '#10141c'; bctx.fillRect(-8, -8, W + 16, H + 16);
+    if (bg.complete && bg.width) {
+        const s = Math.max((W + 16) / bg.width, (H + 16) / bg.height);
+        bctx.imageSmoothingEnabled = true;
+        bctx.drawImage(bg, (W - bg.width * s) / 2, H + 8 - bg.height * s, bg.width * s, bg.height * s);
+    }
+    const shadow = (x, y, rx) => { bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(x, y + 2, rx, 9, 0, 0, 7); bctx.fill(); };
+    const foe = f => {
+        if (f.dead && (!(f.spr || f.imgRef) || B.foes.length > 1)) return;
+        bctx.save(); bctx.translate(0, -f.lift); (f.spr ? drawFoeSpr : f.imgRef ? drawFoeImg : drawSlime)(f, f.y);
+        if (f.boss) {
+            const cy = f.y - 46 * f.size * 1.7 + 6;
+            bctx.fillStyle = '#ffd23f'; bctx.beginPath();
+            [[-28, 8], [-32, -20], [-14, -6], [0, -28], [14, -6], [32, -20], [28, 8]].forEach(([x, y], i) => bctx[i ? 'lineTo' : 'moveTo'](f.x + x, cy + y));
+            bctx.fill(); bctx.strokeStyle = '#6b4a00'; bctx.lineWidth = 3; bctx.closePath(); bctx.stroke();
+        }
+        bctx.restore();
+        if (B.foes.length > 1 && !f.dead) bar(f.x - 22, f.y - 62 * f.size * 1.7 - 14, 44, f.hp / f.max, '#e5564b');
+    };
+    const hero = () => {
+        shadow(h.x, L.hy, 40);
+        h.ghosts.forEach(g => { bctx.globalAlpha = 0.35 * (1 - g.t / 0.18); drawSpr(bctx, B.who, g.anim, g.fi, g.x, g.y, BSC, g.flip); });
+        bctx.globalAlpha = 1;
+        if (B.act && B.act.type === 'skill' && B.act.t < 0.4) {
+            bctx.strokeStyle = 'rgba(120,200,255,.8)'; bctx.lineWidth = 3;
+            for (let i = 0; i < 3; i++) {
+                const k = (B.act.t * 3 + i / 3) % 1;
+                bctx.beginPath(); bctx.ellipse(h.x, h.y - k * 50, 60 * (1 - k) + 14, 14 * (1 - k) + 4, 0, 0, 7); bctx.stroke();
+            }
+        }
+        drawSpr(bctx, B.who, h.anim, h.fi, h.x, h.y, BSC, h.flip);
+    };
+    const ally = () => {
+        const al = B.ally; if (!al) return;
+        shadow(al.x, L.ay, 36);
+        drawSpr(bctx, 'jimini', al.anim, al.fi, al.x, al.y, BSC, true);
+        if (al.arrow) {
+            const s = SPR.jimini, fr = s && s.anims.bow[3];
+            if (fr && s.img.complete) { bctx.save(); bctx.translate(al.arrow.x, al.arrow.y); bctx.scale(-1, 1); bctx.imageSmoothingEnabled = false; bctx.drawImage(s.img, fr.x, fr.y, fr.w, fr.h, -fr.w / 2, -fr.h / 2, fr.w, fr.h); bctx.restore(); }
+        }
+    };
+    const guest = () => {
+        const g = B.guest; if (!g) return;
+        shadow(g.x, g.y, 30);
+        const fi = (B.act && B.act.type === 'ally_kuon' && B.act.t > 0.2 && B.act.t < 0.9) ? 1 : Math.floor(B.t * 2);
+        drawSpr(bctx, 'kuon', 'idle_se', fi, g.x, g.y, BSC, true);
+    };
+    // ドラクエ方式：味方は背面で画面外。敵だけを描く（味方の絵は後日）
+    const SHOW_PARTY = false;
+    {   // 仮: クロドの後ろ姿(待機5コマ)
+        const im = BACKHERO, fw = 235, fi = Math.floor(B.t * 4) % 5, sc = 0.6, dw = fw * sc, dh = 235 * sc;
+        if (im.complete && im.naturalWidth) {
+            bctx.save(); bctx.imageSmoothingEnabled = false;
+            if (B.over === 'lose') bctx.globalAlpha = 0.45;
+            const hx = L.hx + (B.hurt > 0 ? (Math.random() - 0.5) * 6 : 0);
+            bctx.drawImage(im, fi * fw, 0, fw, 235, hx - dw / 2, L.hy + 8 - dh, dw, dh);
+            bctx.restore();
+        }
+        if (B.ally) ally();
+        if (B.guest) guest();
+    }
+    [...B.foes.map(o => [o.y, () => foe(o)]), ...(SHOW_PARTY ? [[h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]] : [])].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
+    if (B.foes.filter(o => !o.dead).length > 1 && !B.over && !B.act) {   // 攻撃対象のしるし
+        bctx.fillStyle = '#ffd24a'; const t = B.foe, ty = t.y - 150 * t.size - 6 + Math.sin(B.t * 8) * 3;
+        bctx.beginPath(); bctx.moveTo(t.x - 9, ty - 12); bctx.lineTo(t.x + 9, ty - 12); bctx.lineTo(t.x, ty); bctx.fill();
+    }
+    const arw = B.ally && B.ally.arrow; if (arw) { bctx.strokeStyle = '#f5f0d0'; bctx.lineWidth = 3; bctx.beginPath(); bctx.moveTo(arw.x, arw.y); bctx.lineTo(arw.x + (arw.x0 - arw.x) * 0.06, arw.y + (arw.y0 - arw.y) * 0.06); bctx.stroke(); }
+
+    B.fx.forEach(o => {
+        if (o.t < 0) return;
+        const k = o.t / 0.5;
+        if (o.kind === 'spark') {
+            bctx.fillStyle = `rgba(160,255,180,${1 - k})`;
+            bctx.fillRect(o.x, o.y - k * 40, 4, 4);
+        } else if (o.kind === 'ember') {
+            const z = 12 * (1 - k);
+            bctx.fillStyle = `rgba(255,${rand(90, 210)},40,${1 - k})`;
+            bctx.fillRect(o.x - z / 2, o.y - z / 2 - k * 20, z, z);
+        } else if (o.t < 0.22) {
+            const r = 62, p = o.t / 0.22;
+            bctx.save(); bctx.translate(o.x, o.y); bctx.rotate(o.a);
+            bctx.fillStyle = `rgba(255,255,255,${1 - p})`;
+            bctx.beginPath(); bctx.moveTo(-r, 0); bctx.quadraticCurveTo(0, -12 * (1 - p), r, 0); bctx.quadraticCurveTo(0, 12 * (1 - p), -r, 0); bctx.fill();
+            bctx.restore();
+        }
+    });
+
+    if (B.hurt > 0) { bctx.fillStyle = `rgba(200,20,20,${Math.min(.45, B.hurt * 1.6)})`; bctx.fillRect(-8, -8, W + 16, H + 16); }
+    bctx.textAlign = 'center';
+    bctx.font = 'bold 20px DotGothic16, sans-serif';
+    B.pops.forEach(o => {
+        const y = o.y - ease(o.t / 0.5) * 30;
+        bctx.fillStyle = '#111'; bctx.fillText(o.text, o.x + 2, y + 2);
+        bctx.fillStyle = o.color; bctx.fillText(o.text, o.x, y);
+    });
+
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bctx.font = 'bold 13px DotGothic16, sans-serif';
+    // 上：メッセージ
+    // ログは下の操作パッド右側(#mini-log)に表示
+    // 右上：敵の情報（左上は「逃げる」ボタン）
+    panel(W - 160, 60, 150, 40);
+    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), W - 150, 77);
+    bar(W - 150, 86, 130, f.hp / f.max, '#e5564b');
+    // 下：味方を横並びで表示（HP/MP）
+    const p = gameState.player, mem = [{ n: 'クロド', x: L.hx, hp: p.hp, mh: p.maxHp, mp: B.mp, mm: mpMax(), tp: B.tp, act: B.turn === 'hero' }];
+    if (B.ally) mem.push({ n: 'ジミニ', x: L.ax, hp: 40, mh: 40, mp: 8, mm: 8, act: B.turn === 'ally' });
+    if (B.guest) mem.push({ n: 'クオン', x: L.gx, act: false });
+    bctx.fillStyle = 'rgba(0,0,0,.62)'; bctx.fillRect(0, H - 52, W, 52);
+    const cw = Math.min(130, W / (mem.length + 1) - 6);
+    bctx.font = '13px DotGothic16, sans-serif';
+    mem.forEach(m => {
+        bctx.textAlign = 'center';
+        if (m.act && !B.over) { bctx.fillStyle = '#ffd24a'; bctx.fillText('▼', m.x, H - 56); }
+        bctx.fillStyle = m.act ? '#ffe9a0' : '#fff'; bctx.fillText(m.n, m.x, H - 38);
+        if (m.hp !== undefined) {
+            bctx.fillStyle = m.hp / m.mh < 0.3 ? '#ff8a80' : '#fff'; bctx.fillText('HP ' + m.hp + '/' + m.mh, m.x, H - 23);
+            bar(m.x - cw / 2 + 10, H - 19, cw - 20, m.hp / m.mh, '#35c96a');
+            bctx.fillStyle = '#cfd6ff'; bctx.fillText('MP ' + m.mp + '/' + m.mm, m.x, H - 4);
+        }
+    });
+    if (B.tp !== undefined) { bctx.fillStyle = '#4cb8f5'; bctx.fillRect(L.hx - cw / 2 + 10, H - 52, (cw - 20) * Math.min(1, B.tp / 100), 2); }
+
+    if (B.over) {
+        bctx.textAlign = 'center';
+        bctx.font = 'bold 28px DotGothic16, sans-serif';
+        panel(30, H * 0.56 - 34, W - 60, 50);
+        bctx.fillStyle = '#fff3c0';
+        bctx.fillText(B.over === 'win' ? `勝利！ +${B.goldTotal || 0}G  EXP+${B.expTotal || 0}` + (B.dropN ? `  素材+${B.dropN}` : '') + (B.lvUp ? `  Lv${PL().lv}！` : '') : '力尽きた…', W / 2, H * 0.56);
+    }
+}
+
+// コマンド操作: メニューと同じ ドラッグ(カーソル移動)＋タップ(決定)
+const bcmdEls = () => [...cmdList.querySelectorAll('button')];
+function bcmdCur() { const L = bcmdEls(); L.forEach((e, i) => e.classList.toggle('sel', B && i === B.cur)); }
+function bcmdMove(d) { if (!B) return; const n = bcmdEls().length, pv = B.cur; B.cur = Math.max(0, Math.min(n - 1, B.cur + d)); if (B.cur !== pv) sound.playBlip(500); bcmdCur(); }
+function bcmdDecide() { if (!B) return; const e = bcmdEls()[B.cur]; if (e && !e.disabled) { sound.init(); command(e.dataset.key); } }
+(() => {
+    let d = null; const STEP = 34;
+    const dn = e => { if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full')) return; d = { x: e.clientX, y: e.clientY, ay: e.clientY, moved: false, fired: false, t: e.target }; };
+    const mv = e => {
+        if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d.moved && Math.hypot(dx, dy) > 12) d.moved = true;
+        if (!d.moved) return; e.preventDefault();
+        while (e.clientY - d.ay >= STEP) { bcmdMove(1); d.ay += STEP; }
+        while (e.clientY - d.ay <= -STEP) { bcmdMove(-1); d.ay -= STEP; }
+        if (!d.fired && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.6) { d.fired = true; if (dx > 0) bcmdDecide(); else if (B && B.menu !== 'main') command('back'); }
+    };
+    const up = e => {
+        if (!d) return; const w = d; d = null; if (w.moved || !B) return;
+        const btn = w.t.closest && w.t.closest('#cmd-list button');
+        if (btn) { B.cur = bcmdEls().indexOf(btn); bcmdCur(); bcmdDecide(); }
+        else if (w.t.closest && w.t.closest('#battle-pad')) bcmdDecide();
+    };
+    [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { d = null; }); });
+})();
+let AUTO_ON = false;
+const miniLog = document.getElementById('mini-log');
+function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-4); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); }
+const autoBtn = document.getElementById('auto-btn'), logBtn = document.getElementById('log-btn'), logFull = document.getElementById('log-full');
+[autoBtn, logBtn, logFull].forEach(el => { el.addEventListener('pointerdown', e => e.stopPropagation()); });
+autoBtn.addEventListener('click', () => { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) B.autoT = 0; });
+logBtn.addEventListener('click', () => { if (!B) return; const on = logFull.style.display !== 'block'; if (on) { logFull.innerHTML = B.log.slice(-40).map(t => '<div>' + t + '</div>').join(''); logFull.style.display = 'block'; logFull.scrollTop = 99999; } else logFull.style.display = 'none'; });
+logFull.addEventListener('click', () => { logFull.style.display = 'none'; });
+function autoPlay(dt) {   // AUTO：コマンド入力待ちになったら自動で選ぶ（HPが低ければ薬草、必殺はタイミング操作なので使わない）
+    if (!AUTO_ON || !B || B.over || B.act || (B.turn !== 'hero' && B.turn !== 'ally')) { if (B) B.autoT = 0; return; }
+    B.autoT = (B.autoT || 0) + dt; if (B.autoT < 0.55) return; B.autoT = 0;
+    const p = gameState.player; if (B.menu !== 'main') showMenu('main');
+    if (p.hp < p.maxHp * 0.35 && B.herbs > 0) command('herb'); else command('attack');
+}
+fleeBtn.addEventListener('pointerdown', e => { e.preventDefault(); sound.init(); flee(); });
+actionBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); timingTap(); });
+// 必殺中は画面のどこを押してもOK（防御は専用ボタンのみ）
+bCanvas.addEventListener('pointerdown', e => {
+    if (!B || B.over || B.act || B.turn !== 'hero' || B.foes.length < 2) return;
+    const r = bCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const hit = B.foes.filter(o => !o.dead && Math.abs(x - o.x) < 62 * o.size && y < o.y + 14 && y > o.y - 150 * o.size).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    if (hit && hit !== B.foe) { B.foe = hit; sound.playBlip(620); }
+});
+[battleScreen, battlePad].forEach(el => {
+    el.addEventListener('pointerdown', () => { if (B && B.act && B.act.type === 'skill') timingTap(); });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// 仮素材：帝国兵のシルエット（絵が来たら差し替え）
+function drawSoldier(f, ground) {
+    const c = drawSoldier.c || (drawSoldier.c = document.createElement('canvas'));
+    c.width = 22; c.height = 32;
+    const g = c.getContext('2d'), R = (col, x, y, w, h) => { g.fillStyle = f.flash > 0 ? '#fff' : col; g.fillRect(x, y, w, h); };
+    R('#7a5a30', 2, 2, 1, 29);                                  // 槍
+    R('#cfd3da', 1, 0, 3, 3);
+    R('#2b2b33', 8, 23, 3, 8); R('#2b2b33', 13, 23, 3, 8);     // 脚
+    R('#15151a', 7, 29, 4, 3); R('#15151a', 12, 29, 4, 3);
+    R('#a82a2a', 7, 12, 10, 12);                                // 赤い陣羽織
+    R('#111', 10, 15, 4, 1); R('#111', 9, 16, 2, 3); R('#111', 10, 19, 4, 1);   // 黒い月
+    R('#8a8f9a', 5, 11, 4, 4); R('#8a8f9a', 15, 11, 4, 4);     // 肩当て
+    R('#6f7480', 8, 3, 8, 9); R('#222228', 8, 7, 8, 2);         // 兜
+    R('#a82a2a', 11, 0, 2, 4);                                  // 兜飾り
+    if (f.state === 'charge') R('#ffe14d', 9, 7, 2, 2);
+    const s = f.size * 2.7, sy = f.state === 'charge' ? 0.92 : 1;
+    bctx.fillStyle = 'rgba(0,0,0,.3)';
+    bctx.beginPath(); bctx.ellipse(f.x, ground + 2, 22 * s, 6, 0, 0, 7); bctx.fill();
+    bctx.imageSmoothingEnabled = false;
+    bctx.drawImage(c, f.x - 11 * s, ground - 32 * s * sy, 22 * s, 32 * s * sy);
+}
+
+function drawFoeSpr(f, ground) {
+    const sc = f.size;
+    bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(f.x, ground + 2, 40 * sc, 9 * sc, 0, 0, 7); bctx.fill();
+    let anim = 'idle', fi = Math.floor(B.t * 5);
+    if (B.over === 'win') { anim = 'defeat'; fi = Math.min(3, Math.floor(B.overT * 6)); }
+    else if (f.flash > 0) { anim = 'hit'; fi = Math.floor(B.t * 20) % 2; }
+    else if (f.anim === 'attack' && B.act && B.act.type === 'enemy') { anim = 'attack'; fi = f.fi; }
+    if (B.over === 'win' && B.overT > 1.2) bctx.globalAlpha = Math.max(0, 1 - (B.overT - 1.2) / 0.7);
+    drawSpr(bctx, f.spr, anim, fi, f.x, ground, sc, !!f.flip);
+    bctx.globalAlpha = 1;
+}
+
+function fieldBear() {   // 夕暮れの森に合わせて、暗く・彩度を落とし・少し黄色みを足したマップ用の絵
+    const im = FOE_IMG.bear; if (!im || !im.naturalWidth) return null;
+    if (fieldBear.c) return fieldBear.c;
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = (l + (p[i] - l) * 0.55) * 0.62; p[i + 1] = (l + (p[i + 1] - l) * 0.55) * 0.58; p[i + 2] = (l + (p[i + 2] - l) * 0.55) * 0.5; }
+    g.putImageData(d, 0, 0); return fieldBear.c = c;
+}
+function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・溜め・ジャンプ・被弾フラッシュ・撃破フェード
+    const im = FOE_IMG[f.imgRef]; if (!im || !im.naturalWidth) return;
+    const FR = FOE_FRAMES[f.imgRef], nf = FR ? FR.n : 1, cw = im.naturalWidth / nf, ch = im.naturalHeight;
+    const fi = FR ? Math.floor(B.t * FR.fps + (f.ox || 0) * 0.037 + (f.oy || 0) * 0.1) % nf : 0, sxs = Math.max(0, fi) * cw;
+    const ht = f.imgH * f.size, wd = ht * cw / ch;
+    let sx = 1 + Math.sin(B.t * 2.2) * (FR ? 0 : 0.012), sy = 1 + Math.sin(B.t * 2.2 + 1.2) * (FR ? 0 : 0.02), lift = 0;
+    if (f.state === 'charge') { sx = 1.06; sy = 0.93; }
+    if (f.state === 'jump') { sx = 0.96; sy = 1.05; lift = Math.sin(Math.min(1, f.st / 0.45) * Math.PI) * 34; }
+    bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(f.x, ground + 2, wd * 0.42, 10, 0, 0, 7); bctx.fill();
+    if (B.over === 'win' && B.overT > 1.2) bctx.globalAlpha = Math.max(0, 1 - (B.overT - 1.2) / 0.7);
+    let src = im, sxr = sxs;
+    if (f.flash > 0) { const c = drawFoeImg.c || (drawFoeImg.c = document.createElement('canvas')); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.clearRect(0, 0, cw, ch); g.drawImage(im, sxs, 0, cw, ch, 0, 0, cw, ch); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over'; src = c; sxr = 0; }
+    bctx.imageSmoothingEnabled = false;
+    bctx.drawImage(src, sxr, 0, cw, ch, f.x - wd * sx / 2, ground + ht * 0.06 - ht * sy - lift, wd * sx, ht * sy);
+    bctx.imageSmoothingEnabled = true; bctx.globalAlpha = 1;
+}
+
+function drawSlime(f, ground) {
+    const s = f.size * 1.7;
+    let sx = 1 + Math.sin(B.t * 5) * 0.05, sy = 2 - sx, lift = 0;
+    if (f.state === 'charge') { sx = 1.25; sy = 0.72; }
+    if (f.state === 'jump') { sx = 0.88; sy = 1.15; lift = Math.sin(Math.min(1, f.st / 0.45) * Math.PI) * 34; }
+    bctx.fillStyle = 'rgba(0,0,0,.3)';
+    bctx.beginPath(); bctx.ellipse(f.x, ground + 2, 28 * s, 7, 0, 0, 7); bctx.fill();
+    // 粗いドットで描いてから拡大する
+    const c = drawSlime.c || (drawSlime.c = document.createElement('canvas'));
+    c.width = 24; c.height = 18;
+    const g = c.getContext('2d');
+    for (let y = 0; y < 18; y++) for (let x = 0; x < 24; x++) {
+        const nx = (x - 11.5) / 11.5, ny = (y - 17) / 16.5;
+        const r = nx * nx * (1.35 - 0.35 * -ny) + ny * ny;
+        if (r > 1) continue;
+        let col = r > 0.8 ? '#14241a' : (nx + ny * 0.6 > -0.25 ? f.color[1] : f.color[0]);
+        if (Math.hypot(nx + 0.4, ny + 0.62) < 0.14) col = '#f4fff0';
+        g.fillStyle = f.flash > 0 ? '#ffffff' : col;
+        g.fillRect(x, y, 1, 1);
+    }
+    g.fillStyle = f.state === 'charge' ? '#ffe14d' : '#14241a';
+    const e = f.dir < 0 ? 6 : 13;
+    g.fillRect(e, 9, 2, 3); g.fillRect(e + 5, 9, 2, 3);
+    const wd = 64 * s * sx, ht = 46 * s * sy;
+    bctx.imageSmoothingEnabled = false;
+    bctx.drawImage(c, f.x - wd / 2, ground - ht - lift, wd, ht);
+}
+
+document.getElementById('debug-battle-btn').addEventListener('click', () => {
+    sound.init();
+    if (gameState.mode === 'FIELD') startBattle(pickEncounter());
+});
+document.getElementById('debug-boss-btn').addEventListener('click', () => {
+    sound.init();
+    if (gameState.mode === 'FIELD') startBattle('boss');
+});
+
+/**
+ * ==========================================
+ * 7. メイン描画＆ゲームループ
+ * ==========================================
+ */
+function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(viewport.clientWidth * dpr);
+    canvas.height = Math.round(viewport.clientHeight * dpr);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let lastTime = performance.now();
+
+function renderField(now, dt) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (PICMAP) return renderPic(now);
+
+    // プレイヤーを中心にカメラオフセット計算
+    const pScreen = gridToScreen(gameState.player.gx, gameState.player.gy, 2);
+    const dpr = window.devicePixelRatio || 1;
+    const k = dpr * ZOOM;
+    const camX = Math.round((canvas.width / k / 2 - pScreen.x) * k) / k;
+    const camY = Math.round((canvas.height / k / 2 - pScreen.y + 16) * k) / k;
+
+    ctx.save();
+    ctx.scale(k, k);
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(camX, camY);
+
+    // 1. アイソメトリック・タイルマップを奥から手前へ描画（Zソート順）
+    drawGround(now);
+
+    // 2. マップ上の全オブジェクトを奥行き（gx + gy）順にソートして描画
+    const renderList = [];
+
+    // 石組みの民家（奥側高台に配置）
+    HOUSES.forEach(hs => renderList.push({ depth: hs.gx + hs.gy, draw: () => drawTacticsHouse(ctx, hs.gx, hs.gy, hs.h) }));
+
+    // 低木（茂み）
+    bushes.forEach(b => {
+        renderList.push({
+            depth: b.gx + b.gy,
+            draw: () => {
+                const pos = gridToScreen(b.gx, b.gy, b.h);
+                ctx.drawImage(bushImg, pos.x - bushImg.width / 2, pos.y - bushImg.height + 6);
+            }
+        });
+    });
+
+    // NPC・宝箱
+    interactables.forEach(obj => {
+        renderList.push({
+            depth: obj.gx + obj.gy,
+            draw: () => {
+                const pos = gridToScreen(obj.gx, obj.gy, obj.h);
+                // 足元の丸影
+                ctx.fillStyle = 'rgba(0,0,0,0.38)';
+                ctx.beginPath();
+                ctx.ellipse(pos.x, pos.y + 2, 12, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (obj.type === 'NPC') {
+                    const bob = Math.sin(now * 0.004) * 1.5;
+                    if (obj.sheet && NPCSHEET[obj.sheet]) { drawNpcFrame(ctx, obj.sheet, obj.dir8 || 0, pos.x - 40, pos.y + 4 - 80, 80); }
+                    else if (obj.spr) drawSpr(ctx, obj.spr, 'idle_' + (obj.dir || 'se'), Math.floor(now / (obj.spr === 'ropikku' ? 220 : 450)), pos.x, pos.y + 4, FIELD_SC, !!obj.flip);
+                    else if (obj.img) ctx.drawImage(obj.img, pos.x - obj.img.width / 2, pos.y - obj.img.height + 4 + bob);
+                } else if (obj.type === 'CHEST') {
+                    const img = obj.opened ? chestOpenImg : chestClosedImg;
+                    ctx.drawImage(img, pos.x - img.width / 2, pos.y - img.height + 6);
+                } else if (obj.type === 'GATE') {
+                    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(pos.x - 2, pos.y - 34, 4, 36); ctx.fillStyle = '#8a6238'; ctx.fillRect(pos.x - 26, pos.y - 44, 52, 16);
+                    ctx.fillStyle = '#2b1d0e'; ctx.fillRect(pos.x - 26, pos.y - 44, 52, 2); ctx.fillRect(pos.x - 26, pos.y - 30, 52, 2);
+                    ctx.font = '11px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff3c0'; ctx.fillText(obj.name, pos.x, pos.y - 32);
+                    ctx.fillStyle = 'rgba(255,230,120,' + (0.6 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.fillText('▼', pos.x, pos.y - 50);
+                }
+            }
+        });
+    });
+
+    // 小鳥たち
+    birds.forEach(bird => {
+        renderList.push({
+            depth: bird.gx + bird.gy + (bird.flying ? 2 : 0),
+            draw: () => {
+                const pos = gridToScreen(bird.gx, bird.gy, bird.h + bird.alt);
+                if (!bird.flying) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                    ctx.beginPath();
+                    ctx.ellipse(pos.x, pos.y + 2, 7, 3.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                const hop = bird.flying ? Math.sin(now * 0.03) * 3 : Math.abs(Math.sin(now * 0.007 + bird.homeGx)) * 2;
+                ctx.drawImage(birdImg, pos.x - birdImg.width / 2, pos.y - birdImg.height + 2 - hop);
+            }
+        });
+    });
+
+    // 自キャラクター（カノープス風・翼なし）
+    renderList.push({
+        depth: gameState.player.gx + gameState.player.gy,
+        draw: () => {
+            const isMoving = Math.hypot(gameState.input.moveX, gameState.input.moveY) > 0.05;
+            const running = Math.hypot(gameState.input.moveX, gameState.input.moveY) > 0.85;
+
+            // 足元の影
+            ctx.fillStyle = 'rgba(0,0,0,0.42)';
+            ctx.beginPath();
+            ctx.ellipse(pScreen.x, pScreen.y + 3, 13, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 倒し込みが大きいときは走りモーション（8コマ）、それ以外は歩き（6コマ）
+            const run = isMoving && running;
+            const dirn = faceV < 0 ? 'ne' : 'se';
+            const an = (isMoving ? (run ? 'run_' : 'walk_') : 'idle_') + dirn;
+            const step = isMoving ? Math.floor(now / (run ? 75 : 125)) : Math.floor(now / 450);
+            drawSpr(ctx, flags.done ? 'kurodo' : 'kurodo_nb', an, step, pScreen.x, pScreen.y + 5, FIELD_SC, faceH < 0);
+        }
+    });
+
+    // 奥行き順にソートして描画
+    renderList.sort((a, b) => a.depth - b.depth);
+    renderList.forEach(item => item.draw());
+
+    ctx.restore();
+}
+
+const SHOW_NPC_NAMES = false;
+function rleEnc(arr, cols, rows) { const R = []; for (let y = 0; y < rows; y++) { const o = []; let cur = arr[y * cols], n = 0; for (let x = 0; x < cols; x++) { const v = arr[y * cols + x]; if (v === cur) n++; else { o.push(cur + ':' + n); cur = v; n = 1; } } o.push(cur + ':' + n); R.push(o.join(',')); } return R; }
+function rleDec(R, arr, cols) { R.forEach((row, y) => { let x = 0; row.split(',').forEach(t => { const [v, n] = t.split(':'), L = +n; if (v === '1') arr.fill(1, y * cols + x, y * cols + x + L); x += L; }); }); }
+function waterBuild(P) {
+    P.waterDirty = false; const nw = P.img.naturalWidth, nh = P.img.naturalHeight, k = nw / P.W, fk = P.fc * k;
+    const m = document.createElement('canvas'); m.width = nw; m.height = nh; const mg = m.getContext('2d'); mg.fillStyle = '#fff';
+    let minX = 1e9, maxX = -1, minY = 1e9, maxY = -1; const pts = [];
+    for (let y = 0; y < P.frows; y++) { let x0 = -1; for (let x = 0; x <= P.fcols; x++) { const on = x < P.fcols && P.water[y * P.fcols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { mg.fillRect(x0 * fk, y * fk, (x - x0) * fk + 1, fk + 1); minX = Math.min(minX, x0 * P.fc); maxX = Math.max(maxX, x * P.fc); minY = Math.min(minY, y * P.fc); maxY = Math.max(maxY, (y + 1) * P.fc); x0 = -1; } } }
+    if (maxX < 0) { P.wCv = null; return; }
+    for (let i = 0; i < 70; i++) { const x = Math.floor(((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * P.fcols), y = Math.floor(((Math.sin(i * 78.233) * 24634.6345) % 1 + 1) % 1 * P.frows); if (P.water[y * P.fcols + x]) pts.push({ x: x * P.fc, y: y * P.fc, ph: i * 1.9, sp: 1.2 + (i % 5) * .35 }); }
+    const c = document.createElement('canvas'); c.width = nw; c.height = nh; const g = c.getContext('2d'); g.drawImage(P.img, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0);
+    P.wCv = c; P.wBox = [minX, maxX, minY, maxY]; P.wPts = pts;
+}
+function drawWater(P, now) {
+    if (P.waterDirty && P.img && P.img.complete && P.img.naturalWidth) waterBuild(P);
+    if (!P.wCv) return; const t = now / 1000, k = P.wCv.width / P.W, [x0, x1, y0, y1] = P.wBox, STR = 6;
+    for (let y = Math.floor(y0 / STR) * STR; y < y1; y += STR) { const dx = 1.5 * (Math.sin(y * .045 + t * 1.1) + .6 * Math.sin(y * .021 - t * .7)); ctx.drawImage(P.wCv, x0 * k, y * k, (x1 - x0) * k, STR * k, x0 + dx, y, x1 - x0, STR + .6); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    P.wPts.forEach(q => { const a = Math.pow(Math.max(0, Math.sin(t * q.sp + q.ph)), 10) * .55; if (a > .02) { ctx.fillStyle = 'rgba(255,235,190,' + a + ')'; ctx.fillRect(q.x + Math.sin(t * .6 + q.ph) * 3, q.y, 5, 2); } });
+    ctx.restore();
+}
+const LTYPES = { fire: { n: '炎', c: '255,140,45', r: 190, a: .5, amp: .3, sp: 7, emb: 1 }, lamp: { n: 'ランタン', c: '255,205,120', r: 100, a: .4, amp: .09, sp: 2.2 }, candle: { n: 'ろうそく', c: '255,190,95', r: 62, a: .38, amp: .22, sp: 9 } };
+const LSIZES = [['小', .6], ['中', 1], ['大', 1.6]];
+function drawLights(P, now) {
+    if (!P.lights || !P.lights.length) return; const t = now / 1000;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    P.lights.forEach((l, i) => {
+        const T = LTYPES[l.t] || LTYPES.lamp, s = l.s || 1, ph = i * 1.7;
+        const f = 1 + T.amp * (0.6 * Math.sin(t * T.sp + ph) + 0.4 * Math.sin(t * T.sp * 2.7 + ph * 2.3) + 0.25 * Math.sin(t * T.sp * 5.1 + ph * 3));
+        const r = T.r * s * (0.94 + 0.06 * f), a = Math.min(.8, T.a * f);
+        const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, r);
+        g.addColorStop(0, 'rgba(' + T.c + ',' + a + ')'); g.addColorStop(.35, 'rgba(' + T.c + ',' + a * .38 + ')'); g.addColorStop(1, 'rgba(' + T.c + ',0)');
+        ctx.fillStyle = g; ctx.fillRect(l.x - r, l.y - r, r * 2, r * 2);
+        if (T.emb) for (let k = 0; k < 7; k++) { const q = ((t * .55 + k / 7 + i * .13) % 1), ex = l.x + Math.sin(k * 7.3 + q * 5) * 22 * s, ey = l.y - 10 * s - q * 110 * s; ctx.fillStyle = 'rgba(255,170,70,' + (1 - q) * .9 + ')'; ctx.fillRect(ex, ey, 3, 3); }
+    });
+    ctx.restore();
+}
+function renderPic(now) {
+    const P = PICMAP, dpr = window.devicePixelRatio || 1, cw = canvas.width, ch = canvas.height, pl = gameState.player;
+    const Z = Math.max(ch / P.H, cw / P.W) * 1.18;
+    const camX = Math.min(0, Math.max(cw - P.W * Z, cw / 2 - pl.gx * Z)), camY = Math.min(0, Math.max(ch - P.H * Z, ch * 0.46 - pl.gy * Z));
+    ctx.save(); ctx.translate(camX, camY); ctx.scale(Z, Z);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (P.img && P.img.complete && P.img.naturalWidth) ctx.drawImage(P.img, 0, 0, P.W, P.H);
+    drawWater(P, now);
+    const list = [], HC = 104;
+    const kf = SPR.kurodo && SPR.kurodo.anims.idle_se[0], PSC = kf ? HC / kf.h : 0.5;
+    const label = (t, x, y) => { ctx.font = '22px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,12,4,.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff3c8'; ctx.fillText(t, x, y); };
+    interactables.forEach(o => list.push({ y: o.gy, draw: () => {
+        if (!(o.type === 'GATE' && o.hidden && !MEDIT.on)) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill(); }
+        if (o.type === 'NPC') {
+            if (o.sheet && NPCSHEET[o.sheet]) {
+                const dx = pl.gx - o.gx, dy = pl.gy - o.gy, dist = Math.hypot(dx, dy); o._near = dist < (o._near ? 470 : 400); const ix = o.dir8 !== undefined ? o.dir8 : o._near ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
+                drawNpcFrame(ctx, o.sheet, ix, o.gx - 62, o.gy + 6 - 124, 124);
+            } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
+            else if (o.img) { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
+            if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);
+        } else if (o.type === 'CHEST') {
+            const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
+        } else if (o.type === 'FBOSS') {   // 戦闘と同じ絵をそのまま置く（呼吸だけ動く）。背景に馴染むよう色を落とす
+            const im = fieldBear(); if (im) { const h = 150, w = h * im.width / im.height, b = 1 + Math.sin(now * 0.0022) * 0.015;
+                ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy + 2, w * 0.4, 14, 0, 0, 7); ctx.fill();
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 8 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
+        } else if (o.type === 'GATE') {
+            if (o.maze && MAZE_ROUTE[flags.mazeStep || 0] === o.maze) {   // 正しい道には どんぐり
+                [[-22, -2, 0], [18, 12, 2]].forEach(([dx, dy, k], j) => { const im = ACORN_IMG[k]; if (!im.complete || !im.naturalWidth) return;   // 地面に落ちているどんぐり（画像・マップに溶け込む）
+                    const x = o.mark[0] + dx, y = o.mark[1] + dy; ctx.save(); ctx.translate(x, y); ctx.rotate([0.25, -0.35][j]); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); ctx.imageSmoothingEnabled = true; ctx.restore(); });
+            }
+            if (o.hidden && !MEDIT.on) return;
+            ctx.fillStyle = 'rgba(255,236,150,' + (0.65 + Math.sin(now * 0.006) * 0.3) + ')'; ctx.font = '30px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', o.gx, o.gy - 4 + Math.sin(now * 0.006) * 4);
+            label(o.name, o.gx, o.gy - 40);
+        }
+    } }));
+    list.push({ y: pl.gy, draw: () => {
+        const mv = Math.hypot(gameState.input.moveX, gameState.input.moveY) > 0.05, run = Math.hypot(gameState.input.moveX, gameState.input.moveY) > 0.85;
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(pl.gx, pl.gy + 2, 32, 12, 0, 0, 7); ctx.fill();
+        const an = (mv ? (run ? 'run_' : 'walk_') : 'idle_') + (faceV < 0 ? 'ne' : 'se');
+        drawSpr(ctx, flags.done ? 'kurodo' : 'kurodo_nb', an, mv ? Math.floor(now / (run ? 75 : 125)) : Math.floor(now / 450), pl.gx, pl.gy + 5, PSC, faceH < 0);
+    } });
+    list.sort((a, b) => a.y - b.y).forEach(i => i.draw());
+    if (P.fgDirty && P.img && P.img.complete && P.img.naturalWidth) {
+        P.fgDirty = false; const k = P.img.naturalWidth / P.W, c = P.fgCv || (P.fgCv = document.createElement('canvas')); c.width = P.img.naturalWidth; c.height = P.img.naturalHeight;
+        const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+        const fk = P.fc * k; for (let y = 0; y < P.frows; y++) { let x0 = -1; for (let x = 0; x <= P.fcols; x++) { const on = x < P.fcols && P.fg[y * P.fcols + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { g.fillRect(x0 * fk, y * fk, (x - x0) * fk + .5, fk + .5); x0 = -1; } } }
+        g.globalCompositeOperation = 'source-in'; g.drawImage(P.img, 0, 0);
+    }
+    if (P.fgCv) ctx.drawImage(P.fgCv, 0, 0, P.W, P.H);
+    drawLights(P, now);
+    ctx.restore();
+}
+
+function animate(now) {
+    requestAnimationFrame(animate);
+    syncCmdPanel();
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+
+    if (gameState.mode === 'FIELD') {
+        let mx = gameState.input.moveX;
+        let my = gameState.input.moveY;
+        if (PICMAP) {
+            const pw = Math.min(1, Math.hypot(mx, my));
+            if (pw > 0.05) {
+                if (Math.abs(mx) > pw * 0.25) faceH = Math.sign(mx);
+                if (Math.abs(my) > pw * 0.25) faceV = Math.sign(my);
+                const sp = (pw > 0.85 ? 400 : 270) * dt, ux = mx / Math.hypot(mx, my) * pw, uy = my / Math.hypot(mx, my) * pw, P = gameState.player;
+                const ox = P.gx, oy = P.gy;
+                if (picWalk(P.gx + ux * sp, P.gy)) P.gx += ux * sp;
+                if (picWalk(P.gx, P.gy + uy * sp)) P.gy += uy * sp;
+                P.stepDistance += Math.hypot(P.gx - ox, P.gy - oy);
+                if (P.stepDistance > 900) { P.stepDistance = 0; if (flags.done && (CUR === 'camp' || CUR.startsWith('road') || CUR.startsWith('forest') && CUR !== 'forest5') && !MEDIT.on && Math.random() < 0.45) startBattle(pickEncounter()); }
+            }
+            mx = my = 0;
+        }
+        // 斜め4方向（道の向きと同じ角度）にそろえて移動
+        const power = Math.min(1, Math.hypot(mx, my));
+        if (power > 0.05) {
+            if (Math.abs(mx) > power * 0.25) faceH = Math.sign(mx);
+            if (Math.abs(my) > power * 0.25) faceV = Math.sign(my);
+            mx = faceH * 0.894 * power;
+            my = faceV * 0.447 * power;
+        }
+
+        if (Math.hypot(mx, my) > 0.05) {
+            if (mx < -0.1) gameState.player.facingLeft = true;
+            if (mx > 0.1) gameState.player.facingLeft = false;
+
+            // 画面上のスティック方向をアイソメトリックグリッド移動に変換
+            const gVec = screenVecToGridVec(mx, my);
+            const speed = Math.hypot(mx, my) > 0.85 ? 3.6 : 2.4;
+            const nextGx = gameState.player.gx + gVec.x * speed * dt;
+            const nextGy = gameState.player.gy + gVec.y * speed * dt;
+
+            // 移動可能エリア判定（水辺・高台壁・民家を避ける）
+            const canWalk = (x, y) => {
+                const tx = Math.floor(x), ty = Math.floor(y);
+                if (CUR !== 'camp') return townWalk(x, y);
+                if (tx < 1 || tx > 9 || ty < 3 || ty > 9) return false;
+                const t = mapGrid[ty][tx];
+                return t.type !== 'water' && t.h === 2;
+            };
+            // 縦横を別々に判定して、壁に当たっても沿って滑れるようにする
+            if (canWalk(nextGx, gameState.player.gy)) gameState.player.gx = nextGx;
+            if (canWalk(gameState.player.gx, nextGy)) gameState.player.gy = nextGy;
+
+            // 歩数エンカウント判定
+            gameState.player.stepDistance += Math.hypot(gVec.x, gVec.y) * speed * dt;
+            if (gameState.player.stepDistance > 12) {
+                gameState.player.stepDistance = 0;
+                if (flags.done && CUR === 'camp' && Math.random() < 0.45) {
+                    startBattle(pickEncounter());
+                }
+            }
+        }
+
+        // 水辺（左下エリア x<=2, y>=8）との距離に応じたせせらぎ音
+        checkGate(); checkBoss();
+        const distToWater = CUR === 'camp' && !PICMAP ? Math.hypot(gameState.player.gx - 2.0, gameState.player.gy - 8.5) : 99;
+        if (distToWater < 4.5) {
+            const vol = Math.max(0, 1 - (distToWater - 1.2) / 3.3);
+            sound.setRiverVolume(vol);
+            soundBadge.classList.remove('hidden');
+        } else {
+            sound.setRiverVolume(0);
+            soundBadge.classList.add('hidden');
+        }
+
+        // 小鳥の挙動（近づくと空へ羽ばたく）
+        birds.forEach(bird => {
+            if (!bird.flying) {
+                const d = Math.hypot(gameState.player.gx - bird.gx, gameState.player.gy - bird.gy);
+                if (d < 1.5) {
+                    bird.flying = true;
+                    bird.vx = (Math.random() - 0.3) * 1.8;
+                    bird.vy = -1.6;
+                    bird.vz = 2.6;
+                    sound.playBirdFlap();
+                }
+            } else {
+                bird.gx += bird.vx * dt;
+                bird.gy += bird.vy * dt;
+                bird.alt += bird.vz * dt;
+                bird.timer += dt;
+                if (bird.timer > 7) {
+                    bird.flying = false;
+                    bird.timer = 0;
+                    bird.alt = 0;
+                    bird.gx = bird.homeGx;
+                    bird.gy = bird.homeGy;
+                }
+            }
+        });
+
+        // 近接インタラクト表示
+        const nearby = getNearbyInteractable();
+        if (nearby) {
+            interactPrompt.classList.remove('hidden');
+        } else {
+            interactPrompt.classList.add('hidden');
+        }
+
+    } else if (gameState.mode === 'BATTLE') {
+        updateBattle(dt);
+        renderBattle();
+        return;
+    }
+
+    renderField(now, dt);
+}
+
