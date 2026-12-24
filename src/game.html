@@ -246,6 +246,9 @@
         #cmd-list button { position:relative; }
         #cmd-list button.sel::before { content:'▶'; position:absolute; left:2px; top:50%; transform:translateY(-50%); font-size:10px; color:#ffd24a; }
         .bbtn { position:absolute; top:8px; width:48px; height:46px; border:2px solid #c8b68e; border-radius:8px; background:rgba(22,24,30,.92); color:#fff; font:12px 'DotGothic16',sans-serif; z-index:30; touch-action:none; }
+        #mini-log { position:absolute; left:calc(36% + 22px); right:12px; top:8px; bottom:8px; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; font:13px/1.5 'DotGothic16',sans-serif; color:#7d786a; pointer-events:none; }
+        #mini-log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        #mini-log div.n0 { color:#fde68a; } #mini-log div.n1 { color:#b9b19a; } #mini-log div.warn { color:#ff8a80; }
         #log-btn { right:10px; } #auto-btn { right:62px; }
         #auto-btn.on { background:#8a5a12; border-color:#ffd24a; color:#ffe9a0; }
         #log-full { position:absolute; left:10px; right:10px; top:60px; max-height:55%; overflow:auto; z-index:35; display:none; background:rgba(10,12,18,.94); border:2px solid #c8b68e; border-radius:8px; padding:8px 10px; color:#e8e2d4; font:13px/1.55 'DotGothic16',sans-serif; }
@@ -430,6 +433,7 @@
 
 <div id="battle-pad">
         <div id="cmd-list"></div>
+        <div id="mini-log"></div>
         <div id="action-area"><button id="action-btn" style="visibility:hidden"></button></div>
     </div>
 </div>
@@ -1548,6 +1552,19 @@ FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:ima
 // 画像のデコード結果がスマホのメモリ逼迫で捨てられて点滅するのを避けるため、スプライトは自前のcanvasに固定して描く
 function pinImg(im) { if (!im || !im.complete || !im.naturalWidth) return im; if (!im._cv || im._cv.width !== im.naturalWidth || im._cv.height !== im.naturalHeight) { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); im._cv = c; } return im._cv; }
 const NPCSHEET = {};
+// NPCの1コマずつを専用canvasに切り出して描く（シートの一部を拡大して描くとAndroidのFirefox系で隣のコマや別の絵が混ざることがあるため）。
+// 周囲に透明1pxの余白を付け、キーは シート名:向き で完全に分離。読み込み前は null（別の絵で代用しない）
+const NPCFR = {};
+function npcFrame(key, ix) {
+    const im = NPCSHEET[key]; if (!im || !im.complete || !im.naturalWidth || !im.naturalHeight) return null;
+    const cs = im.naturalHeight, k = key + ':' + ix + ':' + cs + ':' + im.naturalWidth; let c = NPCFR[k]; if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = cs + 2; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, ix * cs, 0, cs, cs, 1, 1, cs, cs);
+    c._cs = cs; return (NPCFR[k] = c);
+}
+function drawNpcFrame(ctx, key, ix, x, y, size) {   // x,y = 左上、size = 表示サイズ
+    const c = npcFrame(key, ix); if (!c) return false; const sc = size / c._cs;
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(c, x - sc, y - sc, c.width * sc, c.height * sc); ctx.imageSmoothingEnabled = true; return true;
+}
 NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:b8d51bac8a.png@@';
 NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:8bf17c185c.png@@';
 NPCSHEET.kid = new Image(); NPCSHEET.kid.src = '@@BLOB:image/png:52a5b3ad80.png@@';
@@ -1867,7 +1884,18 @@ function endBattle() {
     if (cb) cb();
 }
 
-function pop(x, y, text, color) { B.pops.push({ x, y, text, color, t: 0 }); }
+function pop(x, y, text, color) { B.pops.push({ x, y, text, color, t: 0 }); logPop(String(text), color); }
+function logPop(t, c) {   // ダメージ・回復などをログにも残す
+    if (!B || !B.log) return; let m = null;
+    if (c === '#fff3a0') m = (B.foe ? B.foe.name : '敵') + 'に ' + t + ' のダメージ！';
+    else if (c === '#ff8a80') m = 'クロドは ' + t + ' のダメージ！';
+    else if (c === '#7dff9a') m = 'HPが ' + t.replace('+', '') + ' かいふく！';
+    else if (c === '#8fe3ff') m = 'MPが ' + t.replace('MP+', '') + ' かいふく！';
+    else if (t === 'MISS') m = 'こうげきは はずれた！';
+    else if (t === 'かわした！') m = 'こうげきを かわした！';
+    else if (t === 'CRITICAL!') m = '会心の一撃！';
+    if (m) B.log.push(m);
+}
 
 // ---- コマンド欄 ----
 function showMenu(name) {
@@ -2113,7 +2141,7 @@ function launchFoe() {
 function updateBattle(dt) {
     if (!B) return;
     const L = layout(), h = B.hero, f = B.foe, p = gameState.player, al = B.ally;
-    B.t += dt; autoPlay(dt);
+    B.t += dt; autoPlay(dt); updMiniLog();
     B.shake = Math.max(0, B.shake - dt); B.hurt = Math.max(0, (B.hurt || 0) - dt);
     B.warn = Math.max(0, B.warn - dt);
     B.foes.forEach(o => { o.flash = Math.max(0, o.flash - dt); });
@@ -2286,10 +2314,7 @@ function renderBattle() {
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bctx.font = 'bold 13px DotGothic16, sans-serif';
     // 上：メッセージ
-    panel(10, 8, W - 130, 46);
-    if (B.warn > 0) { bctx.fillStyle = '#7a1d1d'; bctx.fillRect(11, 9, W - 132, 44); }
-    { const ls = B.log.slice(-3); bctx.textAlign = 'left'; bctx.font = '12px DotGothic16, sans-serif';
-      ls.forEach((t, i) => { const k = ls.length - 1 - i; bctx.fillStyle = B.warn > 0 ? '#fff' : (k === 0 ? '#fde68a' : k === 1 ? '#b9b19a' : '#7d786a'); bctx.fillText(t.length > 22 ? t.slice(0, 21) + '…' : t, 18, 24 + (3 - ls.length + i) * 14); }); bctx.font = 'bold 13px DotGothic16, sans-serif'; }
+    // ログは下の操作パッド右側(#mini-log)に表示
     // 右上：敵の情報（左上は「逃げる」ボタン）
     panel(W - 160, 60, 150, 40);
     bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), W - 150, 77);
@@ -2347,6 +2372,8 @@ function bcmdDecide() { if (!B) return; const e = bcmdEls()[B.cur]; if (e && !e.
     [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { d = null; }); });
 })();
 let AUTO_ON = false;
+const miniLog = document.getElementById('mini-log');
+function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-4); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); }
 const autoBtn = document.getElementById('auto-btn'), logBtn = document.getElementById('log-btn'), logFull = document.getElementById('log-full');
 [autoBtn, logBtn, logFull].forEach(el => { el.addEventListener('pointerdown', e => e.stopPropagation()); });
 autoBtn.addEventListener('click', () => { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) B.autoT = 0; });
@@ -2533,7 +2560,7 @@ function renderField(now, dt) {
 
                 if (obj.type === 'NPC') {
                     const bob = Math.sin(now * 0.004) * 1.5;
-                    if (obj.sheet && NPCSHEET[obj.sheet] && NPCSHEET[obj.sheet].complete) { const ix = obj.dir8 || 0, cs = NPCSHEET[obj.sheet].naturalHeight || 64; ctx.imageSmoothingEnabled = false; ctx.drawImage(pinImg(NPCSHEET[obj.sheet]), ix * cs, 0, cs, cs, pos.x - 40, pos.y + 4 - 80, 80, 80); ctx.imageSmoothingEnabled = true; }
+                    if (obj.sheet && NPCSHEET[obj.sheet]) { drawNpcFrame(ctx, obj.sheet, obj.dir8 || 0, pos.x - 40, pos.y + 4 - 80, 80); }
                     else if (obj.spr) drawSpr(ctx, obj.spr, 'idle_' + (obj.dir || 'se'), Math.floor(now / (obj.spr === 'ropikku' ? 220 : 450)), pos.x, pos.y + 4, FIELD_SC, !!obj.flip);
                     else if (obj.img) ctx.drawImage(obj.img, pos.x - obj.img.width / 2, pos.y - obj.img.height + 4 + bob);
                 } else if (obj.type === 'CHEST') {
@@ -2647,9 +2674,9 @@ function renderPic(now) {
     interactables.forEach(o => list.push({ y: o.gy, draw: () => {
         if (!(o.type === 'GATE' && o.hidden && !MEDIT.on)) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill(); }
         if (o.type === 'NPC') {
-            if (o.sheet && NPCSHEET[o.sheet].complete) {
+            if (o.sheet && NPCSHEET[o.sheet]) {
                 const dx = pl.gx - o.gx, dy = pl.gy - o.gy, dist = Math.hypot(dx, dy); o._near = dist < (o._near ? 470 : 400); const ix = o.dir8 !== undefined ? o.dir8 : o._near ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
-                ctx.imageSmoothingEnabled = false; ctx.drawImage(pinImg(NPCSHEET[o.sheet]), ix * (NPCSHEET[o.sheet].naturalHeight || 64), 0, NPCSHEET[o.sheet].naturalHeight || 64, NPCSHEET[o.sheet].naturalHeight || 64, o.gx - 62, o.gy + 6 - 124, 124, 124); ctx.imageSmoothingEnabled = true;
+                drawNpcFrame(ctx, o.sheet, ix, o.gx - 62, o.gy + 6 - 124, 124);
             } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else if (o.img) { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
             if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);
