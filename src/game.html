@@ -1751,9 +1751,10 @@ const COMBO_TIME = [0.80, 0.70, 0.65];     // 各コンボでリングが重な�
 const COMBO_WINDOW = 0.14;                 // タイミング判定の許容（秒）
 const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、通常攻撃(24〜30)より低くなる
 const ACORN_IMG = ['@@BLOB:image/png:64c9d2b88b.png@@', '@@BLOB:image/png:8a31778f2d.png@@', '@@BLOB:image/png:a32ef831d1.png@@'].map(src => Object.assign(new Image(), { src }));   // 迷いの道のどんぐり（assets/objects/）
+const FOE_FRAMES = { wolf: { n: 6, fps: 4 } };   // コマ数・速度（横並びシートの敵）
 const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:997f2bab0f.png@@' }),
     slime: Object.assign(new Image(), { src: '@@BLOB:image/png:f2d6848963.png@@' }),
-    wolf: Object.assign(new Image(), { src: '@@BLOB:image/png:969b06731c.png@@' }),
+    wolf: Object.assign(new Image(), { src: '@@BLOB:image/png:2f48c7e8b9.png@@' }),   // 6コマ待機アニメ（横並びシート）
     boar: Object.assign(new Image(), { src: '@@BLOB:image/png:4c0197c663.png@@' }),
     wasp: Object.assign(new Image(), { src: '@@BLOB:image/png:685ad630fa.png@@' }),
     shroom: Object.assign(new Image(), { src: '@@BLOB:image/png:ad01478031.png@@' }),
@@ -2389,18 +2390,20 @@ function fieldBear() {   // 夕暮れの森に合わせて、暗く・彩度を�
     for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = (l + (p[i] - l) * 0.55) * 0.62; p[i + 1] = (l + (p[i + 1] - l) * 0.55) * 0.58; p[i + 2] = (l + (p[i + 2] - l) * 0.55) * 0.5; }
     g.putImageData(d, 0, 0); return fieldBear.c = c;
 }
-function drawFoeImg(f, ground) {   // 静止画の敵：呼吸・溜め・ジャンプ・被弾フラッシュ・撃破フェード
+function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・溜め・ジャンプ・被弾フラッシュ・撃破フェード
     const im = FOE_IMG[f.imgRef]; if (!im || !im.naturalWidth) return;
-    const ht = f.imgH * f.size, wd = ht * im.naturalWidth / im.naturalHeight;
-    let sx = 1 + Math.sin(B.t * 2.2) * 0.012, sy = 1 + Math.sin(B.t * 2.2 + 1.2) * 0.02, lift = 0;
+    const FR = FOE_FRAMES[f.imgRef], nf = FR ? FR.n : 1, cw = im.naturalWidth / nf, ch = im.naturalHeight;
+    const fi = FR ? Math.floor(B.t * FR.fps + (f.ox || 0) * 0.037 + (f.oy || 0) * 0.1) % nf : 0, sxs = Math.max(0, fi) * cw;
+    const ht = f.imgH * f.size, wd = ht * cw / ch;
+    let sx = 1 + Math.sin(B.t * 2.2) * (FR ? 0 : 0.012), sy = 1 + Math.sin(B.t * 2.2 + 1.2) * (FR ? 0 : 0.02), lift = 0;
     if (f.state === 'charge') { sx = 1.06; sy = 0.93; }
     if (f.state === 'jump') { sx = 0.96; sy = 1.05; lift = Math.sin(Math.min(1, f.st / 0.45) * Math.PI) * 34; }
     bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(f.x, ground + 2, wd * 0.42, 10, 0, 0, 7); bctx.fill();
     if (B.over === 'win' && B.overT > 1.2) bctx.globalAlpha = Math.max(0, 1 - (B.overT - 1.2) / 0.7);
-    let src = im;
-    if (f.flash > 0) { const c = drawFoeImg.c || (drawFoeImg.c = document.createElement('canvas')); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; src = c; }
+    let src = im, sxr = sxs;
+    if (f.flash > 0) { const c = drawFoeImg.c || (drawFoeImg.c = document.createElement('canvas')); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.clearRect(0, 0, cw, ch); g.drawImage(im, sxs, 0, cw, ch, 0, 0, cw, ch); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over'; src = c; sxr = 0; }
     bctx.imageSmoothingEnabled = false;
-    bctx.drawImage(src, f.x - wd * sx / 2, ground + ht * 0.06 - ht * sy - lift, wd * sx, ht * sy);
+    bctx.drawImage(src, sxr, 0, cw, ch, f.x - wd * sx / 2, ground + ht * 0.06 - ht * sy - lift, wd * sx, ht * sy);
     bctx.imageSmoothingEnabled = true; bctx.globalAlpha = 1;
 }
 
