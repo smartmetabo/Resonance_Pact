@@ -1751,14 +1751,14 @@ const COMBO_TIME = [0.80, 0.70, 0.65];     // 各コンボでリングが重な�
 const COMBO_WINDOW = 0.14;                 // タイミング判定の許容（秒）
 const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、通常攻撃(24〜30)より低くなる
 const ACORN_IMG = ['@@BLOB:image/png:64c9d2b88b.png@@', '@@BLOB:image/png:8a31778f2d.png@@', '@@BLOB:image/png:a32ef831d1.png@@'].map(src => Object.assign(new Image(), { src }));   // 迷いの道のどんぐり（assets/objects/）
-const FOE_FRAMES = { wolf: { n: 6, fps: 4 } };   // コマ数・速度（横並びシートの敵）
+const FOE_FRAMES = { wolf: { n: 6, fps: 4 }, wasp: { n: 4, fps: 6 }, lava: { n: 6, fps: 5 } };   // コマ数・速度（横並びシートの敵）
 const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:997f2bab0f.png@@' }),
     slime: Object.assign(new Image(), { src: '@@BLOB:image/png:f2d6848963.png@@' }),
     wolf: Object.assign(new Image(), { src: '@@BLOB:image/png:2f48c7e8b9.png@@' }),   // 6コマ待機アニメ（横並びシート）
     boar: Object.assign(new Image(), { src: '@@BLOB:image/png:4c0197c663.png@@' }),
-    wasp: Object.assign(new Image(), { src: '@@BLOB:image/png:685ad630fa.png@@' }),
+    wasp: Object.assign(new Image(), { src: '@@BLOB:image/png:4d94882e57.png@@' }),
     shroom: Object.assign(new Image(), { src: '@@BLOB:image/png:ad01478031.png@@' }),
-    lava: Object.assign(new Image(), { src: '@@BLOB:image/png:b70dcc7a60.png@@' }),
+    lava: Object.assign(new Image(), { src: '@@BLOB:image/png:85ffda64bb.png@@' }),
     treasure: Object.assign(new Image(), { src: '@@BLOB:image/png:54c60b5fbf.png@@' }) };   // 静止画の敵（戦闘とマップ共用）
 const ENEMIES = {
     soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
