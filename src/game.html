@@ -1539,6 +1539,8 @@ const soundBadge = document.getElementById('sound-badge');
 const FACES = {};
 for (const [n, src] of Object.entries({"normal": "@@BLOB:image/webp:8d3cd035ab.webp@@", "angry": "@@BLOB:image/webp:170012f50f.webp@@", "surprise": "@@BLOB:image/webp:4b4e89d7fa.webp@@", "sad": "@@BLOB:image/webp:2b532162ab.webp@@", "smile": "@@BLOB:image/webp:354cea5f92.webp@@"})) { FACES[n] = src; new Image().src = src; }
 FACES.smith = '@@BLOB:image/webp:feba8290c6.webp@@'; FACES.veteran = '@@BLOB:image/webp:351079cd0e.webp@@'; FACES.merchant = '@@BLOB:image/webp:7d6f650694.webp@@'; FACES.innkeeper = '@@BLOB:image/webp:413f3554cb.webp@@'; FACES.trader = '@@BLOB:image/webp:5d1b0f6d9c.webp@@'; FACES.priest = '@@BLOB:image/webp:2cb9b6739c.webp@@'; FACES.laundry = '@@BLOB:image/webp:6c693ffaef.webp@@'; FACES.reader = '@@BLOB:image/webp:3cabcbcfaa.webp@@'; FACES.farmer = '@@BLOB:image/webp:b1b6984e89.webp@@'; FACES.mayor = '@@BLOB:image/webp:f89c354c6a.webp@@'; FACES.herb = '@@BLOB:image/webp:18570d9415.webp@@'; FACES.drunkard = '@@BLOB:image/webp:82ecb102d4.webp@@'; FACES.caravan = '@@BLOB:image/webp:74ea48fd47.webp@@'; FACES.kid = '@@BLOB:image/webp:4f733142b1.webp@@'; FACES.gate = '@@BLOB:image/webp:517b44edf2.webp@@'; FACES.woodcutter = '@@BLOB:image/webp:6805a5bfb0.webp@@';
+// 画像のデコード結果がスマホのメモリ逼迫で捨てられて点滅するのを避けるため、スプライトは自前のcanvasに固定して描く
+function pinImg(im) { if (!im || !im.complete || !im.naturalWidth) return im; if (!im._cv || im._cv.width !== im.naturalWidth || im._cv.height !== im.naturalHeight) { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); im._cv = c; } return im._cv; }
 const NPCSHEET = {};
 NPCSHEET.merchant = new Image(); NPCSHEET.merchant.src = '@@BLOB:image/png:b8d51bac8a.png@@';
 NPCSHEET.innkeeper = new Image(); NPCSHEET.innkeeper.src = '@@BLOB:image/png:8bf17c185c.png@@';
@@ -2509,7 +2511,7 @@ function renderField(now, dt) {
 
                 if (obj.type === 'NPC') {
                     const bob = Math.sin(now * 0.004) * 1.5;
-                    if (obj.sheet && NPCSHEET[obj.sheet] && NPCSHEET[obj.sheet].complete) { const ix = obj.dir8 || 0, cs = NPCSHEET[obj.sheet].naturalHeight || 64; ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[obj.sheet], ix * cs, 0, cs, cs, pos.x - 40, pos.y + 4 - 80, 80, 80); ctx.imageSmoothingEnabled = true; }
+                    if (obj.sheet && NPCSHEET[obj.sheet] && NPCSHEET[obj.sheet].complete) { const ix = obj.dir8 || 0, cs = NPCSHEET[obj.sheet].naturalHeight || 64; ctx.imageSmoothingEnabled = false; ctx.drawImage(pinImg(NPCSHEET[obj.sheet]), ix * cs, 0, cs, cs, pos.x - 40, pos.y + 4 - 80, 80, 80); ctx.imageSmoothingEnabled = true; }
                     else if (obj.spr) drawSpr(ctx, obj.spr, 'idle_' + (obj.dir || 'se'), Math.floor(now / (obj.spr === 'ropikku' ? 220 : 450)), pos.x, pos.y + 4, FIELD_SC, !!obj.flip);
                     else if (obj.img) ctx.drawImage(obj.img, pos.x - obj.img.width / 2, pos.y - obj.img.height + 4 + bob);
                 } else if (obj.type === 'CHEST') {
@@ -2624,8 +2626,8 @@ function renderPic(now) {
         if (!(o.type === 'GATE' && o.hidden && !MEDIT.on)) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill(); }
         if (o.type === 'NPC') {
             if (o.sheet && NPCSHEET[o.sheet].complete) {
-                const dx = pl.gx - o.gx, dy = pl.gy - o.gy, ix = o.dir8 !== undefined ? o.dir8 : Math.hypot(dx, dy) < 420 ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
-                ctx.imageSmoothingEnabled = false; ctx.drawImage(NPCSHEET[o.sheet], ix * (NPCSHEET[o.sheet].naturalHeight || 64), 0, NPCSHEET[o.sheet].naturalHeight || 64, NPCSHEET[o.sheet].naturalHeight || 64, o.gx - 62, o.gy + 6 - 124, 124, 124); ctx.imageSmoothingEnabled = true;
+                const dx = pl.gx - o.gx, dy = pl.gy - o.gy, dist = Math.hypot(dx, dy); o._near = dist < (o._near ? 470 : 400); const ix = o.dir8 !== undefined ? o.dir8 : o._near ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(pinImg(NPCSHEET[o.sheet]), ix * (NPCSHEET[o.sheet].naturalHeight || 64), 0, NPCSHEET[o.sheet].naturalHeight || 64, NPCSHEET[o.sheet].naturalHeight || 64, o.gx - 62, o.gy + 6 - 124, 124, 124); ctx.imageSmoothingEnabled = true;
             } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else if (o.img) { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
             if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);
