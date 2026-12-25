@@ -218,8 +218,8 @@
         #dialog-box { position:absolute; left:8px; right:8px; bottom:8px; height:calc(25% - 16px); overflow:auto; z-index:45; pointer-events:none; box-sizing:border-box; padding:10px 12px; }
         #battle-pad { position:absolute; left:0; right:0; bottom:0; height:25%; display:none; gap:12px; padding:8px 12px; box-sizing:border-box; background:#050506; border-top:2px solid #2c2a29; z-index:40; touch-action:none; user-select:none; -webkit-user-select:none; }
         #action-btn { display:none !important; }
-        #cmd-list { width:36%; display:flex; flex-direction:column; gap:5px; }
-        #cmd-list button { flex:1; min-height:0; max-height:46px; display:flex; justify-content:space-between; align-items:center; padding:0 12px; border-radius:8px; border:2px solid #c8b68e; background:#3a3630; color:#fff; font:16px 'DotGothic16',sans-serif; touch-action:none; }
+        #cmd-list { width:46%; flex:none; display:flex; flex-direction:column; gap:5px; overflow:hidden; }
+        #cmd-list button { flex:1 0 44px; min-height:44px; max-height:52px; display:flex; justify-content:space-between; align-items:center; padding:0 12px; border-radius:8px; border:2px solid #c8b68e; background:#3a3630; color:#fff; font:16px 'DotGothic16',sans-serif; touch-action:none; }
         #cmd-list button small { font-size:11px; opacity:.75; }
         #cmd-list button.atk { background:#7a2b24; }
         #cmd-list button.skl { background:#1f3f73; }
@@ -227,7 +227,6 @@
         #cmd-list button.itm { background:#1f4a34; }
         #cmd-list button:active { filter:brightness(1.7); }
         #cmd-list button:disabled { opacity:.35; }
-        #action-area { flex:1; display:flex; align-items:flex-end; justify-content:flex-end; }
         #action-btn { width:112px; height:112px; max-height:100%; border-radius:50%; border:4px solid #fff; color:#fff; font:24px 'DotGothic16',sans-serif; touch-action:none; }
         #action-btn.guard { background:#1f5f8f; }
         #action-btn.slash { background:#a3372c; }
@@ -236,27 +235,43 @@
         #flee-btn { position:absolute; left:10px; top:8px; height:46px; z-index:30; border-radius:8px; padding:0 14px; border:2px solid #c8b68e; background:rgba(22,24,30,.92); color:#fff; font:14px 'DotGothic16',sans-serif; touch-action:none; }
         #flee-btn:disabled { opacity:.4; }
         #battle-screen { touch-action:none; }
+        /* 左=味方カード／右=コマンド列。低い画面でもボタン44pxを保つためパッドは最低212px */
+        #battle-pad { min-height:212px; }
+        #battle-screen { bottom:max(0px, calc(212px - 33.333%)); }
+        #action-area { display:none; }
+        #party-cards { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
+        .pc { flex:1; max-height:64px; min-height:0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:2px 8px; border:2px solid #4a4438; border-radius:8px; background:#14161d; color:#fff; font:12px/1.35 'DotGothic16',sans-serif; white-space:nowrap; }
+        .pc.act { border-color:#ffd24a; background:#2a2410; }
+        .pc b { display:flex; justify-content:space-between; font-weight:normal; font-size:13px; }
+        .pc.act b span::before { content:'▶'; color:#ffd24a; font-size:10px; margin-right:3px; }
+        .pc small { color:#7cc8f8; font-size:11px; }
+        .pc .row { display:flex; align-items:center; gap:6px; } .pc .row span { width:74px; flex:none; }
+        .pc .row i { flex:1; height:5px; background:#000; border-radius:3px; overflow:hidden; } .pc .row i u { display:block; height:100%; }
+        .pc.low .hp span { color:#ff8a80; }
+        #scene-foot { position:absolute; left:0; right:0; bottom:0; height:62px; display:flex; align-items:center; gap:8px; padding:4px 10px; box-sizing:border-box; background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.72)); z-index:25; }
+        #foot-text { flex:1; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:center; font:13px/1.4 'DotGothic16',sans-serif; color:#aaa393; }
+        #mini-log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        #mini-log div.n0 { color:#fde68a; } #mini-log div.n1 { color:#d6cfb8; } #mini-log div.warn { color:#ff8a80; }
+        #gesture-hint { display:none; font-size:11px; line-height:1.55; color:#d6cfb8; }
+        #pick-hint { display:none; font-size:12px; color:#ffd24a; }
+        #back-btn, #speed-btn { flex:none; height:44px; border-radius:8px; border:2px solid #c8b68e; background:#22242c; color:#fff; font:14px 'DotGothic16',sans-serif; }
+        #back-btn { display:none; min-width:80px; } #speed-btn { min-width:48px; }
+        #speed-btn.on { background:#8a5a12; border-color:#ffd24a; color:#ffe9a0; }
+        #log-full { bottom:66px; }
         #cmd-list button { position:relative; }
         #cmd-list button.sel::before { content:'▶'; position:absolute; left:2px; top:50%; transform:translateY(-50%); font-size:10px; color:#ffd24a; }
         .bbtn { position:absolute; top:8px; width:48px; height:46px; border:2px solid #c8b68e; border-radius:8px; background:rgba(22,24,30,.92); color:#fff; font:12px 'DotGothic16',sans-serif; z-index:30; touch-action:none; }
-        #mini-log { position:absolute; left:calc(36% + 22px); right:12px; top:8px; bottom:8px; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; font:13px/1.5 'DotGothic16',sans-serif; color:#7d786a; pointer-events:none; }
-        #back-btn { position:absolute; left:calc(36% + 22px); top:8px; display:none; min-width:88px; height:44px; padding:0 12px; border-radius:8px; border:2px solid #c8b68e; background:#22242c; color:#fff; font:14px 'DotGothic16',sans-serif; z-index:2; }
-        #pick-hint { position:absolute; left:calc(36% + 22px); right:12px; top:60px; display:none; font:12px 'DotGothic16',sans-serif; color:#ffd24a; pointer-events:none; }
-        #cmd-list.picking button:not(.sel) { opacity:.4; }
+        #cmd-list.picking button:not(.sel), #cmd-list.arming button { opacity:.4; }
         #flee-btn.armed, .bbtn.armed { border-color:#ffd24a; box-shadow:0 0 0 3px #ffd24a, 0 0 18px 4px rgba(255,210,74,.8); }
-        #gesture-hint { position:absolute; left:calc(36% + 22px); right:12px; top:8px; display:none; font:12px/1.6 'DotGothic16',sans-serif; color:#a9a28c; pointer-events:none; }
         /* 左手モード：全体を左右反転 */
         #battle-pad.lefty { flex-direction:row-reverse; }
-        #battle-pad.lefty #mini-log, #battle-pad.lefty #pick-hint, #battle-pad.lefty #gesture-hint { left:12px; right:calc(36% + 22px); }
-        #battle-pad.lefty #back-btn { left:auto; right:calc(36% + 22px); }
+        .lefty #scene-foot { flex-direction:row-reverse; }
         .lefty #flee-btn { left:auto; right:10px; }
         .lefty #log-btn { right:auto; left:10px; } .lefty #auto-btn { right:auto; left:62px; }
-        #mini-log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        #mini-log div.n0 { color:#fde68a; } #mini-log div.n1 { color:#b9b19a; } #mini-log div.warn { color:#ff8a80; }
         #log-btn { right:10px; } #auto-btn { right:62px; }
         #auto-btn.on { background:#8a5a12; border-color:#ffd24a; color:#ffe9a0; }
         #log-full { position:absolute; left:10px; right:10px; top:60px; max-height:55%; overflow:auto; z-index:35; display:none; background:rgba(10,12,18,.94); border:2px solid #c8b68e; border-radius:8px; padding:8px 10px; color:#e8e2d4; font:13px/1.55 'DotGothic16',sans-serif; }
-        #cmd-list button.sel { outline:3px solid #ffd24a; outline-offset:-1px; filter:brightness(1.35); }
+        #cmd-list button.sel { outline:3px solid #ffd24a; outline-offset:-3px; filter:brightness(1.35); }
         #front { position:absolute; inset:0; z-index:100; background:#05060a; color:#fff; font-family:'Shippori Mincho B1',serif; transition:opacity .6s; user-select:none; -webkit-user-select:none; touch-action:none; }
         #front [hidden] { display:none !important; }
         #front-canvas { position:absolute; inset:0; width:100%; height:100%; }

@@ -29,11 +29,13 @@ function pickUi() {   // 「戻る」は選択中（サブメニュー／対象�
     backBtn.textContent = config.lefty ? '戻る ▶' : '◀ 戻る';
     fleeBtn.classList.toggle('armed', !!(B && B.fleeArm));
     const ph = document.getElementById('pick-hint');
-    ph.textContent = B && B.fleeArm ? 'もう一度タップで にげる' : '◀▶ 対象を選ぶ ／ タップで決定';
-    document.getElementById('gesture-hint').style.display = B && B.hint && !on && !B.over ? 'block' : 'none';
+    ph.textContent = B && B.fleeArm ? 'もう一度タップで にげる／戻るで取消' : '◀▶ 対象を選ぶ ／ タップで決定';
+    const gh = !!(B && B.hint && !on && !B.over && !B.act && B.log.length <= 1);
+    document.getElementById('gesture-hint').style.display = gh ? 'block' : 'none';
     cmdList.classList.toggle('picking', !!(B && B.pick));
-    ph.style.display = B && (B.pick || B.fleeArm) ? 'block' : 'none';
-}
+    cmdList.classList.toggle('arming', !!(B && B.fleeArm));
+    const pk = !!(B && (B.pick || B.fleeArm)); ph.style.display = pk ? 'block' : 'none';
+    miniLog.style.display = pk || gh ? 'none' : '';}
 function goBack() {
     if (!B || B.over || B.act) return;
     sound.playBlip(420);
@@ -465,24 +467,7 @@ function renderBattle() {
     panel(ix, 60, 150, 40);
     bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), ix + 10, 77);
     bar(ix + 10, 86, 130, f.hp / f.max, '#e5564b');
-    // 下：味方を横並びで表示（HP/MP）
-    const p = gameState.player, mem = [{ n: 'クロド', x: L.hx, hp: p.hp, mh: p.maxHp, mp: B.mp, mm: mpMax(), tp: B.tp, act: B.turn === 'hero' }];
-    if (B.ally) mem.push({ n: 'ジミニ', x: L.ax, hp: 40, mh: 40, mp: 8, mm: 8, act: B.turn === 'ally' });
-    if (B.guest) mem.push({ n: 'クオン', x: L.gx, act: false });
-    bctx.fillStyle = 'rgba(0,0,0,.62)'; bctx.fillRect(0, H - 52, W, 52);
-    const cw = Math.min(130, W / (mem.length + 1) - 6);
-    bctx.font = '13px DotGothic16, sans-serif';
-    mem.forEach(m => {
-        bctx.textAlign = 'center';
-        if (m.act && !B.over) { bctx.fillStyle = '#ffd24a'; bctx.fillText('▼', m.x, H - 56); }
-        bctx.fillStyle = m.act ? '#ffe9a0' : '#fff'; bctx.fillText(m.n, m.x, H - 38);
-        if (m.hp !== undefined) {
-            bctx.fillStyle = m.hp / m.mh < 0.3 ? '#ff8a80' : '#fff'; bctx.fillText('HP ' + m.hp + '/' + m.mh, m.x, H - 23);
-            bar(m.x - cw / 2 + 10, H - 19, cw - 20, m.hp / m.mh, '#35c96a');
-            bctx.fillStyle = '#cfd6ff'; bctx.fillText('MP ' + m.mp + '/' + m.mm, m.x, H - 4);
-        }
-    });
-    if (B.tp !== undefined) { bctx.fillStyle = '#4cb8f5'; bctx.fillRect(L.hx - cw / 2 + 10, H - 52, (cw - 20) * Math.min(1, B.tp / 100), 2); }
+    updCards();
 
     if (B.over) {
         bctx.textAlign = 'center';
@@ -495,12 +480,13 @@ function renderBattle() {
 
 // コマンド操作: メニューと同じ ドラッグ(カーソル移動)＋タップ(決定)
 const bcmdEls = () => [...cmdList.querySelectorAll('button')];
-function bcmdCur() { const L = bcmdEls(); L.forEach((e, i) => e.classList.toggle('sel', B && i === B.cur)); }
+function bcmdCur() { const L = bcmdEls(); L.forEach((e, i) => e.classList.toggle('sel', B && i === B.cur));
+    const e = B && L[B.cur]; if (e) { const t = e.offsetTop - cmdList.offsetTop, over = t + e.offsetHeight - cmdList.clientHeight; if (t < cmdList.scrollTop) cmdList.scrollTop = t; else if (over > cmdList.scrollTop) cmdList.scrollTop = over; } }
 function bcmdMove(d) { if (!B) return false; const n = bcmdEls().length, pv = B.cur; B.cur = Math.max(0, Math.min(n - 1, B.cur + d)); if (B.cur !== pv) sound.playBlip(500); bcmdCur(); return B.cur !== pv; }
 function bcmdDecide() { if (!B) return; const e = bcmdEls()[B.cur]; if (e && !e.disabled) { sound.init(); command(e.dataset.key); } }
 let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
 (() => {
-    let d = null; const STEP = 34, XSTEP = 44;
+    let d = null; const STEP = 28, XSTEP = 44;
     const clearHold = () => { if (d && d.hold) { clearTimeout(d.hold); d.hold = 0; } autoBtn.classList.remove('armed'); };
     const end = () => { clearHold(); d = null; FINGER_DOWN = false; };
     // 列の上端の先＝AUTO：そのまま押し続けると切替、さらに押し続けると元に戻る
@@ -514,7 +500,7 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
         if (dir < 0) holdAuto(); else holdFlee();
     };
     const dn = e => {
-        if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full, #back-btn')) return;
+        if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full, #back-btn, #speed-btn')) return;
         // pick: この指の動きが対象選択中に始まったか。edge: 開始時点で「戻る」側の端の敵だったか
         const L = B.pick ? aliveFoes() : [];
         d = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, moved: false, fired: false, t: e.target, pick: !!B.pick, edge: !!B.pick && L[config.lefty ? L.length - 1 : 0] === B.foe };
@@ -538,10 +524,14 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
     };
     const up = e => {
         if (!d) return; const w = d; end(); if (w.moved || !B || w.done) return;
+        if (w.t.closest && w.t.closest('#mini-log')) return logBtn.click();
         const btn = w.t.closest && w.t.closest('#cmd-list button');
         const pad = w.t.closest && w.t.closest('#battle-pad');
-        if (B.fleeArm) { if (btn) armFlee(false); else if (pad) return doFlee(); else return; }
-        if (btn) { if (B.pick === btn.dataset.key) return pickDecide(); B.cur = bcmdEls().indexOf(btn); bcmdCur(); bcmdDecide(); }
+        const card = w.t.closest && w.t.closest('#party-cards');
+        // 構え中・対象選択中は、コマンド列のどこをタップしても確定（カードのタップは確定しない）
+        if (B.fleeArm) { if (card) armFlee(false); else if (pad) doFlee(); return; }
+        if (card) return;
+        if (btn) { if (B.pick) return pickDecide(); B.cur = bcmdEls().indexOf(btn); bcmdCur(); bcmdDecide(); }
         else if (pad) { if (B.pick) pickDecide(); else bcmdDecide(); }
         else if (B.pick && w.t === bCanvas) { const hit = foeAt(e); if (hit) { B.foe = hit; pickDecide(); } }
     };
@@ -549,8 +539,21 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
     backBtn.addEventListener('pointerup', e => { e.stopPropagation(); goBack(); });
 })();
 let AUTO_ON = false;
-const miniLog = document.getElementById('mini-log');
-function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-4); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); }
+const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards'), speedBtn = document.getElementById('speed-btn');
+// 味方カード（並びは戦闘画面の味方の左→右と同じ）
+function updCards() {
+    const p = gameState.player, list = [{ n: 'クロド', hp: p.hp, mh: p.maxHp, mp: B.mp, mm: mpMax(), tp: Math.floor(B.tp), act: B.turn === 'hero' }];
+    if (B.ally) list.push({ n: 'ジミニ', hp: 40, mh: 40, mp: 8, mm: 8, act: B.turn === 'ally' });
+    if (B.guest) list.push({ n: 'クオン' });
+    const bar = (cls, label, v, m, col) => `<div class="row ${cls}"><span>${label} ${v}/${m}</span><i><u style="width:${Math.max(0, Math.min(100, v / m * 100))}%;background:${col}"></u></i></div>`;
+    const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}"><b><span>${m.n}</span>${m.tp !== undefined ? `<small>TP ${m.tp}</small>` : ''}</b>${m.hp !== undefined ? bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff') : '<div>援護（自動）</div>'}</div>`).join('');
+    if (html !== B._cards || !partyCards.firstChild) partyCards.innerHTML = B._cards = html;
+}
+const battleRate = () => config.fast ? 2 : 1;
+function updSpeed() { speedBtn.textContent = '×' + battleRate(); speedBtn.classList.toggle('on', !!config.fast); }
+speedBtn.addEventListener('pointerdown', e => e.stopPropagation());
+speedBtn.addEventListener('click', () => { config.fast = !config.fast; store.set(CONF_KEY, config); updSpeed(); sound.init(); sound.playBlip(config.fast ? 760 : 520); });
+function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-3); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); }
 const autoBtn = document.getElementById('auto-btn'), logBtn = document.getElementById('log-btn'), logFull = document.getElementById('log-full');
 [autoBtn, logBtn, logFull].forEach(el => { el.addEventListener('pointerdown', e => e.stopPropagation()); });
 autoBtn.addEventListener('click', toggleAuto);
@@ -1001,7 +1004,7 @@ function animate(now) {
         }
 
     } else if (gameState.mode === 'BATTLE') {
-        updateBattle(dt);
+        updateBattle(dt * battleRate());
         renderBattle();
         return;
     }

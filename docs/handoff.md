@@ -18,7 +18,18 @@
 - `tools/split.py`（単体HTML→分解）は旧構成用。使わない。
 - ファイル一覧: 10_audio / 20_state_grid / 30_sprites_objects / 40_towns_maps / 50_ground_npcsheets / 55_npc_lines / 60_battle_base_status / 70_battle_commands / 80_title_save_events / 85_screens / 88_render / 90_map_editor / 92_menu / 94_shop_craft / 96_events / 97_cine / 98_sprites_npcs / 99a_chapters_data / 99_chapters
 
-## 顔グラ幅チェック（2026-12-25 ミュゼ確認）
-- 荷馬車の商人: 修正版 `assets/characters/npc/wagon_merchant_face_v2.webp`（192×224、背景RGB(202,197,168)）を素材側で確認し、違和感なしでOK。`FACES.caravan` の埋め込みblob `src/blobs/c2c207979f.webp` と同一ファイルであることも確認済み。置換は完了しているので、Claude側の追加作業はなし。次回ビルド・公開反映時にそのまま使ってほしい。
-- 木こり: ユーザーが斧頭1.25倍の真ん中案を採用（実物の刃は意外と小さいため1.45倍は大きすぎ、現行v5は少し小さい、という判断）。素材側で `woodcutter_face_v6.webp`（192×224、背景RGB(202,197,168)、9028 bytes、sha256 3c8eb307c4dbb8504667ac2dc4dbef2b90bd08824256a9b48bc3d5cdf9019846）を作成済み。顔・服はv5のまま、斧頭だけ1.25倍で左端余白は96換算x=3を維持。受け渡し用に `docs/woodcutter_face_v6.webp.b64.txt` を置いたので、Claude側でbase64をデコードしてsha256を検証し、`assets/characters/npc/woodcutter_face_v6.webp` に配置、blob化して `FACES.woodcutter`（`src/js/50_ground_npcsheets.js`、現行 `25739b8139.webp`）を差し替え、受け渡し用txtは削除してほしい。
-- PR #2（戦闘UI段階2＋顔グラ切れ修正）のマージを確認済み。
+## 現在の状態（2026-12-25 Claude）
+- 荷馬車の商人・木こり(v6)の顔グラは反映済み。
+- 戦闘UIは `docs/battle_ui_spec.md` の段階1〜3を実装済み（progress.md v0.83〜v0.85）。戦闘UIの担当はClaude、画像はミュゼ＋ユーザー。
+
+### 未完了（ミュゼに手伝ってほしい表示確認）
+- [ ] 実機（IronFox等）で戦闘画面：カード／コマンド列の文字切れ、ドラッグ距離(28px)、長押し時間、左手モード、×2速度
+- [ ] 背の低い画面(360×640相当)：敵の頭上HPバーが右上の敵情報パネル／左手モードの「にげる」付近と重なる
+- [ ] 第1〜10章の通しプレイ（自動テストは戦闘単体のみ）
+- [ ] 味方3人の戦闘絵の大きさ・足元が、下端のログ帯と合っているか
+
+### 未完了（素材・仕様）
+- ジミニのHP/MPは固定表示(40/8)。被弾・回復は未実装
+- 敵4体以上の2列配置は未実装（現状は最大3体）
+- 左手モードはフィールド／メニュー未対応
+

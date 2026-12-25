@@ -168,7 +168,7 @@ function startBattle(kind) {
     B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; });
     B.msg = (e.count > 1) ? (e.name + ' たちがあらわれた！') : B.msg;
     B.log = [B.msg];
-    applyHand();
+    applyHand(); updSpeed();
     { const n = store.get('rp-battles') || 0; B.hint = n < 3; store.set('rp-battles', n + 1); }
     showMenu('main');
 }
