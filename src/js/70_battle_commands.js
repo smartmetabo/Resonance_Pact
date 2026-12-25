@@ -29,12 +29,13 @@ function targetInfo() {   // 対象選択中：選んでいる敵のデータ
 }
 function pickUi() {
     const f = B && B.focus, on = !!(B && !B.act && !B.over && (B.pick || B.menu !== 'main'));
-    fleeBtn.classList.toggle('armed', f === 'flee');
-    autoBtn.classList.toggle('armed', f === 'auto');
+    const ready = focusReady(), wait = what => `${what}<br><i class="hold"><u></u></i><small>このまま待つ（離すと取消）</small>`;
+    fleeBtn.classList.toggle('armed', f === 'flee' && ready);
+    autoBtn.classList.toggle('armed', f === 'auto' && ready);
     cmdList.classList.toggle('picking', !!(B && B.pick));
     cmdList.classList.toggle('away', !!f);
-    const msg = f === 'flee' ? (B.tapArm ? 'もう一度「にげる」をタップ' : '指を離すと にげる<br>（上へ戻すと取消）')
-        : f === 'auto' ? '指を離すと AUTO ON<br>（下へ戻すと取消）'
+    const msg = f === 'flee' ? (B.tapArm ? 'もう一度「にげる」をタップ' : ready ? '指を離すと にげる<br>（上へ戻すと取消）' : wait('にげる'))
+        : f === 'auto' ? (ready ? '指を離すと AUTO ON<br>（下へ戻すと取消）' : wait('AUTO ON'))
         : B && B.pick ? targetInfo() : '';
     const ph = document.getElementById('pick-hint');
     if (ph._m !== msg) ph.innerHTML = ph._m = msg;
@@ -63,7 +64,15 @@ function pickMove(d) {
 function pickDecide() { const k = B.pick; B.pick = null; pickUi(); command(k, true); }
 // AUTO／にげる は「列の先」にある。指を乗せて離すと決定
 const canFlee = () => B && !B.over && !B.act && !B.pick && B.menu === 'main' && B.turn === 'hero';
-function setFocus(f, byTap) { if (!B) return; if (f && B.focus !== f) sound.playBlip(f === 'flee' ? 300 : 640); B.focus = f; B.tapArm = !!byTap; pickUi(); }
+const HOLD_MS = 1500;   // にげる／AUTO は、この時間合わせてから指を離すと実行（暴発よけ）
+const focusReady = () => !!(B && B.focus && (B.tapArm || performance.now() - B.focusAt >= HOLD_MS));
+let holdTimer = 0;
+function setFocus(f, byTap) {
+    if (!B) return; if (f && B.focus !== f) sound.playBlip(f === 'flee' ? 300 : 640);
+    B.focus = f; B.tapArm = !!byTap; B.focusAt = performance.now(); clearTimeout(holdTimer);
+    if (f && !byTap) holdTimer = setTimeout(() => { if (B && B.focus === f) { sound.playBlip(880); pickUi(); } }, HOLD_MS + 20);
+    pickUi();
+}
 function toggleAuto() { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) { B.autoT = 0; B.autoFrom = 0; pickUi(); } }
 function foeAt(e) {
     const r = bCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -380,13 +389,13 @@ function renderBattle() {
         if (f.dead && (!(f.spr || f.imgRef) || B.foes.length > 1)) return;
         bctx.save(); bctx.translate(0, -f.lift); (f.spr ? drawFoeSpr : drawFoeImg)(f, f.y);
         if (f.boss && f.imgRef !== 'treasure') {   // 王冠つきの絵には描き足さない
-            const cy = f.y - 46 * f.size * 1.7 + 6;
+            const cy = headY(f) - 10;
             bctx.fillStyle = '#ffd23f'; bctx.beginPath();
             [[-28, 8], [-32, -20], [-14, -6], [0, -28], [14, -6], [32, -20], [28, 8]].forEach(([x, y], i) => bctx[i ? 'lineTo' : 'moveTo'](f.x + x, cy + y));
             bctx.fill(); bctx.strokeStyle = '#6b4a00'; bctx.lineWidth = 3; bctx.closePath(); bctx.stroke();
         }
         bctx.restore();
-        if (!f.dead && !B.over) { bar(f.x - 22, headY(f) - 10, 44, f.hp / f.max, '#e5564b'); if (f.tag) { bctx.font = 'bold 13px DotGothic16, sans-serif'; bctx.textAlign = 'right'; bctx.lineWidth = 3; bctx.strokeStyle = '#111'; bctx.strokeText(f.tag, f.x - 27, headY(f) - 3); bctx.fillStyle = '#fff'; bctx.fillText(f.tag, f.x - 27, headY(f) - 3); } }
+        if (!f.dead && !B.over) { const by = Math.max(6, headY(f) - (f.boss && f.imgRef !== 'treasure' ? 50 : 10)); bar(f.x - 22, by, 44, f.hp / f.max, '#e5564b'); if (f.tag) { bctx.font = 'bold 13px DotGothic16, sans-serif'; bctx.textAlign = 'right'; bctx.lineWidth = 3; bctx.strokeStyle = '#111'; bctx.strokeText(f.tag, f.x - 27, by + 7); bctx.fillStyle = '#fff'; bctx.fillText(f.tag, f.x - 27, by + 7); } }
     };
     const hero = () => {
         shadow(h.x, L.hy, 40);
@@ -530,7 +539,7 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
     const up = e => {
         if (!d) return; const w = d; end(); if (!B) return;
         if (w.moved) {   // 指を離したときに AUTO／にげる を決定
-            const f = B.focus; if (!f) return; setFocus(null);
+            const f = B.focus; if (!f) return; const ok = focusReady(); setFocus(null); if (!ok) return;
             if (f === 'auto') toggleAuto(); else if (canFlee()) flee();
             return;
         }
@@ -621,7 +630,7 @@ function drawFoeSpr(f, ground) {
 function fieldBear() {   // 夕暮れの森に合わせて、暗く・彩度を落とし・少し黄色みを足したマップ用の絵
     const im = FOE_IMG.bear; if (!im || !im.naturalWidth) return null;
     if (fieldBear.c) return fieldBear.c;
-    const c = document.createElement('canvas'); c.width = im.naturalWidth / FOE_FRAMES.bear.n; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);   // マップは1コマ目だけ
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
     for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = (l + (p[i] - l) * 0.55) * 0.62; p[i + 1] = (l + (p[i + 1] - l) * 0.55) * 0.58; p[i + 2] = (l + (p[i + 2] - l) * 0.55) * 0.5; }
     g.putImageData(d, 0, 0); return fieldBear.c = c;
@@ -658,7 +667,7 @@ function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・
     }
     sel.innerHTML = '<option value="">🎲 ランダム（現在地）</option>' + groups.map(([label, list]) =>
         '<optgroup label="' + label + '">' + list.map(([key, e]) => '<option value="' + key + '">' + e.name + ' (' + key + ')</option>').join('') + '</optgroup>').join('');
-    sel.value = 'green';   // 既定は新規待機アニメ確認用に もりスライム（ランダムも選択可）
+    sel.value = 'green';   // 既定は新規待機アニメ確認用に スライム（ランダムも選択可）
 })();
 document.getElementById('debug-battle-btn').addEventListener('click', () => {
     sound.init();
@@ -875,9 +884,9 @@ function renderPic(now) {
         } else if (o.type === 'CHEST') {
             const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
         } else if (o.type === 'FBOSS') {   // 戦闘と同じ絵をそのまま置く（呼吸だけ動く）。背景に馴染むよう色を落とす
-            const im = fieldBear(); if (im) { const h = 150, w = h * im.width / im.height, b = 1 + Math.sin(now * 0.0022) * 0.015;
+            const im = fieldBear(); if (im) { const FR = FOE_FRAMES.bear, cw = im.width / FR.n, fi = Math.floor(now / 1000 * FR.fps) % FR.n, h = 150, w = h * cw / im.height;
                 ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy + 2, w * 0.4, 14, 0, 0, 7); ctx.fill();
-                ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy + 8 - h * b, w, h * b); ctx.imageSmoothingEnabled = true; }
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(im, fi * cw, 0, cw, im.height, o.gx - w / 2, o.gy + 8 - h, w, h); ctx.imageSmoothingEnabled = true; }
         } else if (o.type === 'GATE') {
             if (o.maze && MAZE_ROUTE[flags.mazeStep || 0] === o.maze) {   // 正しい道には どんぐり
                 [[-22, -2, 0], [18, 12, 2]].forEach(([dx, dy, k], j) => { const im = ACORN_IMG[k]; if (!im.complete || !im.naturalWidth) return;   // 地面に落ちているどんぐり（画像・マップに溶け込む）
