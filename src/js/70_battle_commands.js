@@ -1,12 +1,12 @@
 // ---- コマンド欄 ----
 function showMenu(name) {
-    B.menu = name; B.pick = null;
+    B.menu = name; B.pick = null; B.fleeArm = false;
     const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
     const items = ally ? {
         main: [['attack', 'こうげき（弓）', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['back', 'もどる', '', '']]
     }[name] : {
-        main: [['flee', 'にげる', '', 'fle'], ['attack', 'こうげき', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['magic', '魔法', 'MP' + B.mp, 'mag'], ['item', 'アイテム', '', 'itm']],
+        main: [['attack', 'こうげき', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['magic', '魔法', 'MP' + B.mp, 'mag'], ['item', 'アイテム', '', 'itm']],
         magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full], ['back', 'もどる', '', '']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length], ['back', 'もどる', '', '']],
         craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; }).concat([['back', 'もどる', '', '']])
@@ -15,7 +15,7 @@ function showMenu(name) {
     cmdList.innerHTML = items.map(([k, label, sub, cls, off]) =>
         `<button data-key="${k}" class="${cls}" ${off || lock ? 'disabled' : ''}>${label}<small>${sub}</small></button>`).join('');
     fleeBtn.disabled = lock || ally;
-    B.cur = (name === 'main' && !ally) ? 1 : 0; bcmdCur(); pickUi();
+    B.cur = 0; bcmdCur(); pickUi();
 }
 
 // 対象選択：敵が2体以上なら、攻撃系コマンドのあとに左右ドラッグで選んでタップで確定
@@ -24,14 +24,20 @@ const aliveFoes = () => B.foes.filter(o => !o.dead && o.hp > 0).sort((a, b) => a
 const needsTarget = key => B.turn === 'ally' ? (key === 'attack' || (key === 'skill' && B.tp >= 30))
     : (key === 'attack' || (key === 'skill' && B.tp >= 30) || (key === 'fire' && B.mp >= 6));
 function pickUi() {   // 「戻る」は選択中（サブメニュー／対象選択）だけ出す
-    const on = B && !B.act && !B.over && (B.pick || B.menu !== 'main');
+    const on = B && !B.act && !B.over && (B.pick || B.fleeArm || B.menu !== 'main');
     backBtn.style.display = on ? 'block' : 'none';
+    backBtn.textContent = config.lefty ? '戻る ▶' : '◀ 戻る';
+    fleeBtn.classList.toggle('armed', !!(B && B.fleeArm));
+    const ph = document.getElementById('pick-hint');
+    ph.textContent = B && B.fleeArm ? 'もう一度タップで にげる' : '◀▶ 対象を選ぶ ／ タップで決定';
+    document.getElementById('gesture-hint').style.display = B && B.hint && !on && !B.over ? 'block' : 'none';
     cmdList.classList.toggle('picking', !!(B && B.pick));
-    document.getElementById('pick-hint').style.display = B && B.pick ? 'block' : 'none';
+    ph.style.display = B && (B.pick || B.fleeArm) ? 'block' : 'none';
 }
 function goBack() {
     if (!B || B.over || B.act) return;
     sound.playBlip(420);
+    if (B.fleeArm) return armFlee(false);
     if (!B.pick) return showMenu('main');
     const i = bcmdEls().findIndex(e => e.dataset.key === B.pick);
     B.pick = null; B.cur = Math.max(0, i); bcmdCur(); pickUi();
@@ -41,6 +47,13 @@ function pickMove(d) {
     if (n !== i) { B.foe = L[n]; sound.playBlip(620); }
 }
 function pickDecide() { const k = B.pick; B.pick = null; pickUi(); command(k, true); }
+// にげる：1回目で構え（光る）、2回目で確定
+function armFlee(on) {
+    if (!B || (on && (B.over || B.act || B.pick || B.menu !== 'main' || B.turn !== 'hero'))) return;
+    B.fleeArm = on; if (on) sound.playBlip(300); pickUi();
+}
+function doFlee() { armFlee(false); flee(); }
+function toggleAuto() { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) B.autoT = 0; }
 function foeAt(e) {
     const r = bCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     return aliveFoes().filter(o => Math.abs(x - o.x) < 62 * o.size && y < o.y + 14 && y > o.y - 150 * o.size).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
@@ -448,9 +461,10 @@ function renderBattle() {
     // 上：メッセージ
     // ログは下の操作パッド右側(#mini-log)に表示
     // 右上：敵の情報（左上は「逃げる」ボタン）
-    panel(W - 160, 60, 150, 40);
-    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), W - 150, 77);
-    bar(W - 150, 86, 130, f.hp / f.max, '#e5564b');
+    const ix = config.lefty ? 10 : W - 160;
+    panel(ix, 60, 150, 40);
+    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), ix + 10, 77);
+    bar(ix + 10, 86, 130, f.hp / f.max, '#e5564b');
     // 下：味方を横並びで表示（HP/MP）
     const p = gameState.player, mem = [{ n: 'クロド', x: L.hx, hp: p.hp, mh: p.maxHp, mp: B.mp, mm: mpMax(), tp: B.tp, act: B.turn === 'hero' }];
     if (B.ally) mem.push({ n: 'ジミニ', x: L.ax, hp: 40, mh: 40, mp: 8, mm: 8, act: B.turn === 'ally' });
@@ -482,39 +496,56 @@ function renderBattle() {
 // コマンド操作: メニューと同じ ドラッグ(カーソル移動)＋タップ(決定)
 const bcmdEls = () => [...cmdList.querySelectorAll('button')];
 function bcmdCur() { const L = bcmdEls(); L.forEach((e, i) => e.classList.toggle('sel', B && i === B.cur)); }
-function bcmdMove(d) { if (!B) return; const n = bcmdEls().length, pv = B.cur; B.cur = Math.max(0, Math.min(n - 1, B.cur + d)); if (B.cur !== pv) sound.playBlip(500); bcmdCur(); }
+function bcmdMove(d) { if (!B) return false; const n = bcmdEls().length, pv = B.cur; B.cur = Math.max(0, Math.min(n - 1, B.cur + d)); if (B.cur !== pv) sound.playBlip(500); bcmdCur(); return B.cur !== pv; }
 function bcmdDecide() { if (!B) return; const e = bcmdEls()[B.cur]; if (e && !e.disabled) { sound.init(); command(e.dataset.key); } }
+let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
 (() => {
     let d = null; const STEP = 34, XSTEP = 44;
+    const clearHold = () => { if (d && d.hold) { clearTimeout(d.hold); d.hold = 0; } autoBtn.classList.remove('armed'); };
+    const end = () => { clearHold(); d = null; FINGER_DOWN = false; };
+    // 列の上端の先＝AUTO：そのまま押し続けると切替、さらに押し続けると元に戻る
+    const holdAuto = () => { autoBtn.classList.add('armed'); d.fired = true; d.auto = true; const g = d; const tick = ms => { g.hold = setTimeout(() => { if (d !== g || !B) return; toggleAuto(); tick(1000); }, ms); }; tick(500); };
+    // 列の下端の先＝にげる：構えたまま長押しでも確定
+    const holdFlee = () => { armFlee(true); if (!B.fleeArm) return; d.fired = true; const g = d; g.hold = setTimeout(() => { if (d === g && B && B.fleeArm) { g.done = true; doFlee(); } }, 900); };
+    const vstep = dir => {
+        if (d.auto) { if (dir > 0) { d.auto = false; clearHold(); } return; }
+        if (B.fleeArm) { if (dir < 0) { clearHold(); armFlee(false); } return; }
+        if (bcmdMove(dir) || B.menu !== 'main') return;
+        if (dir < 0) holdAuto(); else holdFlee();
+    };
     const dn = e => {
         if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full, #back-btn')) return;
-        // pick: この指の動きが対象選択中に始まったか。edge: 開始時点で左端の敵だったか
-        d = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, moved: false, fired: false, t: e.target, pick: !!B.pick, edge: !!B.pick && aliveFoes()[0] === B.foe };
+        // pick: この指の動きが対象選択中に始まったか。edge: 開始時点で「戻る」側の端の敵だったか
+        const L = B.pick ? aliveFoes() : [];
+        d = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, moved: false, fired: false, t: e.target, pick: !!B.pick, edge: !!B.pick && L[config.lefty ? L.length - 1 : 0] === B.foe };
+        FINGER_DOWN = true;
     };
     const mv = e => {
-        if (!d || !B) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d || !B || d.done) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, hand = config.lefty ? -1 : 1;
         if (!d.moved && Math.hypot(dx, dy) > 12) d.moved = true;
         if (!d.moved) return; e.preventDefault();
         if (d.pick) {
             if (!B.pick) return;
-            if (d.edge && dx < -55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.pick = false; d.fired = true; goBack(); return; }
-            while (e.clientX - d.ax >= XSTEP) { d.edge = false; pickMove(1); d.ax += XSTEP; }
-            while (e.clientX - d.ax <= -XSTEP) { pickMove(-1); d.ax -= XSTEP; }
+            if (d.edge && dx * hand < -55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.pick = false; d.fired = true; goBack(); return; }
+            while (e.clientX - d.ax >= XSTEP) { if (hand > 0) d.edge = false; pickMove(1); d.ax += XSTEP; }
+            while (e.clientX - d.ax <= -XSTEP) { if (hand < 0) d.edge = false; pickMove(-1); d.ax -= XSTEP; }
             return;
         }
-        if (d.fired || B.pick) return;
-        while (e.clientY - d.ay >= STEP) { bcmdMove(1); d.ay += STEP; }
-        while (e.clientY - d.ay <= -STEP) { bcmdMove(-1); d.ay -= STEP; }
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.6) { d.fired = true; if (dx > 0) bcmdDecide(); else if (B.menu !== 'main') goBack(); }
+        if (B.pick) return;
+        while (e.clientY - d.ay >= STEP) { vstep(1); d.ay += STEP; }
+        while (e.clientY - d.ay <= -STEP) { vstep(-1); d.ay -= STEP; }
+        if (!d.fired && !B.fleeArm && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.fired = true; if (dx * hand > 0) bcmdDecide(); else if (B.menu !== 'main') goBack(); }
     };
     const up = e => {
-        if (!d) return; const w = d; d = null; if (w.moved || !B) return;
+        if (!d) return; const w = d; end(); if (w.moved || !B || w.done) return;
         const btn = w.t.closest && w.t.closest('#cmd-list button');
+        const pad = w.t.closest && w.t.closest('#battle-pad');
+        if (B.fleeArm) { if (btn) armFlee(false); else if (pad) return doFlee(); else return; }
         if (btn) { if (B.pick === btn.dataset.key) return pickDecide(); B.cur = bcmdEls().indexOf(btn); bcmdCur(); bcmdDecide(); }
-        else if (w.t.closest && w.t.closest('#battle-pad')) { if (B.pick) pickDecide(); else bcmdDecide(); }
+        else if (pad) { if (B.pick) pickDecide(); else bcmdDecide(); }
         else if (B.pick && w.t === bCanvas) { const hit = foeAt(e); if (hit) { B.foe = hit; pickDecide(); } }
     };
-    [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { d = null; }); });
+    [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', end); });
     backBtn.addEventListener('pointerup', e => { e.stopPropagation(); goBack(); });
 })();
 let AUTO_ON = false;
@@ -522,16 +553,16 @@ const miniLog = document.getElementById('mini-log');
 function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-4); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); }
 const autoBtn = document.getElementById('auto-btn'), logBtn = document.getElementById('log-btn'), logFull = document.getElementById('log-full');
 [autoBtn, logBtn, logFull].forEach(el => { el.addEventListener('pointerdown', e => e.stopPropagation()); });
-autoBtn.addEventListener('click', () => { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) B.autoT = 0; });
+autoBtn.addEventListener('click', toggleAuto);
 logBtn.addEventListener('click', () => { if (!B) return; const on = logFull.style.display !== 'block'; if (on) { logFull.innerHTML = B.log.slice(-40).map(t => '<div>' + t + '</div>').join(''); logFull.style.display = 'block'; logFull.scrollTop = 99999; } else logFull.style.display = 'none'; });
 logFull.addEventListener('click', () => { logFull.style.display = 'none'; });
 function autoPlay(dt) {   // AUTO：コマンド入力待ちになったら自動で選ぶ（HPが低ければ薬草、必殺はタイミング操作なので使わない）
-    if (!AUTO_ON || !B || B.over || B.act || (B.turn !== 'hero' && B.turn !== 'ally')) { if (B) B.autoT = 0; return; }
+    if (!AUTO_ON || FINGER_DOWN || B && B.fleeArm || !B || B.over || B.act || (B.turn !== 'hero' && B.turn !== 'ally')) { if (B) B.autoT = 0; return; }
     B.autoT = (B.autoT || 0) + dt; if (B.autoT < 0.55) return; B.autoT = 0;
     const p = gameState.player; if (B.menu !== 'main') showMenu('main');
     if (p.hp < p.maxHp * 0.35 && B.herbs > 0) command('herb'); else command('attack', true);
 }
-fleeBtn.addEventListener('pointerdown', e => { e.preventDefault(); sound.init(); flee(); });
+fleeBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sound.init(); if (B && B.fleeArm) doFlee(); else armFlee(true); });
 actionBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); timingTap(); });
 // 必殺中は画面のどこを押してもOK（防御は専用ボタンのみ）
 bCanvas.addEventListener('pointerdown', e => {   // コマンド選択中も、敵をタップすると狙いを先に決められる

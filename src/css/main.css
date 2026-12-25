@@ -233,11 +233,9 @@
         #action-btn.slash { background:#a3372c; }
         #action-btn.used { opacity:.4; }
         #action-btn:active { filter:brightness(1.6); }
-        #flee-btn { position:absolute; left:10px; top:46px; height:40px; padding:0 14px; border:2px solid #c8b68e; background:rgba(22,24,30,.92); color:#fff; font:14px 'DotGothic16',sans-serif; touch-action:none; }
+        #flee-btn { position:absolute; left:10px; top:8px; height:46px; z-index:30; border-radius:8px; padding:0 14px; border:2px solid #c8b68e; background:rgba(22,24,30,.92); color:#fff; font:14px 'DotGothic16',sans-serif; touch-action:none; }
         #flee-btn:disabled { opacity:.4; }
-        #flee-btn { display:none !important; }
         #battle-screen { touch-action:none; }
-        #cmd-list button.fle { background:#3a3a44; max-height:30px; font-size:13px; }
         #cmd-list button { position:relative; }
         #cmd-list button.sel::before { content:'▶'; position:absolute; left:2px; top:50%; transform:translateY(-50%); font-size:10px; color:#ffd24a; }
         .bbtn { position:absolute; top:8px; width:48px; height:46px; border:2px solid #c8b68e; border-radius:8px; background:rgba(22,24,30,.92); color:#fff; font:12px 'DotGothic16',sans-serif; z-index:30; touch-action:none; }
@@ -245,6 +243,14 @@
         #back-btn { position:absolute; left:calc(36% + 22px); top:8px; display:none; min-width:88px; height:44px; padding:0 12px; border-radius:8px; border:2px solid #c8b68e; background:#22242c; color:#fff; font:14px 'DotGothic16',sans-serif; z-index:2; }
         #pick-hint { position:absolute; left:calc(36% + 22px); right:12px; top:60px; display:none; font:12px 'DotGothic16',sans-serif; color:#ffd24a; pointer-events:none; }
         #cmd-list.picking button:not(.sel) { opacity:.4; }
+        #flee-btn.armed, .bbtn.armed { border-color:#ffd24a; box-shadow:0 0 0 3px #ffd24a, 0 0 18px 4px rgba(255,210,74,.8); }
+        #gesture-hint { position:absolute; left:calc(36% + 22px); right:12px; top:8px; display:none; font:12px/1.6 'DotGothic16',sans-serif; color:#a9a28c; pointer-events:none; }
+        /* 左手モード：全体を左右反転 */
+        #battle-pad.lefty { flex-direction:row-reverse; }
+        #battle-pad.lefty #mini-log, #battle-pad.lefty #pick-hint, #battle-pad.lefty #gesture-hint { left:12px; right:calc(36% + 22px); }
+        #battle-pad.lefty #back-btn { left:auto; right:calc(36% + 22px); }
+        .lefty #flee-btn { left:auto; right:10px; }
+        .lefty #log-btn { right:auto; left:10px; } .lefty #auto-btn { right:auto; left:62px; }
         #mini-log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         #mini-log div.n0 { color:#fde68a; } #mini-log div.n1 { color:#b9b19a; } #mini-log div.warn { color:#ff8a80; }
         #log-btn { right:10px; } #auto-btn { right:62px; }
