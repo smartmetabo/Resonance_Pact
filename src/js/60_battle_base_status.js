@@ -78,15 +78,15 @@ const COMBO_TIME = [0.80, 0.70, 0.65];     // 各コンボでリングが重な�
 const COMBO_WINDOW = 0.14;                 // タイミング判定の許容（秒）
 const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、通常攻撃(24〜30)より低くなる
 const ACORN_IMG = ['@@BLOB:image/png:64c9d2b88b.png@@', '@@BLOB:image/png:8a31778f2d.png@@', '@@BLOB:image/png:a32ef831d1.png@@'].map(src => Object.assign(new Image(), { src }));   // 迷いの道のどんぐり（assets/objects/）
-const FOE_FRAMES = { wolf: { n: 6, fps: 4 }, wasp: { n: 4, fps: 6 }, lava: { n: 6, fps: 5 } };   // コマ数・速度（横並びシートの敵）
+const FOE_FRAMES = { wolf: { n: 6, fps: 4 }, wasp: { n: 4, fps: 6 }, lava: { n: 6, fps: 5 }, slime: { n: 6, fps: 4 }, boar: { n: 6, fps: 4 }, shroom: { n: 6, fps: 4 }, treasure: { n: 6, fps: 4 } };   // コマ数・速度（横並びシートの敵）
 const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:997f2bab0f.png@@' }),
-    slime: Object.assign(new Image(), { src: '@@BLOB:image/png:f2d6848963.png@@' }),
+    slime: Object.assign(new Image(), { src: '@@BLOB:image/png:fba4296023.png@@' }),
     wolf: Object.assign(new Image(), { src: '@@BLOB:image/png:2f48c7e8b9.png@@' }),   // 6コマ待機アニメ（横並びシート）
-    boar: Object.assign(new Image(), { src: '@@BLOB:image/png:4c0197c663.png@@' }),
+    boar: Object.assign(new Image(), { src: '@@BLOB:image/png:25d5a2d673.png@@' }),
     wasp: Object.assign(new Image(), { src: '@@BLOB:image/png:4d94882e57.png@@' }),
-    shroom: Object.assign(new Image(), { src: '@@BLOB:image/png:ad01478031.png@@' }),
+    shroom: Object.assign(new Image(), { src: '@@BLOB:image/png:f26e81e860.png@@' }),
     lava: Object.assign(new Image(), { src: '@@BLOB:image/png:85ffda64bb.png@@' }),
-    treasure: Object.assign(new Image(), { src: '@@BLOB:image/png:54c60b5fbf.png@@' }) };   // 静止画の敵（戦闘とマップ共用）
+    treasure: Object.assign(new Image(), { src: '@@BLOB:image/png:f2539e6ca3.png@@' }) };   // 敵の絵（slime/boar/shroom/treasure/wolf/wasp/lavaは待機アニメの横並びシート、bearは静止画）
 const ENEMIES = {
     soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
     captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
@@ -98,15 +98,15 @@ const ENEMIES = {
     halusi: { bg: 'throne', name: 'ハルシ（偽りの王冠）', hp: 300, size: 1.35, spr: 'knight', boss: true, story: true, power: 15, gold: 0, bgm: 'boss', msg: '偽りの王冠が、黒い月の光を放つ！' },
     bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
     hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
-    slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 64, power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
+    slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 68, power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
     bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 58, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
-    green: { name: 'もりスライム', hp: 100, size: 1, imgRef: 'slime', imgH: 64, power: 10, gold: 35 },
+    green: { name: 'もりスライム', hp: 100, size: 1, imgRef: 'slime', imgH: 68, power: 10, gold: 35 },
     wolf:  { name: 'オオカミ', hp: 90, size: 1, imgRef: 'wolf', imgH: 70, power: 11, gold: 30, pack: 0.4 },
-    boar:  { name: '大イノシシ', hp: 150, size: 1, imgRef: 'boar', imgH: 90, power: 14, gold: 45 },
+    boar:  { name: '大イノシシ', hp: 150, size: 1, imgRef: 'boar', imgH: 96, power: 14, gold: 45 },
     wasp:  { name: '大蜂', hp: 70, size: 1, imgRef: 'wasp', imgH: 62, power: 10, gold: 28, weak: 'fire', pack: 0.3 },
-    shroom: { name: '毒キノコ', hp: 120, size: 1, imgRef: 'shroom', imgH: 74, power: 9, gold: 38, weak: 'fire' },
+    shroom: { name: '毒キノコ', hp: 120, size: 1, imgRef: 'shroom', imgH: 79, power: 9, gold: 38, weak: 'fire' },
     lava:  { name: 'ラヴァスライム', hp: 150, size: 1, imgRef: 'lava', imgH: 84, power: 14, gold: 60 },        // 溶岩系マップ用（未配置）
-    treasure: { name: 'トレジャースライム', hp: 320, size: 1, imgRef: 'treasure', imgH: 92, power: 20, gold: 200, boss: true },   // 宝・遺跡系マップ用（未配置）
+    treasure: { name: 'トレジャースライム', hp: 320, size: 1, imgRef: 'treasure', imgH: 98, power: 20, gold: 200, boss: true },   // 宝・遺跡系マップ用（未配置）
     red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
     boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
 };
