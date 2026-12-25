@@ -170,6 +170,7 @@ function startBattle(kind) {
     B.log = [B.msg];
     applyHand(); updSpeed();
     { const n = store.get('rp-battles') || 0; B.hint = n < 3; store.set('rp-battles', n + 1); }
+    B.autoFrom = AUTO_ON ? performance.now() + 2500 : 0;   // AUTO継続中でも、敵を見て解除できる時間をおく
     showMenu('main');
 }
 

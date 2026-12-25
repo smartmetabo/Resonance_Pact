@@ -1,6 +1,6 @@
 // ---- コマンド欄 ----
 function showMenu(name) {
-    B.menu = name; B.pick = null; B.fleeArm = false;
+    B.menu = name; B.pick = null; B.focus = null;
     const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
     const items = ally ? {
         main: [['attack', 'こうげき（弓）', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
@@ -24,22 +24,26 @@ const aliveFoes = () => B.foes.filter(o => !o.dead && o.hp > 0).sort((a, b) => a
 const needsTarget = key => B.turn === 'ally' ? (key === 'attack' || (key === 'skill' && B.tp >= 30))
     : (key === 'attack' || (key === 'skill' && B.tp >= 30) || (key === 'fire' && B.mp >= 6));
 function pickUi() {   // 「戻る」は選択中（サブメニュー／対象選択）だけ出す
-    const on = B && !B.act && !B.over && (B.pick || B.fleeArm || B.menu !== 'main');
+    const f = B && B.focus, on = !!(B && !B.act && !B.over && (B.pick || B.menu !== 'main'));
     backBtn.style.display = on ? 'block' : 'none';
     backBtn.textContent = config.lefty ? '戻る ▶' : '◀ 戻る';
-    fleeBtn.classList.toggle('armed', !!(B && B.fleeArm));
-    const ph = document.getElementById('pick-hint');
-    ph.textContent = B && B.fleeArm ? 'もう一度タップで にげる／戻るで取消' : '◀▶ 対象を選ぶ ／ タップで決定';
-    const gh = !!(B && B.hint && !on && !B.over && !B.act && B.log.length <= 1);
-    document.getElementById('gesture-hint').style.display = gh ? 'block' : 'none';
+    fleeBtn.classList.toggle('armed', f === 'flee');
+    autoBtn.classList.toggle('armed', f === 'auto');
     cmdList.classList.toggle('picking', !!(B && B.pick));
-    cmdList.classList.toggle('arming', !!(B && B.fleeArm));
-    const pk = !!(B && (B.pick || B.fleeArm)); ph.style.display = pk ? 'block' : 'none';
-    miniLog.style.display = pk || gh ? 'none' : '';}
+    cmdList.classList.toggle('away', !!f);
+    const msg = f === 'flee' ? (B.tapArm ? 'もう一度「にげる」をタップ' : '指を離すと にげる<br>（上へ戻すと取消）')
+        : f === 'auto' ? '指を離すと AUTO ON<br>（下へ戻すと取消）'
+        : B && B.pick ? '◀▶ ドラッグで対象<br>タップで決定'
+        : AUTO_ON && B && !B.over ? 'AUTO中<br>画面タップで解除' : '';
+    const ph = document.getElementById('pick-hint');
+    if (ph._m !== msg) ph.innerHTML = ph._m = msg;
+    ph.style.display = msg ? 'block' : 'none';
+    ph.classList.toggle('big', !!f || msg.startsWith('AUTO'));
+    document.getElementById('gesture-hint').style.display = B && B.hint && !msg && !B.over ? 'block' : 'none';
+}
 function goBack() {
     if (!B || B.over || B.act) return;
     sound.playBlip(420);
-    if (B.fleeArm) return armFlee(false);
     if (!B.pick) return showMenu('main');
     const i = bcmdEls().findIndex(e => e.dataset.key === B.pick);
     B.pick = null; B.cur = Math.max(0, i); bcmdCur(); pickUi();
@@ -49,13 +53,10 @@ function pickMove(d) {
     if (n !== i) { B.foe = L[n]; sound.playBlip(620); }
 }
 function pickDecide() { const k = B.pick; B.pick = null; pickUi(); command(k, true); }
-// にげる：1回目で構え（光る）、2回目で確定
-function armFlee(on) {
-    if (!B || (on && (B.over || B.act || B.pick || B.menu !== 'main' || B.turn !== 'hero'))) return;
-    B.fleeArm = on; if (on) sound.playBlip(300); pickUi();
-}
-function doFlee() { armFlee(false); flee(); }
-function toggleAuto() { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) B.autoT = 0; }
+// AUTO／にげる は「列の先」にある。指を乗せて離すと決定
+const canFlee = () => B && !B.over && !B.act && !B.pick && B.menu === 'main' && B.turn === 'hero';
+function setFocus(f, byTap) { if (!B) return; if (f && B.focus !== f) sound.playBlip(f === 'flee' ? 300 : 640); B.focus = f; B.tapArm = !!byTap; pickUi(); }
+function toggleAuto() { AUTO_ON = !AUTO_ON; autoBtn.classList.toggle('on', AUTO_ON); sound.init(); sound.playBlip(AUTO_ON ? 640 : 420); if (B) { B.autoT = 0; B.autoFrom = 0; pickUi(); } }
 function foeAt(e) {
     const r = bCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     return aliveFoes().filter(o => Math.abs(x - o.x) < 62 * o.size && y < o.y + 14 && y > o.y - 150 * o.size).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
@@ -487,27 +488,29 @@ function bcmdDecide() { if (!B) return; const e = bcmdEls()[B.cur]; if (e && !e.
 let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
 (() => {
     let d = null; const STEP = 28, XSTEP = 44;
-    const clearHold = () => { if (d && d.hold) { clearTimeout(d.hold); d.hold = 0; } autoBtn.classList.remove('armed'); };
-    const end = () => { clearHold(); d = null; FINGER_DOWN = false; };
-    // 列の上端の先＝AUTO：そのまま押し続けると切替、さらに押し続けると元に戻る
-    const holdAuto = () => { autoBtn.classList.add('armed'); d.fired = true; d.auto = true; const g = d; const tick = ms => { g.hold = setTimeout(() => { if (d !== g || !B) return; toggleAuto(); tick(1000); }, ms); }; tick(500); };
-    // 列の下端の先＝にげる：構えたまま長押しでも確定
-    const holdFlee = () => { armFlee(true); if (!B.fleeArm) return; d.fired = true; const g = d; g.hold = setTimeout(() => { if (d === g && B && B.fleeArm) { g.done = true; doFlee(); } }, 900); };
+    const end = () => { d = null; FINGER_DOWN = false; };
     const vstep = dir => {
-        if (d.auto) { if (dir > 0) { d.auto = false; clearHold(); } return; }
-        if (B.fleeArm) { if (dir < 0) { clearHold(); armFlee(false); } return; }
-        if (bcmdMove(dir) || B.menu !== 'main') return;
-        if (dir < 0) holdAuto(); else holdFlee();
+        if (B.focus) { if ((B.focus === 'flee' && dir < 0) || (B.focus === 'auto' && dir > 0)) { d.over = 0; setFocus(null); } return; }
+        if (bcmdMove(dir)) { d.over = 0; return; }
+        if (B.menu !== 'main') return;
+        if (dir < 0) setFocus('auto');
+        else if (++d.over >= 2 && canFlee()) setFocus('flee');   // にげるは少し深めに引く
+    };
+    // AUTO中はどこを触っても解除（その操作はコマンドには使わない）
+    const stopAuto = e => {
+        if (!AUTO_ON || !B || B.over || e.target.closest('.bbtn, #speed-btn, #log-full')) return;
+        e.stopPropagation(); e.preventDefault(); toggleAuto();
     };
     const dn = e => {
         if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full, #back-btn, #speed-btn')) return;
         // pick: この指の動きが対象選択中に始まったか。edge: 開始時点で「戻る」側の端の敵だったか
+        if (B.focus) setFocus(null);
         const L = B.pick ? aliveFoes() : [];
-        d = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, moved: false, fired: false, t: e.target, pick: !!B.pick, edge: !!B.pick && L[config.lefty ? L.length - 1 : 0] === B.foe };
+        d = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, moved: false, fired: false, over: 0, t: e.target, pick: !!B.pick, edge: !!B.pick && L[config.lefty ? L.length - 1 : 0] === B.foe };
         FINGER_DOWN = true;
     };
     const mv = e => {
-        if (!d || !B || d.done) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, hand = config.lefty ? -1 : 1;
+        if (!d || !B) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, hand = config.lefty ? -1 : 1;
         if (!d.moved && Math.hypot(dx, dy) > 12) d.moved = true;
         if (!d.moved) return; e.preventDefault();
         if (d.pick) {
@@ -520,25 +523,28 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
         if (B.pick) return;
         while (e.clientY - d.ay >= STEP) { vstep(1); d.ay += STEP; }
         while (e.clientY - d.ay <= -STEP) { vstep(-1); d.ay -= STEP; }
-        if (!d.fired && !B.fleeArm && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.fired = true; if (dx * hand > 0) bcmdDecide(); else if (B.menu !== 'main') goBack(); }
+        if (!d.fired && !B.focus && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.fired = true; if (dx * hand > 0) bcmdDecide(); else if (B.menu !== 'main') goBack(); }
     };
     const up = e => {
-        if (!d) return; const w = d; end(); if (w.moved || !B || w.done) return;
-        if (w.t.closest && w.t.closest('#mini-log')) return logBtn.click();
+        if (!d) return; const w = d; end(); if (!B) return;
+        if (w.moved) {   // 指を離したときに AUTO／にげる を決定
+            const f = B.focus; if (!f) return; setFocus(null);
+            if (f === 'auto') toggleAuto(); else if (canFlee()) flee();
+            return;
+        }
         const btn = w.t.closest && w.t.closest('#cmd-list button');
         const pad = w.t.closest && w.t.closest('#battle-pad');
-        const card = w.t.closest && w.t.closest('#party-cards');
-        // 構え中・対象選択中は、コマンド列のどこをタップしても確定（カードのタップは確定しない）
-        if (B.fleeArm) { if (card) armFlee(false); else if (pad) doFlee(); return; }
-        if (card) return;
         if (btn) { if (B.pick) return pickDecide(); B.cur = bcmdEls().indexOf(btn); bcmdCur(); bcmdDecide(); }
         else if (pad) { if (B.pick) pickDecide(); else bcmdDecide(); }
         else if (B.pick && w.t === bCanvas) { const hit = foeAt(e); if (hit) { B.foe = hit; pickDecide(); } }
     };
-    [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', end); });
+    [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', stopAuto, true); el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { end(); setFocus(null); }); });
     backBtn.addEventListener('pointerup', e => { e.stopPropagation(); goBack(); });
 })();
 let AUTO_ON = false;
+const handBtn = document.getElementById('hand-btn');
+handBtn.addEventListener('pointerdown', e => e.stopPropagation());
+handBtn.addEventListener('click', () => { config.lefty = !config.lefty; store.set(CONF_KEY, config); applyHand(); sound.init(); sound.playBlip(660); pickUi(); });
 const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards'), speedBtn = document.getElementById('speed-btn');
 // 味方カード（並びは戦闘画面の味方の左→右と同じ）
 function updCards() {
@@ -560,12 +566,12 @@ autoBtn.addEventListener('click', toggleAuto);
 logBtn.addEventListener('click', () => { if (!B) return; const on = logFull.style.display !== 'block'; if (on) { logFull.innerHTML = B.log.slice(-40).map(t => '<div>' + t + '</div>').join(''); logFull.style.display = 'block'; logFull.scrollTop = 99999; } else logFull.style.display = 'none'; });
 logFull.addEventListener('click', () => { logFull.style.display = 'none'; });
 function autoPlay(dt) {   // AUTO：コマンド入力待ちになったら自動で選ぶ（HPが低ければ薬草、必殺はタイミング操作なので使わない）
-    if (!AUTO_ON || FINGER_DOWN || B && B.fleeArm || !B || B.over || B.act || (B.turn !== 'hero' && B.turn !== 'ally')) { if (B) B.autoT = 0; return; }
+    if (!AUTO_ON || !B || FINGER_DOWN || B.focus || performance.now() < (B.autoFrom || 0) || B.over || B.act || (B.turn !== 'hero' && B.turn !== 'ally')) { if (B) B.autoT = 0; return; }
     B.autoT = (B.autoT || 0) + dt; if (B.autoT < 0.55) return; B.autoT = 0;
     const p = gameState.player; if (B.menu !== 'main') showMenu('main');
     if (p.hp < p.maxHp * 0.35 && B.herbs > 0) command('herb'); else command('attack', true);
 }
-fleeBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sound.init(); if (B && B.fleeArm) doFlee(); else armFlee(true); });
+fleeBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sound.init(); if (!canFlee()) return; if (B.focus === 'flee' && B.tapArm) { setFocus(null); flee(); } else setFocus('flee', true); });
 actionBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); timingTap(); });
 // 必殺中は画面のどこを押してもOK（防御は専用ボタンのみ）
 bCanvas.addEventListener('pointerdown', e => {   // コマンド選択中も、敵をタップすると狙いを先に決められる
