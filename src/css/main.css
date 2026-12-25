@@ -247,6 +247,7 @@
         #foe-line { display:none; flex:none; align-items:center; gap:6px; font-size:12px; color:#fff; padding-bottom:3px; border-bottom:1px solid #3a362e; white-space:nowrap; } #foe-line b { font-weight:normal; min-width:0; overflow:hidden; text-overflow:ellipsis; } #foe-line i { flex:1; min-width:30px; height:7px; background:#000; border:1px solid #555; } #foe-line u { display:block; height:100%; background:#e5564b; } #foe-line span { font-size:11px; }
         #mini-log { flex:1; min-height:0; overflow:hidden; font:12px/1.5 'DotGothic16',sans-serif; letter-spacing:-.02em; color:#aaa393; }
         #pick-hint { display:none; flex:1; min-height:0; flex-direction:column; justify-content:center; text-align:center; font-size:13px; line-height:1.5; color:#ffd24a; }
+        #pick-hint .hold { display:block; height:10px; margin:8px 8px; background:#000; border:1px solid #c8b68e; } #pick-hint .hold u { display:block; height:100%; background:#ffd24a; animation:hold-fill 1.5s linear both; } @keyframes hold-fill { from { width:0; } to { width:100%; } }
         #pick-hint.big { font-size:17px; }
         #pick-hint .ti { color:#fff; margin-bottom:10px; } #pick-hint .ti b { display:block; font-size:16px; font-weight:normal; } #pick-hint .ti i { display:block; height:7px; margin:4px 8px; background:#000; border:1px solid #555; } #pick-hint .ti u { display:block; height:100%; background:#e5564b; } #pick-hint small { color:#a99a6a; font-size:11px; }
         #gesture-hint { display:none; flex:none; font-size:11px; line-height:1.55; color:#8f897a; }

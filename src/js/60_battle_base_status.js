@@ -98,9 +98,9 @@ const ENEMIES = {
     halusi: { bg: 'throne', name: 'ハルシ（偽りの王冠）', hp: 300, size: 1.35, spr: 'knight', boss: true, story: true, power: 15, gold: 0, bgm: 'boss', msg: '偽りの王冠が、黒い月の光を放つ！' },
     bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
     hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
-    slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 68, power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
+    slimeQ: { bg: 'forest', name: 'スライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 68, power: 8, gold: 35, story: true, msg: 'スライムが飛び出してきた！' },
     bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 59, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
-    green: { name: 'もりスライム', hp: 100, size: 1, imgRef: 'slime', imgH: 68, power: 10, gold: 35 },
+    green: { name: 'スライム', hp: 100, size: 1, imgRef: 'slime', imgH: 68, power: 10, gold: 35 },
     wolf:  { name: 'オオカミ', hp: 90, size: 1, imgRef: 'wolf', imgH: 70, power: 11, gold: 30, pack: 0.4 },
     boar:  { name: '大イノシシ', hp: 150, size: 1, imgRef: 'boar', imgH: 96, power: 14, gold: 45 },
     wasp:  { name: '大蜂', hp: 70, size: 1, imgRef: 'wasp', imgH: 62, power: 10, gold: 28, weak: 'fire', pack: 0.3 },
@@ -164,12 +164,13 @@ function startBattle(kind) {
     B.foe.size = (e.size || 1) * (n > 1 ? 0.85 : 1.25); B.foe.ox = XS[0]; B.foe.oy = YS[0];
     for (let i = 1; i < n; i++) B.foes.push(Object.assign({}, B.foe, { ox: XS[i], oy: YS[i], st: i * 0.7 }));
     B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; });
+    B.foes.forEach(o => { const fr = o.spr && SPR[o.spr] && SPR[o.spr].anims.idle[0]; if (fr) o.size = Math.min(o.size, (o.y - (o.boss ? 80 : 56)) / fr.ay); });
     if (n > 1) B.foes.forEach((o, i) => { o.tag = 'ABC'[i]; o.name = e.name + ' ' + o.tag; });
     B.msg = (e.count > 1) ? (e.name + ' たちがあらわれた！') : B.msg;
     B.log = [B.msg];
     applyHand();
     { const n = store.get('rp-battles') || 0; B.hint = n < 3; store.set('rp-battles', n + 1); }
-    B.autoFrom = AUTO_ON ? performance.now() + 1000 : 0;   // AUTO継続中でも、敵を見て解除できる時間をおく
+    B.autoFrom = AUTO_ON ? performance.now() + 1500 : 0;   // AUTO継続中でも、敵を見て解除できる時間をおく
     showMenu('main');
 }
 

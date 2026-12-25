@@ -160,20 +160,24 @@ fmEl('fm-cmds').addEventListener('click', e => { const t = e.target.closest('.fm
 (() => {
     const M = fmEl('fmenu'); let d = null;
     const STEP = 34;
-    M.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, ay: e.clientY, moved: false, fired: false }; });
+    M.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, ay: e.clientY, moved: false, fired: false, acted: false, t: e.target }; });
     M.addEventListener('pointermove', e => {
         if (!d) return;
         const dx = e.clientX - d.x, dy = e.clientY - d.y;
         if (!d.moved && Math.hypot(dx, dy) > 12) d.moved = true;
         if (!d.moved) return;
-        while (e.clientY - d.ay >= STEP) { fmMove(1); d.ay += STEP; }
-        while (e.clientY - d.ay <= -STEP) { fmMove(-1); d.ay -= STEP; }
-        if (!d.fired && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.6) { d.fired = true; fmHoriz(dx > 0 ? 1 : -1); }
+        while (e.clientY - d.ay >= STEP) { fmMove(1); d.ay += STEP; d.acted = true; }
+        while (e.clientY - d.ay <= -STEP) { fmMove(-1); d.ay -= STEP; d.acted = true; }
+        if (!d.fired && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.6) { d.fired = d.acted = true; fmHoriz(dx > 0 ? 1 : -1); }
     });
     const up = e => {
         if (!d) return; const w = d; d = null;
-        if (w.moved) { M.dataset.noclick = '1'; setTimeout(() => delete M.dataset.noclick, 60); return; }
-        if (!e.target.closest('.fm-c, .fm-row, .fm-tab, .fm-btn, .fm-p')) { const el = fmEls()[FM.cur]; if (el) el.click(); }
+        const HIT = '.fm-c, .fm-row, .fm-tab, .fm-btn, .fm-p';
+        if (w.moved) {   // ドラッグでなく、指が少しずれただけのタップは決定にする
+            if (!w.acted && e.type === 'pointerup' && Math.hypot(e.clientX - w.x, e.clientY - w.y) < 32) { const el = w.t.closest(HIT) || fmEls()[FM.cur]; if (el) el.click(); }
+            M.dataset.noclick = '1'; setTimeout(() => delete M.dataset.noclick, 60); return;
+        }
+        if (!e.target.closest(HIT)) { const el = fmEls()[FM.cur]; if (el) el.click(); }
     };
     M.addEventListener('pointerup', up); M.addEventListener('pointercancel', () => { d = null; });
     M.addEventListener('click', e => { if (M.dataset.noclick) { e.stopPropagation(); e.preventDefault(); } }, true);
