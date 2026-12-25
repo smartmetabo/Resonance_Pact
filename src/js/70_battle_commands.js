@@ -374,7 +374,7 @@ function renderBattle() {
     const foe = f => {
         if (f.dead && (!(f.spr || f.imgRef) || B.foes.length > 1)) return;
         bctx.save(); bctx.translate(0, -f.lift); (f.spr ? drawFoeSpr : f.imgRef ? drawFoeImg : drawSlime)(f, f.y);
-        if (f.boss) {
+        if (f.boss && f.imgRef !== 'treasure') {   // 王冠つきの絵には描き足さない
             const cy = f.y - 46 * f.size * 1.7 + 6;
             bctx.fillStyle = '#ffd23f'; bctx.beginPath();
             [[-28, 8], [-32, -20], [-14, -6], [0, -28], [14, -6], [32, -20], [28, 8]].forEach(([x, y], i) => bctx[i ? 'lineTo' : 'moveTo'](f.x + x, cy + y));
