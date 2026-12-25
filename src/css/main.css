@@ -239,33 +239,44 @@
         #battle-pad { min-height:212px; }
         #battle-screen { bottom:max(0px, calc(212px - 33.333%)); }
         #action-area { display:none; }
-        #party-cards { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
-        .pc { flex:1; max-height:64px; min-height:0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:2px 8px; border:2px solid #4a4438; border-radius:8px; background:#14161d; color:#fff; font:12px/1.35 'DotGothic16',sans-serif; white-space:nowrap; }
-        .pc.act { border-color:#ffd24a; background:#2a2410; }
-        .pc b { display:flex; justify-content:space-between; font-weight:normal; font-size:13px; }
-        .pc.act b span::before { content:'▶'; color:#ffd24a; font-size:10px; margin-right:3px; }
-        .pc small { color:#7cc8f8; font-size:11px; }
-        .pc .row { display:flex; align-items:center; gap:6px; } .pc .row span { width:74px; flex:none; }
-        .pc .row i { flex:1; height:5px; background:#000; border-radius:3px; overflow:hidden; } .pc .row i u { display:block; height:100%; }
-        .pc.low .hp span { color:#ff8a80; }
-        #scene-foot { position:absolute; left:0; right:0; bottom:0; height:62px; display:flex; align-items:center; gap:8px; padding:4px 10px; box-sizing:border-box; background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.72)); z-index:25; }
-        #foot-text { flex:1; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:center; font:13px/1.4 'DotGothic16',sans-serif; color:#aaa393; }
+        #cmd-list { width:40% !important; }
+        #pad-surface { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; border:1px dashed #3a362e; border-radius:10px; padding:4px 8px; box-sizing:border-box; }
+        #pad-top { display:flex; justify-content:space-between; flex-direction:row; height:44px; flex:none; }
+        #speed-btn { margin-left:auto; }
+        #pad-mid { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; font-family:'DotGothic16',sans-serif; }
+        #mini-log { flex:none; min-height:54px; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; font:13px/1.4 'DotGothic16',sans-serif; color:#aaa393; }
         #mini-log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         #mini-log div.n0 { color:#fde68a; } #mini-log div.n1 { color:#d6cfb8; } #mini-log div.warn { color:#ff8a80; }
-        #gesture-hint { display:none; font-size:11px; line-height:1.55; color:#d6cfb8; }
-        #pick-hint { display:none; font-size:12px; color:#ffd24a; }
+        #gesture-hint { display:none; font-size:11px; line-height:1.55; color:#8f897a; }
+        #pick-hint { display:none; font-size:13px; line-height:1.5; color:#ffd24a; text-align:center; }
+        #pick-hint.big { font-size:17px; }
         #back-btn, #speed-btn { flex:none; height:44px; border-radius:8px; border:2px solid #c8b68e; background:#22242c; color:#fff; font:14px 'DotGothic16',sans-serif; }
         #back-btn { display:none; min-width:80px; } #speed-btn { min-width:48px; }
         #speed-btn.on { background:#8a5a12; border-color:#ffd24a; color:#ffe9a0; }
+        #party-cards { position:absolute; left:0; right:0; bottom:0; height:62px; display:flex; gap:6px; padding:3px 8px; box-sizing:border-box; justify-content:center; z-index:25; }
+        .pc { flex:1; min-width:0; max-width:150px; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:1px 6px; border:2px solid #4a4438; border-radius:8px; background:rgba(14,16,22,.88); color:#fff; font:11px/1.35 'DotGothic16',sans-serif; white-space:nowrap; }
+        .pc.act { border-color:#ffd24a; background:rgba(42,36,16,.92); }
+        .pc b { display:flex; justify-content:space-between; font-weight:normal; font-size:12px; }
+        .pc.act b span::before { content:'▶'; color:#ffd24a; font-size:9px; margin-right:2px; }
+        .pc small { color:#7cc8f8; font-size:10px; }
+        .pc .row { display:flex; align-items:center; gap:4px; } .pc .row span { flex:none; }
+        .pc .row i { flex:1; height:4px; background:#000; border-radius:3px; overflow:hidden; } .pc .row i u { display:block; height:100%; }
+        .pc.low .hp span { color:#ff8a80; }
+        #hand-btn { right:114px; line-height:1.3; }
         #log-full { bottom:66px; }
+        /* AUTO／にげるに指が乗っている間は、コマンド側の選択表示を消す */
+        #cmd-list.away button.sel { outline:none; filter:none; opacity:.4; }
+        #cmd-list.away button { opacity:.4; }
+        #cmd-list.away button.sel::before { content:none; }
         #cmd-list button { position:relative; }
         #cmd-list button.sel::before { content:'▶'; position:absolute; left:2px; top:50%; transform:translateY(-50%); font-size:10px; color:#ffd24a; }
         .bbtn { position:absolute; top:8px; width:48px; height:46px; border:2px solid #c8b68e; border-radius:8px; background:rgba(22,24,30,.92); color:#fff; font:12px 'DotGothic16',sans-serif; z-index:30; touch-action:none; }
-        #cmd-list.picking button:not(.sel), #cmd-list.arming button { opacity:.4; }
+        #cmd-list.picking button:not(.sel) { opacity:.4; }
         #flee-btn.armed, .bbtn.armed { border-color:#ffd24a; box-shadow:0 0 0 3px #ffd24a, 0 0 18px 4px rgba(255,210,74,.8); }
         /* 左手モード：全体を左右反転 */
         #battle-pad.lefty { flex-direction:row-reverse; }
-        .lefty #scene-foot { flex-direction:row-reverse; }
+        .lefty #hand-btn { right:auto; left:114px; }
+        .lefty #pad-top { flex-direction:row-reverse; } .lefty #speed-btn { margin-left:0; margin-right:auto; }
         .lefty #flee-btn { left:auto; right:10px; }
         .lefty #log-btn { right:auto; left:10px; } .lefty #auto-btn { right:auto; left:62px; }
         #log-btn { right:10px; } #auto-btn { right:62px; }
