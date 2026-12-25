@@ -23,9 +23,9 @@ const aliveFoes = () => B.foes.filter(o => !o.dead && o.hp > 0).sort((a, b) => a
 const needsTarget = key => B.turn === 'ally' ? (key === 'attack' || (key === 'skill' && B.tp >= 30))
     : (key === 'attack' || (key === 'skill' && B.tp >= 30) || (key === 'fire' && B.mp >= 6));
 function targetInfo() {   // 対象選択中：選んでいる敵のデータ
-    const t = B.foe, L = aliveFoes(), lefty = config.lefty;
-    return `<div class="ti"><b>${t.name}${L.length > 1 ? ' ' + (L.indexOf(t) + 1) + '/' + L.length : ''}</b><i><u style="width:${Math.max(0, t.hp / t.max * 100)}%"></u></i><span>HP ${Math.max(0, Math.ceil(t.hp))}/${t.max}${t.weak === 'fire' ? '　弱点：炎' : ''}</span></div>`
-        + `◀▶ ドラッグで対象／タップで決定<br><small>${lefty ? '右' : '左'}端からさらに${lefty ? '右' : '左'}で戻る</small>`;
+    const t = B.foe, lefty = config.lefty;
+    return `<div class="ti"><b>${t.name}</b><i><u style="width:${Math.max(0, t.hp / t.max * 100)}%"></u></i><span>HP ${Math.max(0, Math.ceil(t.hp))}/${t.max}${t.weak === 'fire' ? '　弱点：炎' : ''}</span></div>`
+        + `◀▶ ドラッグで対象<br>タップで決定<br><small>${lefty ? '右' : '左'}端からさらに${lefty ? '右' : '左'}で戻る</small>`;
 }
 function pickUi() {
     const f = B && B.focus, on = !!(B && !B.act && !B.over && (B.pick || B.menu !== 'main'));
@@ -386,7 +386,7 @@ function renderBattle() {
             bctx.fill(); bctx.strokeStyle = '#6b4a00'; bctx.lineWidth = 3; bctx.closePath(); bctx.stroke();
         }
         bctx.restore();
-        if (!f.dead && !B.over) bar(f.x - 22, headY(f) - 10, 44, f.hp / f.max, '#e5564b');
+        if (!f.dead && !B.over) { bar(f.x - 22, headY(f) - 10, 44, f.hp / f.max, '#e5564b'); if (f.tag) { bctx.font = 'bold 13px DotGothic16, sans-serif'; bctx.textAlign = 'right'; bctx.lineWidth = 3; bctx.strokeStyle = '#111'; bctx.strokeText(f.tag, f.x - 27, headY(f) - 3); bctx.fillStyle = '#fff'; bctx.fillText(f.tag, f.x - 27, headY(f) - 3); } }
     };
     const hero = () => {
         shadow(h.x, L.hy, 40);
@@ -470,7 +470,7 @@ function renderBattle() {
     bctx.font = 'bold 13px DotGothic16, sans-serif';
     // 上：メッセージ
     // ログは下の操作パッド右側(#mini-log)に表示
-    updCards();
+    updCards(); updFoeLine();
 
     if (B.over) {
         bctx.textAlign = 'center';
@@ -553,6 +553,12 @@ function updCards() {
     if (html !== B._cards || !partyCards.firstChild) partyCards.innerHTML = B._cards = html;
 }
 const battleRate = () => AUTO_ON ? config.autoSpeed || 3 : 1;   // AUTO中だけ早送り（速さはメニューの「設定」）
+function updFoeLine() {   // 敵が1体のときは、パッド上端に名前とHPを出す
+    const el = document.getElementById('foe-line'), L = B ? aliveFoes() : [], t = L[0];
+    const h = B && !B.over && L.length === 1 && miniLog.style.display !== 'none' ? `<b>${t.name}</b><i><u style="width:${Math.max(0, Math.min(100, t.hp / t.max * 100))}%"></u></i><span>${Math.ceil(t.hp)}/${t.max}${t.weak === 'fire' ? ' 弱:炎' : ''}</span>` : '';
+    if (el._h !== h) el.innerHTML = el._h = h;
+    el.style.display = h ? 'flex' : 'none';
+}
 function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-8); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); miniLog.scrollTop = miniLog.scrollHeight; }
 const autoBtn = document.getElementById('auto-btn'), logBtn = document.getElementById('log-btn'), logFull = document.getElementById('log-full');
 [autoBtn, logBtn, logFull].forEach(el => { el.addEventListener('pointerdown', e => e.stopPropagation()); });
@@ -615,7 +621,7 @@ function drawFoeSpr(f, ground) {
 function fieldBear() {   // 夕暮れの森に合わせて、暗く・彩度を落とし・少し黄色みを足したマップ用の絵
     const im = FOE_IMG.bear; if (!im || !im.naturalWidth) return null;
     if (fieldBear.c) return fieldBear.c;
-    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const c = document.createElement('canvas'); c.width = im.naturalWidth / FOE_FRAMES.bear.n; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);   // マップは1コマ目だけ
     const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
     for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = (l + (p[i] - l) * 0.55) * 0.62; p[i + 1] = (l + (p[i + 1] - l) * 0.55) * 0.58; p[i + 2] = (l + (p[i + 2] - l) * 0.55) * 0.5; }
     g.putImageData(d, 0, 0); return fieldBear.c = c;

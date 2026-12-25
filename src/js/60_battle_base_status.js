@@ -78,15 +78,15 @@ const COMBO_TIME = [0.80, 0.70, 0.65];     // 各コンボでリングが重な�
 const COMBO_WINDOW = 0.14;                 // タイミング判定の許容（秒）
 const COMBO_DMG = [8, 10, 40];             // 途中でミスした合計は、通常攻撃(24〜30)より低くなる
 const ACORN_IMG = ['@@BLOB:image/png:64c9d2b88b.png@@', '@@BLOB:image/png:8a31778f2d.png@@', '@@BLOB:image/png:a32ef831d1.png@@'].map(src => Object.assign(new Image(), { src }));   // 迷いの道のどんぐり（assets/objects/）
-const FOE_FRAMES = { wolf: { n: 6, fps: 4 }, wasp: { n: 4, fps: 6 }, lava: { n: 6, fps: 5 }, slime: { n: 6, fps: 4 }, boar: { n: 6, fps: 4 }, shroom: { n: 6, fps: 4 }, treasure: { n: 6, fps: 4 } };   // コマ数・速度（横並びシートの敵）
-const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:997f2bab0f.png@@' }),
+const FOE_FRAMES = { wolf: { n: 6, fps: 4 }, wasp: { n: 4, fps: 6 }, lava: { n: 6, fps: 2.5 }, bear: { n: 6, fps: 3.125 }, slime: { n: 6, fps: 4 }, boar: { n: 6, fps: 4 }, shroom: { n: 6, fps: 4 }, treasure: { n: 6, fps: 4 } };   // コマ数・速度（横並びシートの敵）
+const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:a65ab3a0a8.png@@' }),
     slime: Object.assign(new Image(), { src: '@@BLOB:image/png:fba4296023.png@@' }),
     wolf: Object.assign(new Image(), { src: '@@BLOB:image/png:2f48c7e8b9.png@@' }),   // 6コマ待機アニメ（横並びシート）
     boar: Object.assign(new Image(), { src: '@@BLOB:image/png:25d5a2d673.png@@' }),
     wasp: Object.assign(new Image(), { src: '@@BLOB:image/png:4d94882e57.png@@' }),
     shroom: Object.assign(new Image(), { src: '@@BLOB:image/png:f26e81e860.png@@' }),
-    lava: Object.assign(new Image(), { src: '@@BLOB:image/png:85ffda64bb.png@@' }),
-    treasure: Object.assign(new Image(), { src: '@@BLOB:image/png:f2539e6ca3.png@@' }) };   // 敵の絵（slime/boar/shroom/treasure/wolf/wasp/lavaは待機アニメの横並びシート、bearは静止画）
+    lava: Object.assign(new Image(), { src: '@@BLOB:image/png:cbd0f2584c.png@@' }),
+    treasure: Object.assign(new Image(), { src: '@@BLOB:image/png:f2539e6ca3.png@@' }) };   // 敵の絵（どれも待機アニメの横並びシート）
 const ENEMIES = {
     soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
     captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
@@ -99,7 +99,7 @@ const ENEMIES = {
     bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
     hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
     slimeQ: { bg: 'forest', name: 'もりスライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 68, power: 8, gold: 35, story: true, msg: 'もりスライムが飛び出してきた！' },
-    bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 58, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
+    bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 59, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
     green: { name: 'もりスライム', hp: 100, size: 1, imgRef: 'slime', imgH: 68, power: 10, gold: 35 },
     wolf:  { name: 'オオカミ', hp: 90, size: 1, imgRef: 'wolf', imgH: 70, power: 11, gold: 30, pack: 0.4 },
     boar:  { name: '大イノシシ', hp: 150, size: 1, imgRef: 'boar', imgH: 96, power: 14, gold: 45 },
@@ -164,6 +164,7 @@ function startBattle(kind) {
     B.foe.size = (e.size || 1) * (n > 1 ? 0.85 : 1.25); B.foe.ox = XS[0]; B.foe.oy = YS[0];
     for (let i = 1; i < n; i++) B.foes.push(Object.assign({}, B.foe, { ox: XS[i], oy: YS[i], st: i * 0.7 }));
     B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; });
+    if (n > 1) B.foes.forEach((o, i) => { o.tag = 'ABC'[i]; o.name = e.name + ' ' + o.tag; });
     B.msg = (e.count > 1) ? (e.name + ' たちがあらわれた！') : B.msg;
     B.log = [B.msg];
     applyHand();
