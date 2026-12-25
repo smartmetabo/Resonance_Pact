@@ -40,7 +40,7 @@ devBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault
 setInterval(() => {
     const inB = gameState.mode === 'BATTLE';
     devBtn.style.display = (inB || evActive) ? 'block' : 'none';
-    devBtn.style.top = inB ? 'calc(94px + env(safe-area-inset-top,0px))' : 'calc(6px + env(safe-area-inset-top,0px))';
+    devBtn.style.top = inB ? 'calc(62px + env(safe-area-inset-top,0px))' : 'calc(6px + env(safe-area-inset-top,0px))';
     devBtn.textContent = inB ? '⏩ 戦闘スキップ' : (DEV.fast ? '■ 早送り停止' : '⏩ イベント早送り');
 }, 150);
 
