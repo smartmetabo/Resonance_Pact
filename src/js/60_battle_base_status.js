@@ -107,8 +107,6 @@ const ENEMIES = {
     shroom: { name: '毒キノコ', hp: 120, size: 1, imgRef: 'shroom', imgH: 79, power: 9, gold: 38, weak: 'fire' },
     lava:  { name: 'ラヴァスライム', hp: 150, size: 1, imgRef: 'lava', imgH: 84, power: 14, gold: 60 },        // 溶岩系マップ用（未配置）
     treasure: { name: 'トレジャースライム', hp: 320, size: 1, imgRef: 'treasure', imgH: 98, power: 20, gold: 200, boss: true },   // 宝・遺跡系マップ用（未配置）
-    red:   { name: 'あかスライム', hp: 150, size: 1.3, color: ['#e0655a', '#9c2f33'], power: 14, gold: 60 },
-    boss:  { name: 'キングスライム', hp: 320, size: 1.75, color: ['#a98ae0', '#553a96'], power: 20, gold: 200, boss: true }
 };
 
 const BACKHERO = new Image(); BACKHERO.src = '@@BLOB:image/png:9363b2bd7c.png@@';   // 仮素材: クロド後ろ姿の待機

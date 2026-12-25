@@ -4,12 +4,12 @@ function showMenu(name) {
     const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
     const items = ally ? {
         main: [['attack', '弓こうげき', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
-        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['back', 'もどる', '', '']]
+        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full]]
     }[name] : {
         main: [['attack', 'こうげき', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['magic', '魔法', '', 'mag'], ['item', 'アイテム', '', 'itm']],
-        magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full], ['back', 'もどる', '', '']],
-        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length], ['back', 'もどる', '', '']],
-        craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; }).concat([['back', 'もどる', '', '']])
+        magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full]],
+        item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length]],
+        craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; })
     }[name];
     const lock = !!(B.act || B.over);
     cmdList.innerHTML = items.map(([k, label, sub, cls, off]) =>
@@ -19,40 +19,46 @@ function showMenu(name) {
 }
 
 // 対象選択：敵が2体以上なら、攻撃系コマンドのあとに左右ドラッグで選んでタップで確定
-const backBtn = document.getElementById('back-btn');
 const aliveFoes = () => B.foes.filter(o => !o.dead && o.hp > 0).sort((a, b) => a.ox - b.ox);
 const needsTarget = key => B.turn === 'ally' ? (key === 'attack' || (key === 'skill' && B.tp >= 30))
     : (key === 'attack' || (key === 'skill' && B.tp >= 30) || (key === 'fire' && B.mp >= 6));
-function pickUi() {   // 「戻る」は選択中（サブメニュー／対象選択）だけ出す
+function targetInfo() {   // 対象選択中：選んでいる敵のデータ
+    const t = B.foe, L = aliveFoes(), lefty = config.lefty;
+    return `<div class="ti"><b>${t.name}${L.length > 1 ? ' ' + (L.indexOf(t) + 1) + '/' + L.length : ''}</b><i><u style="width:${Math.max(0, t.hp / t.max * 100)}%"></u></i><span>HP ${Math.max(0, Math.ceil(t.hp))}/${t.max}${t.weak === 'fire' ? '　弱点：炎' : ''}</span></div>`
+        + `◀▶ ドラッグで対象／タップで決定<br><small>${lefty ? '右' : '左'}端からさらに${lefty ? '右' : '左'}で戻る</small>`;
+}
+function pickUi() {
     const f = B && B.focus, on = !!(B && !B.act && !B.over && (B.pick || B.menu !== 'main'));
-    backBtn.style.display = on && !f ? 'block' : 'none';
-    backBtn.textContent = config.lefty ? '戻る ▶' : '◀ 戻る';
     fleeBtn.classList.toggle('armed', f === 'flee');
     autoBtn.classList.toggle('armed', f === 'auto');
     cmdList.classList.toggle('picking', !!(B && B.pick));
     cmdList.classList.toggle('away', !!f);
     const msg = f === 'flee' ? (B.tapArm ? 'もう一度「にげる」をタップ' : '指を離すと にげる<br>（上へ戻すと取消）')
         : f === 'auto' ? '指を離すと AUTO ON<br>（下へ戻すと取消）'
-        : B && B.pick ? '◀▶ ドラッグで対象<br>タップで決定' : '';
+        : B && B.pick ? targetInfo() : '';
     const ph = document.getElementById('pick-hint');
     if (ph._m !== msg) ph.innerHTML = ph._m = msg;
     ph.style.display = msg ? 'flex' : 'none';
     ph.classList.toggle('big', !!f);
     miniLog.style.display = msg ? 'none' : '';
     cmdList.classList.toggle('sub', !!(B && B.menu !== 'main'));
-    document.getElementById('gesture-hint').style.display = B && B.hint && !msg && !on && !B.over ? 'block' : 'none';
+    const gh = document.getElementById('gesture-hint'), sm = !!(B && B.menu !== 'main');
+    if (!gh._main) gh._main = gh.innerHTML;
+    const gt = sm ? (config.lefty ? '右' : '左') + 'ドラッグで戻る' : gh._main;
+    if (gh._t !== gt) gh.innerHTML = gh._t = gt;
+    gh.style.display = B && !msg && !B.over && !B.act && (sm || (B.hint && !on)) ? 'block' : 'none';
     document.getElementById('auto-note').style.display = AUTO_ON && B && !B.over && !msg ? 'block' : 'none';
 }
 function goBack() {
     if (!B || B.over || B.act) return;
     sound.playBlip(420);
-    if (!B.pick) return showMenu('main');
+    if (!B.pick) return showMenu(B.menu === 'craft' ? 'item' : 'main');
     const i = bcmdEls().findIndex(e => e.dataset.key === B.pick);
     B.pick = null; B.cur = Math.max(0, i); bcmdCur(); pickUi();
 }
 function pickMove(d) {
     const L = aliveFoes(), i = L.indexOf(B.foe), n = Math.max(0, Math.min(L.length - 1, i + d));
-    if (n !== i) { B.foe = L[n]; sound.playBlip(620); }
+    if (n !== i) { B.foe = L[n]; sound.playBlip(620); pickUi(); }
 }
 function pickDecide() { const k = B.pick; B.pick = null; pickUi(); command(k, true); }
 // AUTO／にげる は「列の先」にある。指を乗せて離すと決定
@@ -78,7 +84,6 @@ function begin(type, msg) {
 
 function command(key, direct) {
     if (!B || B.over || B.act) return;
-    if (key === 'back') return showMenu('main');
     if (key === 'magic' || key === 'item' || key === 'craft') return showMenu(key);
     sound.playBlip(520);
     if (!direct && needsTarget(key) && aliveFoes().length > 1) { B.pick = key; B.cur = bcmdEls().findIndex(e => e.dataset.key === key); bcmdCur(); pickUi(); return; }
@@ -337,9 +342,9 @@ function updateBattle(dt) {
         showMenu('main');
     } else if (midQueue) { B.foe = B.queue.shift(); launchFoe(); }
     else if (a.type === 'enemy' && f.scripted && (B.rounds = (B.rounds || 0) + 1) >= f.scripted) { endBattle(); return; }
-    else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのコマンドは？'; showMenu('main'); }
+    else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのターン'; showMenu('main'); }
     else if (a.type.startsWith('ally')) { if (B.guest && a.type !== 'ally_kuon') { begin('ally_kuon', 'クオンのファイア！'); } else startEnemyTurn(); }
-    else if (al) { B.turn = 'ally'; B.msg = 'ジミニのコマンドは？'; showMenu('main'); }
+    else if (al) { B.turn = 'ally'; B.msg = 'ジミニのターン'; showMenu('main'); }
     else startEnemyTurn();
 }
 
@@ -373,7 +378,7 @@ function renderBattle() {
     const shadow = (x, y, rx) => { bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(x, y + 2, rx, 9, 0, 0, 7); bctx.fill(); };
     const foe = f => {
         if (f.dead && (!(f.spr || f.imgRef) || B.foes.length > 1)) return;
-        bctx.save(); bctx.translate(0, -f.lift); (f.spr ? drawFoeSpr : f.imgRef ? drawFoeImg : drawSlime)(f, f.y);
+        bctx.save(); bctx.translate(0, -f.lift); (f.spr ? drawFoeSpr : drawFoeImg)(f, f.y);
         if (f.boss && f.imgRef !== 'treasure') {   // 王冠つきの絵には描き足さない
             const cy = f.y - 46 * f.size * 1.7 + 6;
             bctx.fillStyle = '#ffd23f'; bctx.beginPath();
@@ -381,7 +386,7 @@ function renderBattle() {
             bctx.fill(); bctx.strokeStyle = '#6b4a00'; bctx.lineWidth = 3; bctx.closePath(); bctx.stroke();
         }
         bctx.restore();
-        if (B.foes.length > 1 && !f.dead) bar(f.x - 22, f.y - 62 * f.size * 1.7 - 14, 44, f.hp / f.max, '#e5564b');
+        if (!f.dead && !B.over) bar(f.x - 22, headY(f) - 10, 44, f.hp / f.max, '#e5564b');
     };
     const hero = () => {
         shadow(h.x, L.hy, 40);
@@ -425,11 +430,11 @@ function renderBattle() {
         if (B.ally) ally();
         if (B.guest) guest();
     }
+    if (B.pick) { const t = B.foe; bctx.strokeStyle = '#ffd24a'; bctx.lineWidth = 3; bctx.beginPath(); bctx.ellipse(t.x, t.y + 2, 52 * t.size, 12 * t.size, 0, 0, 7); bctx.stroke(); }   // 対象の輪は敵の後ろに描く
     [...B.foes.map(o => [o.y, () => foe(o)]), ...(SHOW_PARTY ? [[h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]] : [])].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
     if (B.foes.filter(o => !o.dead).length > 1 && !B.over && !B.act) {   // 攻撃対象のしるし
-        bctx.fillStyle = '#ffd24a'; const t = B.foe, ty = t.y - 150 * t.size - 6 + Math.sin(B.t * 8) * 3;
+        bctx.fillStyle = '#ffd24a'; const t = B.foe, ty = headY(t) - 14 + Math.sin(B.t * 8) * 3;
         bctx.beginPath(); bctx.moveTo(t.x - 9, ty - 12); bctx.lineTo(t.x + 9, ty - 12); bctx.lineTo(t.x, ty); bctx.fill();
-        if (B.pick) { bctx.strokeStyle = '#ffd24a'; bctx.lineWidth = 3; bctx.beginPath(); bctx.ellipse(t.x, t.y + 2, 52 * t.size, 12 * t.size, 0, 0, 7); bctx.stroke(); }
     }
     const arw = B.ally && B.ally.arrow; if (arw) { bctx.strokeStyle = '#f5f0d0'; bctx.lineWidth = 3; bctx.beginPath(); bctx.moveTo(arw.x, arw.y); bctx.lineTo(arw.x + (arw.x0 - arw.x) * 0.06, arw.y + (arw.y0 - arw.y) * 0.06); bctx.stroke(); }
 
@@ -465,11 +470,6 @@ function renderBattle() {
     bctx.font = 'bold 13px DotGothic16, sans-serif';
     // 上：メッセージ
     // ログは下の操作パッド右側(#mini-log)に表示
-    // 右上：敵の情報（左上は「逃げる」ボタン）
-    const ix = config.lefty ? 10 : W - 160;
-    panel(ix, 60, 150, 40);
-    bctx.textAlign = 'left'; bctx.fillStyle = '#fff'; bctx.fillText(f.name + (B.foes.length > 1 ? ' (' + B.foes.filter(o => !o.dead).length + ')' : ''), ix + 10, 77);
-    bar(ix + 10, 86, 130, f.hp / f.max, '#e5564b');
     updCards();
 
     if (B.over) {
@@ -504,7 +504,7 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
         e.stopPropagation(); e.preventDefault(); toggleAuto();
     };
     const dn = e => {
-        if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full, #back-btn')) return;
+        if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full')) return;
         // pick: この指の動きが対象選択中に始まったか。edge: 開始時点で「戻る」側の端の敵だったか
         if (B.focus) setFocus(null);
         const L = B.pick ? aliveFoes() : [];
@@ -534,14 +534,12 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
             if (f === 'auto') toggleAuto(); else if (canFlee()) flee();
             return;
         }
-        const btn = w.t.closest && w.t.closest('#cmd-list button');
+        if (w.t.closest && w.t.closest('#cmd-list')) return;   // コマンド列は表示専用（操作はパッド面）
         const pad = w.t.closest && w.t.closest('#battle-pad');
-        if (btn) { if (B.pick) return pickDecide(); B.cur = bcmdEls().indexOf(btn); bcmdCur(); bcmdDecide(); }
-        else if (pad) { if (B.pick) pickDecide(); else bcmdDecide(); }
+        if (pad) { if (B.pick) pickDecide(); else bcmdDecide(); }
         else if (B.pick && w.t === bCanvas) { const hit = foeAt(e); if (hit) { B.foe = hit; pickDecide(); } }
     };
     [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', stopAuto, true); el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { end(); setFocus(null); }); });
-    backBtn.addEventListener('pointerup', e => { e.stopPropagation(); goBack(); });
 })();
 let AUTO_ON = false;
 const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards');
@@ -622,6 +620,10 @@ function fieldBear() {   // 夕暮れの森に合わせて、暗く・彩度を�
     for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = (l + (p[i] - l) * 0.55) * 0.62; p[i + 1] = (l + (p[i + 1] - l) * 0.55) * 0.58; p[i + 2] = (l + (p[i + 2] - l) * 0.55) * 0.5; }
     g.putImageData(d, 0, 0); return fieldBear.c = c;
 }
+const headY = f => {   // 敵の頭の高さ（HPバー・対象の▼の位置）
+    const fr = f.spr && SPR[f.spr] && SPR[f.spr].anims.idle && SPR[f.spr].anims.idle[0];
+    return f.y - (f.imgRef ? f.imgH * f.size : (fr ? fr.ay : 100) * f.size);
+};
 function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・溜め・ジャンプ・被弾フラッシュ・撃破フェード
     const im = FOE_IMG[f.imgRef]; if (!im || !im.naturalWidth) return;
     const FR = FOE_FRAMES[f.imgRef], nf = FR ? FR.n : 1, cw = im.naturalWidth / nf, ch = im.naturalHeight;
@@ -637,34 +639,6 @@ function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・
     bctx.imageSmoothingEnabled = false;
     bctx.drawImage(src, sxr, 0, cw, ch, f.x - wd * sx / 2, ground + ht * 0.06 - ht * sy - lift, wd * sx, ht * sy);
     bctx.imageSmoothingEnabled = true; bctx.globalAlpha = 1;
-}
-
-function drawSlime(f, ground) {
-    const s = f.size * 1.7;
-    let sx = 1 + Math.sin(B.t * 5) * 0.05, sy = 2 - sx, lift = 0;
-    if (f.state === 'charge') { sx = 1.25; sy = 0.72; }
-    if (f.state === 'jump') { sx = 0.88; sy = 1.15; lift = Math.sin(Math.min(1, f.st / 0.45) * Math.PI) * 34; }
-    bctx.fillStyle = 'rgba(0,0,0,.3)';
-    bctx.beginPath(); bctx.ellipse(f.x, ground + 2, 28 * s, 7, 0, 0, 7); bctx.fill();
-    // 粗いドットで描いてから拡大する
-    const c = drawSlime.c || (drawSlime.c = document.createElement('canvas'));
-    c.width = 24; c.height = 18;
-    const g = c.getContext('2d');
-    for (let y = 0; y < 18; y++) for (let x = 0; x < 24; x++) {
-        const nx = (x - 11.5) / 11.5, ny = (y - 17) / 16.5;
-        const r = nx * nx * (1.35 - 0.35 * -ny) + ny * ny;
-        if (r > 1) continue;
-        let col = r > 0.8 ? '#14241a' : (nx + ny * 0.6 > -0.25 ? f.color[1] : f.color[0]);
-        if (Math.hypot(nx + 0.4, ny + 0.62) < 0.14) col = '#f4fff0';
-        g.fillStyle = f.flash > 0 ? '#ffffff' : col;
-        g.fillRect(x, y, 1, 1);
-    }
-    g.fillStyle = f.state === 'charge' ? '#ffe14d' : '#14241a';
-    const e = f.dir < 0 ? 6 : 13;
-    g.fillRect(e, 9, 2, 3); g.fillRect(e + 5, 9, 2, 3);
-    const wd = 64 * s * sx, ht = 46 * s * sy;
-    bctx.imageSmoothingEnabled = false;
-    bctx.drawImage(c, f.x - wd / 2, ground - ht - lift, wd, ht);
 }
 
 // デバッグ戦闘テスト: 実装済み敵データを現在地によらず試せる空間（旧・通常/ボスの2ボタンを統合）。
@@ -686,7 +660,7 @@ document.getElementById('debug-battle-btn').addEventListener('click', () => {
     const sel = document.getElementById('debug-enemy-sel');
     const kind = sel.value || pickEncounter();   // ランダム選択時だけ従来どおり現在地のエンカウント表
     const e = ENEMIES[kind]; if (!e) return;
-    if (sel.value) ENC_BG = e.bg || ({ green: 'forest', wolf: 'road', boar: 'road', wasp: 'forest', shroom: 'forest', lava: 'ruins', red: 'grass', soldier: 'town', captain: 'town', bandit: 'road' }[kind] || 'grass');   // 現在地に引っ張られない背景
+    if (sel.value) ENC_BG = e.bg || ({ green: 'forest', wolf: 'road', boar: 'road', wasp: 'forest', shroom: 'forest', lava: 'ruins', soldier: 'town', captain: 'town', bandit: 'road' }[kind] || 'grass');   // 現在地に引っ張られない背景
     // 隔離: HP/金/経験値・レベル/素材/調合品/MP・消耗品/戦闘回数カウンタを退避し、終了後に戻す
     const p = gameState.player, clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
     const keep = { hp: p.hp, maxHp: p.maxHp, gold: p.gold, win: lastBattleWin, battles: store.get('rp-battles'),
