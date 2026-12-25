@@ -89,6 +89,7 @@ function renderSettings() {
     $('set-bgm').textContent = 'BGM 音量：' + VOL_NAME[config.bgm];
     $('set-se').textContent = '効果音：' + VOL_NAME[config.se];
     $('set-speed').textContent = '文字の速さ：' + SPEED_NAME[config.speed];
+    $('set-lefty').textContent = '戦闘の操作：' + (config.lefty ? '左手' : '右手');
     $('set-delete').textContent = 'セーブデータを削除';
     $('set-delete').disabled = !store.get(SAVE_KEY);
     FR.armed = false;
