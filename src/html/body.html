@@ -85,7 +85,7 @@
         </div>
 
         <!-- 戦闘画面（コマンド） -->
-        <div id="battle-screen"><canvas id="battle-canvas"></canvas><button id="auto-btn" class="bbtn">AUTO</button><button id="log-btn" class="bbtn">LOG</button><div id="log-full"></div><div id="party-cards"></div><button id="hand-btn" class="bbtn">⇄<br>左右</button><button id="flee-btn">🏃 にげる</button></div>
+        <div id="battle-screen"><canvas id="battle-canvas"></canvas><button id="auto-btn" class="bbtn">AUTO</button><button id="log-btn" class="bbtn">LOG</button><div id="log-full"></div><div id="party-cards"></div><button id="flee-btn">🏃 にげる</button></div>
 
         <!-- エンカウントフラッシュ -->
         <div id="flash-overlay"></div>
@@ -117,12 +117,11 @@
 <div id="battle-pad">
         <div id="cmd-list"></div>
         <div id="pad-surface">
-            <div id="pad-top"><button id="back-btn">◀ 戻る</button><button id="speed-btn">×1</button></div>
-            <div id="pad-mid">
-                <div id="gesture-hint">この面で指1本：<br>上下ドラッグ＝えらぶ／タップ＝決定<br>いちばん下の先で離す＝にげる<br>いちばん上の先で離す＝AUTO</div>
-                <div id="pick-hint"></div>
-            </div>
             <div id="mini-log"></div>
+            <div id="pick-hint"></div>
+            <div id="gesture-hint">上下ドラッグ＝えらぶ／タップ＝決定<br>下の先で離す＝にげる<br>上の先で離す＝AUTO</div>
+            <div id="auto-note">AUTO中：画面タップで解除</div>
+            <button id="back-btn">◀ 戻る</button>
         </div>
         <div id="action-area"><button id="action-btn" style="visibility:hidden"></button></div>
     </div>
