@@ -671,13 +671,44 @@ function drawSlime(f, ground) {
     bctx.drawImage(c, f.x - wd / 2, ground - ht - lift, wd, ht);
 }
 
+// デバッグ戦闘テスト: 実装済み敵データを現在地によらず試せる空間（旧・通常/ボスの2ボタンを統合）。
+// 選択肢はENEMIESから動的生成するので、敵を追加すれば自動で出る。テスト結果は本編に残さない（終了後に復元）。
+(function initDebugBattle() {
+    const sel = document.getElementById('debug-enemy-sel');
+    const groups = [['通常敵', []], ['未配置・ボス', []], ['ストーリー敵', []]];
+    for (const [key, e] of Object.entries(ENEMIES)) {
+        const g = e.story ? 2 : (e.boss || e.fboss || key === 'lava' || key === 'treasure') ? 1 : 0;
+        groups[g][1].push([key, e]);
+    }
+    sel.innerHTML = '<option value="">🎲 ランダム（現在地）</option>' + groups.map(([label, list]) =>
+        '<optgroup label="' + label + '">' + list.map(([key, e]) => '<option value="' + key + '">' + e.name + ' (' + key + ')</option>').join('') + '</optgroup>').join('');
+    sel.value = 'green';   // 既定は新規待機アニメ確認用に もりスライム（ランダムも選択可）
+})();
 document.getElementById('debug-battle-btn').addEventListener('click', () => {
     sound.init();
-    if (gameState.mode === 'FIELD') startBattle(pickEncounter());
-});
-document.getElementById('debug-boss-btn').addEventListener('click', () => {
-    sound.init();
-    if (gameState.mode === 'FIELD') startBattle('boss');
+    if (gameState.mode !== 'FIELD') return;
+    const sel = document.getElementById('debug-enemy-sel');
+    const kind = sel.value || pickEncounter();   // ランダム選択時だけ従来どおり現在地のエンカウント表
+    const e = ENEMIES[kind]; if (!e) return;
+    if (sel.value) ENC_BG = e.bg || ({ green: 'forest', wolf: 'road', boar: 'road', wasp: 'forest', shroom: 'forest', lava: 'ruins', red: 'grass', soldier: 'town', captain: 'town', bandit: 'road' }[kind] || 'grass');   // 現在地に引っ張られない背景
+    // 隔離: HP/金/経験値・レベル/素材/調合品/MP・消耗品/戦闘回数カウンタを退避し、終了後に戻す
+    const p = gameState.player, clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+    const keep = { hp: p.hp, maxHp: p.maxHp, gold: p.gold, win: lastBattleWin, battles: store.get('rp-battles'),
+        pl: clone(flags.pl), mats: clone(flags.mats), crafted: clone(flags.crafted), mp: flags.mp, herbs: flags.herbs, ethers: flags.ethers };
+    const prevDone = battleDone;
+    battleDone = () => {
+        p.hp = keep.hp; p.maxHp = keep.maxHp; p.gold = keep.gold; lastBattleWin = keep.win;
+        if (keep.battles === null) store.del('rp-battles'); else store.set('rp-battles', keep.battles);
+        for (const k of ['pl', 'mats', 'crafted', 'mp', 'herbs', 'ethers']) { if (keep[k] === undefined) delete flags[k]; else flags[k] = keep[k]; }
+        document.getElementById('hud-hp').textContent = p.hp; document.getElementById('hud-gold').textContent = p.gold;
+        if (prevDone) prevDone();
+    };
+    // 体数（既定1体）: pack/countを一時的に差し替え、開始直後に戻す（startBattleは同期的に読み取る）
+    const count = Math.min(3, Math.max(1, parseInt(document.getElementById('debug-count-sel').value, 10) || 1));
+    const keepCount = e.count, keepPack = e.pack; e.count = count; delete e.pack;
+    try { startBattle(kind); }
+    catch (err) { battleDone = prevDone; throw err; }
+    finally { if (keepCount === undefined) delete e.count; else e.count = keepCount; if (keepPack !== undefined) e.pack = keepPack; }
 });
 
 /**

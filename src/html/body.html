@@ -67,10 +67,13 @@
                 <div id="sound-badge" class="rpg-window px-2.5 py-1 text-[11px] text-cyan-300 hidden">
                     🌊 水辺のせせらぎ
                 </div>
-                <button id="debug-battle-btn" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] bg-red-950/90 hover:bg-red-900 text-amber-100 active:scale-95 transition">
-                    ⚔️ 戦闘テスト
-                </button>
-                <button id="debug-boss-btn" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] bg-red-950/90 text-amber-100">👑 ボス戦テスト</button>
+                <select id="debug-enemy-sel" aria-label="戦闘テストの敵" class="pointer-events-auto rpg-window px-2 py-1 text-[11px] bg-red-950/90 text-amber-100 max-w-[150px]"></select>
+                <div class="flex gap-1.5">
+                    <select id="debug-count-sel" aria-label="戦闘テストの体数" class="pointer-events-auto rpg-window px-1.5 py-1 text-[11px] bg-red-950/90 text-amber-100">
+                        <option value="1" selected>1体</option><option value="2">2体</option><option value="3">3体</option>
+                    </select>
+                    <button id="debug-battle-btn" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] bg-red-950/90 hover:bg-red-900 text-amber-100 active:scale-95 transition">⚔️ 戦闘テスト</button>
+                </div>
                 <button id="btn-menu" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] text-amber-100">☰ メニュー</button>
                 <button id="btn-title" class="pointer-events-auto rpg-window px-2.5 py-1 text-[11px] text-amber-100">タイトル</button>
             </div>
