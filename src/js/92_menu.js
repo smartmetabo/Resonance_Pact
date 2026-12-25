@@ -1,7 +1,7 @@
 // ===== FF風メニュー =====
 // 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 右へドラッグ=決定 / 左へドラッグ=もどる / 空きをタップ=カーソル位置を決定
 const FM = { sel: 0, cur: 0, mode: 'main', tab: 0, cmds: [
-    ['items','アイテム'],['magic','まほう'],['equip','そうび'],['craft','クラフト'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['save','セーブ'],['close','とじる']] };
+    ['items','アイテム'],['magic','まほう'],['equip','そうび'],['craft','クラフト'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['config','設定'],['save','セーブ'],['close','とじる']] };
 const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].concat(Object.keys(MAT_DB).filter(k => (MATS()[k] || 0) > 0).map(k => ({ l: MAT_DB[k].name + '　×' + MATS()[k], d: '鍛冶屋で装備の製造に使う素材。' }))).filter(Boolean);
 function fmParty() {
     const p = gameState.player, mp = typeof flags.mp === 'number' ? flags.mp : mpMax();
@@ -90,6 +90,17 @@ function fmMagic() {
         else fmMsg(i === 0 ? 'ファイアは戦闘中に使える。' : 'いまは使えない。');
     });
 }
+function fmConfig(keep) {
+    const rows = [
+        { l: '利き手（戦闘の操作）', r: config.lefty ? '左手' : '右手', f: () => { config.lefty = !config.lefty; } },
+        { l: 'AUTOの速さ', r: '×' + (config.autoSpeed || 3), f: () => { config.autoSpeed = (config.autoSpeed || 3) % 3 + 1; } },
+        { l: 'BGM 音量', r: VOL_NAME[config.bgm], f: () => { config.bgm = (config.bgm + 1) % 4; applyConfig(); } },
+        { l: '効果音', r: VOL_NAME[config.se], f: () => { config.se = (config.se + 1) % 4; applyConfig(); } },
+        { l: '文字の速さ', r: SPEED_NAME[config.speed], f: () => { config.speed = (config.speed + 1) % 3; } }
+    ];
+    fmSub('設定', rows, i => { rows[i].f(); store.set(CONF_KEY, config); fmConfig(true); }, null, keep);
+    fmMsg('項目を選ぶと切り替わる。');
+}
 function fmPact() {
     const P = [flags.pact1 ? { l: '神獣ベクト', d: '約束の欠片。敗北の底で結んだ最初の盟約。そうび・習得は準備中。' } : null].filter(Boolean);
     fmSub('盟約', P.map(k => ({ l: k.l })), i => fmMsg(P[i].d));
@@ -125,7 +136,7 @@ function fmCmd(i) {
     const c = FM.cmds[i]; FM.sel = i; sound.playBlip(560); fmMsg('');
     if (c[0] === 'craft' && !CRAFT_OPEN()) { fmMsg('まだ何もつくれない。'); return fmRenderMain(); }
     if (c[2] && !(c[0] === 'pact' && flags.pact1)) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
-    ({ craft: () => fmCraft(false), equip: () => fmEquip(false), pact: fmPact, items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
+    ({ craft: () => fmCraft(false), equip: () => fmEquip(false), pact: fmPact, config: () => fmConfig(false), items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
 }
 

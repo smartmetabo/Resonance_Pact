@@ -3,10 +3,10 @@ function showMenu(name) {
     B.menu = name; B.pick = null; B.focus = null;
     const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
     const items = ally ? {
-        main: [['attack', 'こうげき（弓）', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
+        main: [['attack', '弓こうげき', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['back', 'もどる', '', '']]
     }[name] : {
-        main: [['attack', 'こうげき', '', 'atk'], ['skill', '必殺', 'TP' + B.tp + '/30', 'skl', B.tp < 30], ['magic', '魔法', 'MP' + B.mp, 'mag'], ['item', 'アイテム', '', 'itm']],
+        main: [['attack', 'こうげき', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['magic', '魔法', '', 'mag'], ['item', 'アイテム', '', 'itm']],
         magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full], ['back', 'もどる', '', '']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length], ['back', 'もどる', '', '']],
         craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; }).concat([['back', 'もどる', '', '']])
@@ -25,7 +25,7 @@ const needsTarget = key => B.turn === 'ally' ? (key === 'attack' || (key === 'sk
     : (key === 'attack' || (key === 'skill' && B.tp >= 30) || (key === 'fire' && B.mp >= 6));
 function pickUi() {   // 「戻る」は選択中（サブメニュー／対象選択）だけ出す
     const f = B && B.focus, on = !!(B && !B.act && !B.over && (B.pick || B.menu !== 'main'));
-    backBtn.style.display = on ? 'block' : 'none';
+    backBtn.style.display = on && !f ? 'block' : 'none';
     backBtn.textContent = config.lefty ? '戻る ▶' : '◀ 戻る';
     fleeBtn.classList.toggle('armed', f === 'flee');
     autoBtn.classList.toggle('armed', f === 'auto');
@@ -33,13 +33,15 @@ function pickUi() {   // 「戻る」は選択中（サブメニュー／対象�
     cmdList.classList.toggle('away', !!f);
     const msg = f === 'flee' ? (B.tapArm ? 'もう一度「にげる」をタップ' : '指を離すと にげる<br>（上へ戻すと取消）')
         : f === 'auto' ? '指を離すと AUTO ON<br>（下へ戻すと取消）'
-        : B && B.pick ? '◀▶ ドラッグで対象<br>タップで決定'
-        : AUTO_ON && B && !B.over ? 'AUTO中<br>画面タップで解除' : '';
+        : B && B.pick ? '◀▶ ドラッグで対象<br>タップで決定' : '';
     const ph = document.getElementById('pick-hint');
     if (ph._m !== msg) ph.innerHTML = ph._m = msg;
-    ph.style.display = msg ? 'block' : 'none';
-    ph.classList.toggle('big', !!f || msg.startsWith('AUTO'));
-    document.getElementById('gesture-hint').style.display = B && B.hint && !msg && !B.over ? 'block' : 'none';
+    ph.style.display = msg ? 'flex' : 'none';
+    ph.classList.toggle('big', !!f);
+    miniLog.style.display = msg ? 'none' : '';
+    cmdList.classList.toggle('sub', !!(B && B.menu !== 'main'));
+    document.getElementById('gesture-hint').style.display = B && B.hint && !msg && !on && !B.over ? 'block' : 'none';
+    document.getElementById('auto-note').style.display = AUTO_ON && B && !B.over && !msg ? 'block' : 'none';
 }
 function goBack() {
     if (!B || B.over || B.act) return;
@@ -498,11 +500,11 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
     };
     // AUTO中はどこを触っても解除（その操作はコマンドには使わない）
     const stopAuto = e => {
-        if (!AUTO_ON || !B || B.over || e.target.closest('.bbtn, #speed-btn, #log-full')) return;
+        if (!AUTO_ON || !B || B.over || e.target.closest('.bbtn, #log-full')) return;
         e.stopPropagation(); e.preventDefault(); toggleAuto();
     };
     const dn = e => {
-        if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full, #back-btn, #speed-btn')) return;
+        if (!B || B.over || e.target.closest('#flee-btn, .bbtn, #log-full, #back-btn')) return;
         // pick: この指の動きが対象選択中に始まったか。edge: 開始時点で「戻る」側の端の敵だったか
         if (B.focus) setFocus(null);
         const L = B.pick ? aliveFoes() : [];
@@ -542,10 +544,7 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
     backBtn.addEventListener('pointerup', e => { e.stopPropagation(); goBack(); });
 })();
 let AUTO_ON = false;
-const handBtn = document.getElementById('hand-btn');
-handBtn.addEventListener('pointerdown', e => e.stopPropagation());
-handBtn.addEventListener('click', () => { config.lefty = !config.lefty; store.set(CONF_KEY, config); applyHand(); sound.init(); sound.playBlip(660); pickUi(); });
-const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards'), speedBtn = document.getElementById('speed-btn');
+const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards');
 // 味方カード（並びは戦闘画面の味方の左→右と同じ）
 function updCards() {
     const p = gameState.player, list = [{ n: 'クロド', hp: p.hp, mh: p.maxHp, mp: B.mp, mm: mpMax(), tp: Math.floor(B.tp), act: B.turn === 'hero' }];
@@ -555,11 +554,8 @@ function updCards() {
     const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}"><b><span>${m.n}</span>${m.tp !== undefined ? `<small>TP ${m.tp}</small>` : ''}</b>${m.hp !== undefined ? bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff') : '<div>援護（自動）</div>'}</div>`).join('');
     if (html !== B._cards || !partyCards.firstChild) partyCards.innerHTML = B._cards = html;
 }
-const battleRate = () => config.fast ? 2 : 1;
-function updSpeed() { speedBtn.textContent = '×' + battleRate(); speedBtn.classList.toggle('on', !!config.fast); }
-speedBtn.addEventListener('pointerdown', e => e.stopPropagation());
-speedBtn.addEventListener('click', () => { config.fast = !config.fast; store.set(CONF_KEY, config); updSpeed(); sound.init(); sound.playBlip(config.fast ? 760 : 520); });
-function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-3); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); }
+const battleRate = () => AUTO_ON ? config.autoSpeed || 3 : 1;   // AUTO中だけ早送り（速さはメニューの「設定」）
+function updMiniLog() { if (!B || (B._ll === B.log.length && B._lw === (B.warn > 0))) return; B._ll = B.log.length; B._lw = B.warn > 0; const ls = B.log.slice(-8); miniLog.innerHTML = ls.map((t, i) => { const k = ls.length - 1 - i; return '<div class="' + (k === 0 ? (B.warn > 0 ? 'warn' : 'n0') : k === 1 ? 'n1' : '') + '">' + t + '</div>'; }).join(''); miniLog.scrollTop = miniLog.scrollHeight; }
 const autoBtn = document.getElementById('auto-btn'), logBtn = document.getElementById('log-btn'), logFull = document.getElementById('log-full');
 [autoBtn, logBtn, logFull].forEach(el => { el.addEventListener('pointerdown', e => e.stopPropagation()); });
 autoBtn.addEventListener('click', toggleAuto);
