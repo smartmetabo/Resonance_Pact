@@ -159,20 +159,36 @@ fmEl('fm-cmds').addEventListener('click', e => { const t = e.target.closest('.fm
 // バーチャルパッド式ドラッグ
 (() => {
     const M = fmEl('fmenu'); let d = null;
-    const STEP = 34;
-    M.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, ay: e.clientY, moved: false, fired: false, acted: false, t: e.target }; });
+    const STEP = 34, XSTEP = 44;   // XSTEP: タブを1つ進める指の移動量
+    M.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, ay: e.clientY, moved: false, fired: false, acted: false, t: e.target, ax: e.clientX, tab: false, axis: '', edge: false };
+        const el = fmEls()[FM.cur];   // タブの上で始めた操作は、指を滑らせて連続で切り替える
+        if (el && el.classList.contains('fm-tab')) { const n = fmEls().filter(x => x.classList.contains('fm-tab')).length; d.tab = true; d.edge = FM.tab === (fmBackDir() < 0 ? 0 : n - 1); } });
     M.addEventListener('pointermove', e => {
         if (!d) return;
         const dx = e.clientX - d.x, dy = e.clientY - d.y;
         if (!d.moved && Math.hypot(dx, dy) > 12) d.moved = true;
         if (!d.moved) return;
+        if (d.tab) {
+            if (!d.axis) { d.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; try { M.setPointerCapture(e.pointerId); } catch (_) {} }   // 画面を作り直しても指を追い続ける
+            if (d.axis === 'x') {
+                if (d.fired) return;
+                if (d.edge && dx * fmBackDir() > 55) { d.fired = d.acted = true; fmBack(); return; }   // 端のタブからさらに戻る側へ
+                while (Math.abs(e.clientX - d.ax) >= XSTEP) {
+                    const s = Math.sign(e.clientX - d.ax); d.ax += s * XSTEP;
+                    const el = fmEls()[FM.cur]; if (!el || !el.classList.contains('fm-tab')) break;
+                    const n = fmEls().filter(x => x.classList.contains('fm-tab')).length, nt = FM.tab + s;
+                    if (nt >= 0 && nt < n) { d.edge = false; d.acted = true; fmHoriz(s); }
+                }
+                return;
+            }
+        }
         while (e.clientY - d.ay >= STEP) { fmMove(1); d.ay += STEP; d.acted = true; }
         while (e.clientY - d.ay <= -STEP) { fmMove(-1); d.ay -= STEP; d.acted = true; }
         if (!d.fired && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.6) { d.fired = d.acted = true; fmHoriz(dx > 0 ? 1 : -1); }
     });
     const up = e => {
         if (!d) return; const w = d; d = null;
-        const HIT = '.fm-c, .fm-row, .fm-tab, .fm-btn, .fm-p';
+        const HIT = '.fm-c, .fm-row, .fm-tab, .fm-p';
         if (w.moved) {   // ドラッグでなく、指が少しずれただけのタップは決定にする
             if (!w.acted && e.type === 'pointerup' && Math.hypot(e.clientX - w.x, e.clientY - w.y) < 32) { const el = w.t.closest(HIT) || fmEls()[FM.cur]; if (el) el.click(); }
             M.dataset.noclick = '1'; setTimeout(() => delete M.dataset.noclick, 60); return;
