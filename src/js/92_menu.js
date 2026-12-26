@@ -46,19 +46,20 @@ function fmSub(title, rows, onRow, tabs, keep) {
         if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); fmRefresh(); } else onRow(+t.dataset.r); };
     fmCur();
 }
+const fmBackDir = () => config.lefty ? 1 : -1;
 function fmHoriz(dir) {
     const el = fmEls()[FM.cur]; if (!el) return;
     if (el.classList.contains('fm-tab')) {          // 横に並ぶ列（タブ）: 行ける所まで横移動、行けなければ「もどる」
         const n = fmEls().filter(x => x.classList.contains('fm-tab')).length, nt = (+el.dataset.r.slice(3)) + dir;
         if (nt >= 0 && nt < n) { sound.playBlip(500); FM.tab = nt; FM.cur = nt; fmMsg(''); fmRefresh(); }
-        else if (dir < 0) fmBack();
+        else if (dir === fmBackDir()) fmBack();
         return;
     }
-    if (dir < 0) fmBack();                          // 左=戻る（メイン画面ならメニューを閉じる）。決定はタップのみ
+    if (dir === fmBackDir()) fmBack();               // 左（左手は右）=戻る（メイン画面ならメニューを閉じる）。決定はタップのみ
 }
 function fmBack() { if (FM.shop) { FM.shop = null; return closeMenu(); } if (FM.mode === 'main') return closeMenu(); fmMsg(''); if (FM.up) { const u = FM.up; FM.up = null; return u(false); } fmRenderMain(); }
 function fmItems(keep) {
-    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['道具', '素材', '大切な物'];
+    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['消耗品', '素材', '大切な物'];
     if (FM.mode === 'main') FM.tab = 0;
     const CR = craftRows();
     if (FM.tab === 0) fmSub('アイテム', [{ l: 'キュアハーブ', r: '×' + h, off: h <= 0 || p.hp >= p.maxHp }, { l: 'エーテル', r: '×' + e, off: e <= 0 || mp >= mpMax() }].concat(CR.map(c => { const v = craftVal(c.key); return { l: c.l, r: c.r, off: !((v.hp && p.hp < p.maxHp) || (v.mp && mp < mpMax())) }; })), i => {
@@ -93,7 +94,7 @@ function fmMagic() {
 }
 function fmConfig(keep) {
     const rows = [
-        { l: '利き手（戦闘の操作）', r: config.lefty ? '左手' : '右手', f: () => { config.lefty = !config.lefty; } },
+        { l: '利き手', r: config.lefty ? '左手' : '右手', f: () => { config.lefty = !config.lefty; applyHand(); } },
         { l: 'AUTOの速さ', r: '×' + (config.autoSpeed || 3), f: () => { config.autoSpeed = (config.autoSpeed || 3) % 3 + 1; } },
         { l: 'BGM 音量', r: VOL_NAME[config.bgm], f: () => { config.bgm = (config.bgm + 1) % 4; applyConfig(); } },
         { l: '効果音', r: VOL_NAME[config.se], f: () => { config.se = (config.se + 1) % 4; applyConfig(); } },

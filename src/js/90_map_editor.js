@@ -83,7 +83,7 @@ const cycle = (key, n) => () => { config[key] = (config[key] + 1) % n; store.set
 tapOn('set-bgm', cycle('bgm', 4));
 tapOn('set-se', cycle('se', 4));
 tapOn('set-speed', cycle('speed', 3));
-tapOn('set-lefty', () => { config.lefty = !config.lefty; store.set(CONF_KEY, config); sound.playBlip(660); renderSettings(); });
+tapOn('set-lefty', () => { config.lefty = !config.lefty; store.set(CONF_KEY, config); applyHand(); sound.playBlip(660); renderSettings(); });
 tapOn('set-delete', () => {
     if (!FR.armed) { FR.armed = true; $('set-delete').textContent = 'もう一度押すと削除します'; return; }
     store.del(SAVE_KEY); renderSettings();

@@ -34,7 +34,17 @@
     #fm-msg{min-height:20px;color:#ffe9a0;font-size:13px}
 
 /* 長押しの合図（点滅） */
-@keyframes holdblink { 50% { opacity:.3; } }
-#pick-hint.ready, #hold-menu { animation:holdblink .36s steps(1) infinite; }
+@keyframes holdblink { 50% { filter:brightness(.35); } }
+#cmd-list button.blink { animation:holdblink .36s steps(1) infinite; }
 #pick-hint.ready { border-color:#ffd24a; color:#ffd24a; }
+#hold-menu i { display:block; width:150px; height:10px; margin:6px auto 0; background:#000; border:1px solid #c8b68e; }
+#hold-menu u { display:block; height:100%; width:0; background:#ffd24a; animation:hold-fill linear both; }
+/* 利き手：左手はフィールドとメニューも左右反転 */
+body.lefty #control-pad { padding-left:0; padding-right:46%; }
+body.lefty #cmd-panel { left:auto; right:6px; }
+body.lefty #field-hud { flex-direction:row-reverse; }
+body.lefty #field-hud > div:last-child { align-items:flex-start; }
+body.lefty #fm-main { flex-direction:row-reverse; }
+body.lefty .fm-btn { align-self:flex-start; }
+.pc.ko { opacity:.55; } .pc.ko small { color:#ff8a80; }
 #hold-menu { display:none; position:absolute; left:50%; top:10px; transform:translateX(-50%); z-index:30; pointer-events:none; white-space:nowrap; padding:6px 14px; font:14px 'DotGothic16',sans-serif; color:#ffd24a; background:#000d; border:2px solid #ffd24a; border-radius:8px; }

@@ -38,6 +38,7 @@ const chest = interactables.find(o => o.type === 'CHEST');
 let FR = { screen: 'tap', t: 0, i: 0, shown: 0, wait: 0, last: 0, running: false };
 
 function applyConfig() {
+    applyHand();
     if (sound.bgmBus) { sound.bgmBus.gain.value = VOL[config.bgm] / VOL[2]; sound.seBus.gain.value = VOL[config.se] / VOL[2]; }
 }
 

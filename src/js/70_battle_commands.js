@@ -1,7 +1,7 @@
 // ---- コマンド欄 ----
 function showMenu(name) {
     B.menu = name; B.pick = null; B.focus = null;
-    const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
+    const full = !hurtMember(), ally = B.turn === 'ally';
     const items = ally ? {
         main: [['attack', '弓攻撃', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full]]
@@ -28,7 +28,7 @@ function targetInfo() {   // 対象選択中：選んでいる敵のデータ
 }
 function pickUi() {
     const f = B && B.focus, on = !!(B && !B.act && !B.over && (B.pick || B.menu !== 'main'));
-    const ready = focusReady(), wait = what => `${what}<br><i class="hold"><u></u></i><small>このまま待つ（離すと取消）</small>`;
+    const ready = focusReady(), wait = what => `${what}<br><i class="hold"><u style="animation-duration:${HOLD_MS}ms"></u></i><small>このまま待つ（離すと取消）</small>`;
     cmdList.classList.toggle('picking', !!(B && B.pick));
     cmdList.classList.toggle('away', !!f);
     const first = cmdList.querySelector('button');   // いちばん上は、AUTO中・指を離せば有効なとき表示が変わる
@@ -37,6 +37,14 @@ function pickUi() {
         if (!first.dataset.label) first.dataset.label = first.firstChild.nodeValue;
         first.firstChild.nodeValue = auto ? 'AUTO' : log ? 'LOG' : first.dataset.label;
         first.classList.toggle('hot', auto || log);
+        first.classList.toggle('blink', f === 'auto' || f === 'log' ? ready : false);
+    }
+    const last = cmdList.querySelector('button:last-of-type');   // にげる：いちばん下の表示が切り替わって点滅
+    if (last && B && B.menu === 'main') {
+        const run = f === 'flee' && ready;
+        if (!last.dataset.label) last.dataset.label = last.firstChild.nodeValue;
+        last.firstChild.nodeValue = run ? '逃げる' : last.dataset.label;
+        last.classList.toggle('hot', run); last.classList.toggle('blink', run);
     }
     const msg = f === 'log' ? (ready ? '指を離すと 詳細ログ' : wait('詳細ログ')) : f === 'flee' ? (ready ? '指を離すと 逃げる<br>（上へ戻すと取消）' : wait('逃げる'))
         : f === 'auto' ? (ready ? '指を離すと AUTO ON<br>（下へ戻すと取消）' : wait('AUTO ON'))
@@ -68,7 +76,7 @@ function pickMove(d) {
 }
 function pickDecide() { const k = B.pick; B.pick = null; pickUi(); command(k, true); }
 // AUTO／にげる は「列の先」にある。指を乗せて離すと決定
-const canFlee = () => B && !B.over && !B.act && !B.pick && B.menu === 'main' && B.turn === 'hero';
+const canFlee = () => B && !B.over && !B.act && !B.pick && B.menu === 'main' && (B.turn === 'hero' || downed('kurodo'));   // クロドが倒れていても仲間の番で逃げられる
 const HOLD_MS = 700;   // にげる／AUTO／詳細ログ は、この時間合わせてから指を離すと実行（暴発よけ）
 const focusReady = () => !!(B && B.focus && performance.now() - B.focusAt >= HOLD_MS);
 let holdTimer = 0;
@@ -92,7 +100,7 @@ function setActionButton(text, cls) {
 
 function begin(type, msg) {
     B.msg = msg;
-    B.act = { type, t: 0, step: 0, tap: null, i: 0, ct: 0, phase: 'dash' };
+    B.act = { type, t: 0, step: 0, tap: null, i: 0, ct: 0, phase: 'dash', actor: B.ti };
     showMenu('main');
 }
 
@@ -102,13 +110,13 @@ function command(key, direct) {
     sound.playBlip(520);
     if (!direct && needsTarget(key) && aliveFoes().length > 1) { B.pick = key; B.cur = bcmdEls().findIndex(e => e.dataset.key === key); bcmdCur(); pickUi(); return; }
     B.pick = null; pickUi();
+    if (key === 'flee') return flee();
     if (B.turn === 'ally') {
         if (key === 'attack') begin('ally_bow', 'ジミニの弓！');
         else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('ally_skill', 'ジミニの連続斬り！'); }
         else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('ally_herb', 'ジミニがキュアハーブを使った！'); }
         return;
     }
-    if (key === 'flee') return flee();
     if (key === 'attack') begin('attack', 'クロドのこうげき！');
     else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('skill', '疾風剣！'); }
     else if (key === 'fire' && B.mp >= 6) { B.mp -= 6; begin('fire', 'ファイア！'); }
@@ -142,7 +150,7 @@ function damageFoe(dmg, slash, fire) {
 
 const BSC = 1.0;   // 戦闘スプライト倍率（アトラスは待機=高さ約120px）
 const HF = (h, anim, i) => { h.anim = anim; h.fi = i; };
-const idleAnim = h => { const p = gameState.player; HF(h, p.hp < p.maxHp * 0.3 ? 'lowhp' : 'idle', Math.floor(B.t * 5)); };
+const idleAnim = h => { const p = gameState.player; if (p.hp <= 0) return HF(h, 'down', 2); HF(h, p.hp < p.maxHp * 0.3 ? 'lowhp' : 'idle', Math.floor(B.t * 5)); };
 const front = L => ({ x: B.foe.x + 62 + 18 * B.foe.size, y: L.fy + 14 });
 
 // その場で攻撃する（近づかない）
@@ -206,8 +214,12 @@ function heroFire(a, L) {
     return t >= 1.4;
 }
 
+function healMember(amount) {
+    const m = hurtMember(); if (!m) return;
+    const v = Math.min(amount, m.maxHp - m.hp), at = memberPos(m); m.hp += v; pop(at.x, at.y - 110, '+' + v, '#7dff9a', m.name);
+}
 function heroSupport(a) {
-    const h = B.hero, p = gameState.player;
+    const h = B.hero;
     HF(h, 'item', Math.min(2, Math.floor(a.t * 4)));
     if (a.step === 0 && a.t > 0.25) {
         a.step = 1;
@@ -216,11 +228,10 @@ function heroSupport(a) {
             B.mp += v; pop(layout().hx, layout().hy - 110, 'MP+' + v, '#8fe3ff');
         } else if (a.type === 'craft') {
             const cv = a.cv || { hp: 0, mp: 0 };
-            if (cv.hp) { const v = Math.min(cv.hp, p.maxHp - p.hp); p.hp += v; pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a'); }
+            if (cv.hp) healMember(cv.hp);
             if (cv.mp) { const v = Math.min(cv.mp, mpMax() - B.mp); B.mp += v; pop(layout().hx + (cv.hp ? 50 : 0), layout().hy - (cv.hp ? 140 : 110), 'MP+' + v, '#8fe3ff'); }
         } else {
-            const v = Math.min(a.type === 'herb' ? 30 : 25, p.maxHp - p.hp);
-            p.hp += v; pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a');
+            healMember(a.type === 'herb' ? 30 : 25);
         }
         sound.playBlip(720);
         for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: layout().hx + (Math.random() - 0.5) * 80, y: layout().hy - 90 - Math.random() * 40, t: -Math.random() * 0.25 });
@@ -257,12 +268,11 @@ function allySkill(a, L) {
     return t >= 0.95;
 }
 function allyHerb(a, L) {
-    const al = B.ally, p = gameState.player;
+    const al = B.ally;
     HF(al, 'item', Math.min(2, Math.floor(a.t * 4)));
     if (a.step === 0 && a.t > 0.25) {
         a.step = 1;
-        const v = Math.min(30, p.maxHp - p.hp); p.hp += v;
-        pop(layout().hx, layout().hy - 110, '+' + v, '#7dff9a'); sound.playBlip(720);
+        healMember(30); sound.playBlip(720);
         for (let i = 0; i < 18; i++) B.fx.push({ kind: 'spark', x: layout().hx + (Math.random() - 0.5) * 80, y: layout().hy - 90 - Math.random() * 40, t: -Math.random() * 0.25 });
     }
     return a.t >= 0.9;
@@ -270,7 +280,7 @@ function allyHerb(a, L) {
 
 // 敵の攻撃：命中の瞬間に合わせて「防御」を押すとダメージ軽減
 function foeAttack(a, L) {
-    const f = B.foe, p = gameState.player, t = a.t;
+    const f = B.foe, t = a.t, m = a.target;
     const charge = a.charge, dur = 0.5;
     idleAnim(B.hero);
     if (t < 0) return false;
@@ -282,26 +292,42 @@ function foeAttack(a, L) {
         if (!f.spr) f.lift = Math.sin(k * Math.PI) * 40;
         if (a.step === 0 && k >= 0.5) {
             a.step = 1;
-            const D = derived();
-            if (Math.random() * 100 < Math.min(25, D.SPD * 0.5)) { pop(L.hx, L.hy - 110, 'かわした！', '#cfd6ff'); sound.playBlip(420); }
+            const at = memberPos(m);
+            if (Math.random() * 100 < Math.min(25, m.spd * 0.5)) { pop(at.x, at.y - 110, 'かわした！', '#cfd6ff', m.name); sound.playBlip(420); }
             else {
-                const v = Math.max(1, Math.round((f.power + rand(0, 3)) * 100 / (100 + (f.magic ? D.MEF : D.DEF) * 3)));
-                p.hp = Math.max(0, p.hp - v);
-                pop(L.hx, L.hy - 110, String(v), '#ff8a80'); B.hurt = 0.3;
+                const v = Math.max(1, Math.round((f.power + rand(0, 3)) * 100 / (100 + (f.magic ? m.mef : m.def) * 3)));
+                m.hp = Math.max(0, m.hp - v); a.hit = true;
+                pop(at.x, at.y - 110, String(v), '#ff8a80', m.name); B.hurt = 0.3;
                 sound.playHit(); B.shake = 0.25; B.tp = Math.min(100, B.tp + 8);
+                if (m.hp <= 0) B.log.push(m.name + 'は たおれた！');
             }
         }
-        if (a.step === 1 && t < charge + dur + 0.3) HF(B.hero, 'hit', Math.floor((t - charge) * 12) % 2);
+        if (a.hit && m.hp > 0 && t < charge + dur + 0.3) {
+            const who = m.id === 'kurodo' ? B.hero : m.id === 'jimini' ? B.ally : null;
+            if (who) HF(who, 'hit', Math.floor((t - charge) * 12) % 2);
+        }
     }
     return t >= charge + dur + 0.25;
 }
 
+// 行動順: 味方を並び順に（倒れた味方は飛ばす）→ 敵。from は直前に行動した味方の番号
+function nextActor(from) {
+    for (let i = from + 1; i < B.party.length; i++) {
+        const m = B.party[i];
+        if (m.hp <= 0) continue;
+        B.ti = i; B.turn = m.control === 'ally' ? 'ally' : 'hero';
+        if (m.control === 'auto') return begin('ally_' + m.id, m.name + 'のファイア！');   // ゲストは今のところ自動
+        B.msg = m.name + 'のターン'; return showMenu('main');
+    }
+    startEnemyTurn();
+}
 function startEnemyTurn() {
-    B.tgt = B.foe; B.queue = B.foes.filter(o => !o.dead && o.hp > 0); B.foe = B.queue.shift(); B.turn = 'hero';
+    B.tgt = B.foe; B.queue = B.foes.filter(o => !o.dead && o.hp > 0); B.foe = B.queue.shift(); B.turn = 'hero'; B.ti = -1;
     launchFoe();
 }
 function launchFoe() {
     begin('enemy', B.foe.name + ' のこうげき！');
+    const T = living(); B.act.target = T[Math.floor(Math.random() * T.length)];   // 狙いは生きている味方から等確率
     B.act.t = -0.5;
     B.act.charge = 0.35 + Math.random() * (B.foe.boss ? 0.5 : 0.25);
 }
@@ -316,11 +342,11 @@ function updateBattle(dt) {
     B.pops.forEach(o => o.t += dt); B.pops = B.pops.filter(o => o.t < 0.9);
     B.fx.forEach(o => o.t += dt); B.fx = B.fx.filter(o => o.t < 0.5);
     h.ghosts.forEach(g => g.t += dt); h.ghosts = h.ghosts.filter(g => g.t < 0.18);
-    if (al && !(B.act && B.act.type.startsWith('ally'))) { al.x = L.ax; al.y = L.ay; al.arrow = null; HF(al, 'idle', Math.floor(B.t * 5)); }
+    if (al && !(B.act && B.act.type.startsWith('ally'))) { al.x = L.ax; al.y = L.ay; al.arrow = null; if (downed('jimini')) HF(al, 'down', 2); else HF(al, 'idle', Math.floor(B.t * 5)); }
 
     if (B.over) {
         B.overT += dt;
-        if (B.over === 'win') { HF(h, 'victory', Math.floor(B.overT * 5) % 3); if (al) HF(al, 'victory', Math.floor(B.overT * 5) % 3); }
+        if (B.over === 'win') { if (p.hp > 0) HF(h, 'victory', Math.floor(B.overT * 5) % 3); if (al && !downed('jimini')) HF(al, 'victory', Math.floor(B.overT * 5) % 3); }
         else HF(h, 'down', Math.min(2, Math.floor(B.overT * 4)));
         if (B.overT > 2.2) endBattle();
         return;
@@ -343,7 +369,7 @@ function updateBattle(dt) {
     const alive = B.foes.filter(o => !o.dead);
     const midQueue = a.type === 'enemy' && B.queue && B.queue.length;
     if (!midQueue && alive.length) { const keep = (a.type === 'enemy' ? B.tgt : B.foe); B.foe = (keep && !keep.dead) ? keep : alive[0]; }
-    if (p.hp <= 0) { B.over = 'lose'; HF(h, 'down', 0); showMenu('main'); }
+    if (!living().length) { B.over = 'lose'; HF(h, 'down', 0); showMenu('main'); }   // 全滅したときだけ敗北
     else if (!alive.length) {
         B.over = 'win';
         B.goldTotal = B.foes.reduce((n, o) => n + (o.gold || 0), 0);
@@ -356,10 +382,7 @@ function updateBattle(dt) {
         showMenu('main');
     } else if (midQueue) { B.foe = B.queue.shift(); launchFoe(); }
     else if (a.type === 'enemy' && f.scripted && (B.rounds = (B.rounds || 0) + 1) >= f.scripted) { endBattle(); return; }
-    else if (a.type === 'enemy') { B.turn = 'hero'; B.msg = 'クロドのターン'; showMenu('main'); }
-    else if (a.type.startsWith('ally')) { if (B.guest && a.type !== 'ally_kuon') { begin('ally_kuon', 'クオンのファイア！'); } else startEnemyTurn(); }
-    else if (al) { B.turn = 'ally'; B.msg = 'ジミニのターン'; showMenu('main'); }
-    else startEnemyTurn();
+    else nextActor(a.type === 'enemy' ? -1 : a.actor);
 }
 
 function bar(x, y, w, rate, color) {
@@ -418,7 +441,7 @@ function renderBattle() {
     const ally = () => {
         const al = B.ally; if (!al) return;
         shadow(al.x, L.ay, 36);
-        drawSpr(bctx, 'jimini', al.anim, al.fi, al.x, al.y, BSC, true);
+        bctx.globalAlpha = downed('jimini') ? 0.55 : 1; drawSpr(bctx, 'jimini', al.anim, al.fi, al.x, al.y, BSC, true); bctx.globalAlpha = 1;
         if (al.arrow) {
             const s = SPR.jimini, fr = s && s.anims.bow[3];
             if (fr && s.img.complete) { bctx.save(); bctx.translate(al.arrow.x, al.arrow.y); bctx.scale(-1, 1); bctx.imageSmoothingEnabled = false; bctx.drawImage(s.img, fr.x, fr.y, fr.w, fr.h, -fr.w / 2, -fr.h / 2, fr.w, fr.h); bctx.restore(); }
@@ -428,7 +451,7 @@ function renderBattle() {
         const g = B.guest; if (!g) return;
         shadow(g.x, g.y, 30);
         const fi = (B.act && B.act.type === 'ally_kuon' && B.act.t > 0.2 && B.act.t < 0.9) ? 1 : Math.floor(B.t * 2);
-        drawSpr(bctx, 'kuon', 'idle_se', fi, g.x, g.y, BSC, true);
+        bctx.globalAlpha = downed('kuon') ? 0.35 : 1; drawSpr(bctx, 'kuon', 'idle_se', fi, g.x, g.y, BSC, true); bctx.globalAlpha = 1;
     };
     // ドラクエ方式：味方は背面で画面外。敵だけを描く（味方の絵は後日）
     const SHOW_PARTY = false;
@@ -436,7 +459,7 @@ function renderBattle() {
         const im = BACKHERO, fw = 235, fi = Math.floor(B.t * 4) % 5, sc = 0.6, dw = fw * sc, dh = 235 * sc;
         if (im.complete && im.naturalWidth) {
             bctx.save(); bctx.imageSmoothingEnabled = false;
-            if (B.over === 'lose') bctx.globalAlpha = 0.45;
+            if (B.over === 'lose' || gameState.player.hp <= 0) bctx.globalAlpha = 0.35;
             const hx = L.hx + (B.hurt > 0 ? (Math.random() - 0.5) * 6 : 0);
             bctx.drawImage(im, fi * fw, 0, fw, 235, hx - dw / 2, L.hy + 8 - dh, dw, dh);
             bctx.restore();
@@ -562,11 +585,10 @@ let AUTO_ON = false;
 const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards');
 // 味方カード（並びは戦闘画面の味方の左→右と同じ）
 function updCards() {
-    const p = gameState.player, list = [{ n: 'クロド', hp: p.hp, mh: p.maxHp, mp: B.mp, mm: mpMax(), tp: Math.floor(B.tp), act: B.turn === 'hero' }];
-    if (B.ally) list.push({ n: 'ジミニ', hp: 40, mh: 40, mp: 8, mm: 8, act: B.turn === 'ally' });
-    if (B.guest) list.push({ n: 'クオン' });
+    const list = B.party.map((m, i) => ({ n: m.name, hp: m.hp, mh: m.maxHp, act: B.ti === i && m.hp > 0, auto: m.control === 'auto',
+        mp: m.control === 'hero' ? B.mp : m.mp, mm: m.control === 'hero' ? mpMax() : m.maxMp, tp: m.control === 'hero' ? Math.floor(B.tp) : undefined }));
     const bar = (cls, label, v, m, col) => `<div class="row ${cls}"><span>${label} ${v}/${m}</span><i><u style="width:${Math.max(0, Math.min(100, v / m * 100))}%;background:${col}"></u></i></div>`;
-    const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}"><b><span>${m.n}</span>${m.tp !== undefined ? `<small>TP ${m.tp}</small>` : ''}</b>${m.hp !== undefined ? bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff') : '<div>援護（自動）</div>'}</div>`).join('');
+    const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}${m.hp <= 0 ? ' ko' : ''}"><b><span>${m.n}</span>${m.hp <= 0 ? '<small>戦闘不能</small>' : m.tp !== undefined ? `<small>TP ${m.tp}</small>` : m.auto ? '<small>自動</small>' : ''}</b>${bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff')}</div>`).join('');
     if (html !== B._cards || !partyCards.firstChild) partyCards.innerHTML = B._cards = html;
 }
 const battleRate = () => AUTO_ON ? config.autoSpeed || 3 : 1;   // AUTO中だけ早送り（速さはメニューの「設定」）
@@ -584,8 +606,8 @@ logFull.addEventListener('click', () => { logFull.style.display = 'none'; });
 function autoPlay(dt) {   // AUTO：コマンド入力待ちになったら自動で選ぶ（HPが低ければ薬草、必殺はタイミング操作なので使わない）
     if (!AUTO_ON || !B || FINGER_DOWN || B.focus || performance.now() < (B.autoFrom || 0) || B.over || B.act || (B.turn !== 'hero' && B.turn !== 'ally')) { if (B) B.autoT = 0; return; }
     B.autoT = (B.autoT || 0) + dt; if (B.autoT < 0.55) return; B.autoT = 0;
-    const p = gameState.player; if (B.menu !== 'main') showMenu('main');
-    if (p.hp < p.maxHp * 0.35 && B.herbs > 0) command('herb'); else command('attack', true);
+    const low = hurtMember(); if (B.menu !== 'main') showMenu('main');
+    if (low && low.hp < low.maxHp * 0.35 && B.herbs > 0) command('herb'); else command('attack', true);
 }
 actionBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); timingTap(); });
 // 必殺中は画面のどこを押してもOK（防御は専用ボタンのみ）
