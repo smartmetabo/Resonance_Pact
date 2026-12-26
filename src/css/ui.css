@@ -48,3 +48,11 @@ body.lefty #fm-main { flex-direction:row-reverse; }
 body.lefty .fm-btn { align-self:flex-start; }
 .pc.ko { opacity:.55; } .pc.ko small { color:#ff8a80; }
 #hold-menu { display:none; position:absolute; left:50%; top:10px; transform:translateX(-50%); z-index:30; pointer-events:none; white-space:nowrap; padding:6px 14px; font:14px 'DotGothic16',sans-serif; color:#ffd24a; background:#000d; border:2px solid #ffd24a; border-radius:8px; }
+
+/* 味方カード4枚時（360px幅でも名前・戦闘不能・HPバーが収まるよう詰める） */
+#party-cards.n4 { gap:4px; padding:3px 4px; }
+#party-cards.n4 .pc { padding:1px 3px; font-size:10px; }
+#party-cards.n4 .pc b { font-size:11px; }
+#party-cards.n4 .pc small { font-size:9px; }
+#party-cards.n4 .pc .row { gap:2px; }
+#party-cards.n4 .pc .row i { min-width:10px; }
