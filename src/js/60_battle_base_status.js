@@ -113,10 +113,31 @@ const BG = {};
 for (const [n, src] of Object.entries({"road": "@@BLOB:image/webp:1a77ecc271.webp@@", "town": "@@BLOB:image/jpeg:876b2fbc50.jpg@@", "ruins": "@@BLOB:image/jpeg:e2761c1353.jpg@@", "forest": "@@BLOB:image/jpeg:b941259113.jpg@@", "grass": "@@BLOB:image/jpeg:c0ec9dcc84.jpg@@", "camp": "@@BLOB:image/png:0044b759f1.png@@", "highway": "@@BLOB:image/png:a079672286.png@@", "inn": "@@BLOB:image/png:7b90f16704.png@@", "village": "@@BLOB:image/png:60f9a329f8.png@@", "nroad": "@@BLOB:image/png:f698811183.png@@", "fort": "@@BLOB:image/png:aa13e25eb5.png@@", "church": "@@BLOB:image/png:e48a94f9f2.png@@", "imperial": "@@BLOB:image/png:8644d6c702.png@@", "throne": "@@BLOB:image/png:cf9d7f01ba.png@@"})) { BG[n] = new Image(); BG[n].src = src; }
 const NORMAL_BGS = ['grass', 'forest', 'town'];
 
+// ===== 味方（最大4人） =====
+// control: 'hero'=クロドのコマンド / 'ally'=ジミニのコマンド / 'auto'=自動で行動（ゲスト）。クロド以外の数値は仮。
+const PARTY_MAX = 4;
+const KO_RETURN_HP = 1;   // 仮: 戦闘不能のまま勝利・逃走したときに戻るHP（回復アイテム／施設を作るかで決める）
+const MEMBERS = {
+    jimini: { name: 'ジミニ', control: 'ally', maxHp: 40, maxMp: 8, def: 10, mef: 8, spd: 14 },
+    kuon:   { name: 'クオン', control: 'auto', maxHp: 32, maxMp: 20, def: 8, mef: 14, spd: 8 }
+};
+function makeParty(ids) {
+    const p = gameState.player;
+    const hero = { id: 'kurodo', name: 'クロド', control: 'hero',
+        get hp() { return p.hp; }, set hp(v) { p.hp = v; }, get maxHp() { return p.maxHp; },
+        get def() { return derived().DEF; }, get mef() { return derived().MEF; }, get spd() { return derived().SPD; } };
+    return [hero, ...ids.map(id => Object.assign({ id, hp: MEMBERS[id].maxHp, mp: MEMBERS[id].maxMp }, MEMBERS[id]))].slice(0, PARTY_MAX);
+}
+const living = () => B.party.filter(m => m.hp > 0);
+const memberOf = id => B.party.find(m => m.id === id);
+const downed = id => { const m = memberOf(id); return !!m && m.hp <= 0; };
+const hurtMember = () => living().filter(m => m.hp < m.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];   // 回復の相手：残りHPの割合が一番低い味方
+function memberPos(m) { const L = layout(); return { x: L.X(B.party.indexOf(m)), y: L.hy }; }
+
 let PP = { n: 1, a: -1, g: -1 };   // パーティ並び: 人数 / ジミニの枠 / ゲストの枠
 function layout() {
     const W = battleScreen.clientWidth, H = battleScreen.clientHeight, X = i => W * (i + 1) / (PP.n + 1), y = H - 66;
-    return { W, H, hx: X(0), hy: y, ax: X(Math.max(0, PP.a)), ay: y, gx: X(Math.max(0, PP.g)), gy: y, fx: W * 0.50, fy: H * 0.37 };   // 上=敵、下=味方を横並び
+    return { W, H, X, hx: X(0), hy: y, ax: X(Math.max(0, PP.a)), ay: y, gx: X(Math.max(0, PP.g)), gy: y, fx: W * 0.50, fy: H * 0.37 };   // 上=敵、下=味方を横並び
 }
 
 // 歩数エンカウントで出る敵（マップ別）。街道・野営地=獣、森=スライム/蜂/キノコ/狼
@@ -145,9 +166,10 @@ function startBattle(kind) {
     sound.stopBgm(0.2);
     sound.startBgm(e.bgm || (e.boss ? 'boss' : 'normal'));
     { const ha = !(typeof flags !== 'undefined' && flags.done), hg = !!e.guest; PP = { n: 1 + (ha ? 1 : 0) + (hg ? 1 : 0), a: ha ? 1 : -1, g: hg ? (ha ? 2 : 1) : -1 }; }
+    const party = makeParty([...(PP.a > 0 ? ['jimini'] : []), ...(PP.g > 0 ? [e.guest] : [])]);
     const L = layout();
     B = {
-        t: 0, over: null, overT: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
+        t: 0, over: null, overT: 0, party, ti: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
         msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
         bg: e.bg || (e.boss ? 'ruins' : (ENC_BG || NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)])),
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
@@ -173,13 +195,13 @@ function startBattle(kind) {
     showMenu('main');
 }
 
-function applyHand() { [battleScreen, battlePad].forEach(el => el.classList.toggle('lefty', !!config.lefty)); }
+function applyHand() { document.body.classList.toggle('lefty', !!config.lefty); [battleScreen, battlePad].forEach(el => el.classList.toggle('lefty', !!config.lefty)); }
 
 function endBattle() {
     sound.stopBgm();
     battleScreen.style.display = 'none';
     battlePad.style.display = 'none';
-    if (gameState.player.hp <= 0) gameState.player.hp = gameState.player.maxHp;
+    if (gameState.player.hp <= 0) gameState.player.hp = B && B.over === 'lose' ? gameState.player.maxHp : KO_RETURN_HP;   // 全滅は従来どおり全快
     document.getElementById('hud-hp').textContent = gameState.player.hp;
     gameState.player.stepDistance = 0;
     gameState.mode = 'FIELD';
@@ -190,15 +212,15 @@ function endBattle() {
     if (cb) cb();
 }
 
-function pop(x, y, text, color) { B.pops.push({ x, y, text, color, t: 0 }); logPop(String(text), color); }
-function logPop(t, c) {   // ダメージ・回復などをログにも残す
+function pop(x, y, text, color, who) { B.pops.push({ x, y, text, color, t: 0 }); logPop(String(text), color, who || 'クロド'); }
+function logPop(t, c, who) {   // ダメージ・回復などをログにも残す
     if (!B || !B.log) return; let m = null;
     if (c === '#fff3a0') m = (B.foe ? B.foe.name : '敵') + 'に ' + t + ' のダメージ！';
-    else if (c === '#ff8a80') m = 'クロドは ' + t + ' のダメージ！';
-    else if (c === '#7dff9a') m = 'HPが ' + t.replace('+', '') + ' かいふく！';
+    else if (c === '#ff8a80') m = who + 'は ' + t + ' のダメージ！';
+    else if (c === '#7dff9a') m = who + 'のHPが ' + t.replace('+', '') + ' かいふく！';
     else if (c === '#8fe3ff') m = 'MPが ' + t.replace('MP+', '') + ' かいふく！';
     else if (t === 'MISS') m = 'こうげきは はずれた！';
-    else if (t === 'かわした！') m = 'こうげきを かわした！';
+    else if (t === 'かわした！') m = who + 'は こうげきを かわした！';
     else if (t === 'CRITICAL!') m = '会心の一撃！';
     if (m) B.log.push(m);
 }

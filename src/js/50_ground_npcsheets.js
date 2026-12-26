@@ -111,12 +111,15 @@ function handleTouchStart(clientX, clientY) {
     joystickBase.style.display = 'block';
     joystickKnob.style.transform = `translate(-50%, -50%)`;
     clearHold(); padMoved = false;
-    padTimer = setTimeout(() => { if (gameState.input.active && !padMoved && gameState.mode === 'FIELD' && !evActive && !warping) { padArmed = true; holdMenu.style.display = 'block'; sound.playBlip(880); } }, HOLD_MS);
+    const canHold = () => gameState.input.active && !padMoved && gameState.mode === 'FIELD' && !evActive && !warping;
+    const WAIT = 150;   // 普通のタップではゲージを出さない
+    gaugeTimer = setTimeout(() => { if (!canHold()) return; holdMenu.classList.remove('ready'); holdMenu.innerHTML = 'メニュー<i><u style="animation-duration:' + (HOLD_MS - WAIT) + 'ms"></u></i>'; holdMenu.style.display = 'block'; }, WAIT);
+    padTimer = setTimeout(() => { if (canHold()) { padArmed = true; holdMenu.classList.add('ready'); holdMenu.textContent = '指を離すと メニュー'; holdMenu.style.display = 'block'; sound.playBlip(880); } }, HOLD_MS);
 }
-// 動かさずに押し続ける → 点滅表示 → 指を離すとメニュー（ずらすと取消）
-let padTimer = 0, padArmed = false, padMoved = false;
+// 動かさずに押し続ける → ゲージが満ちる → 指を離すとメニュー（ずらすと取消）
+let gaugeTimer = 0, padTimer = 0, padArmed = false, padMoved = false;
 const holdMenu = document.getElementById('hold-menu');
-function clearHold() { clearTimeout(padTimer); padArmed = false; holdMenu.style.display = 'none'; }
+function clearHold() { clearTimeout(gaugeTimer); clearTimeout(padTimer); padArmed = false; holdMenu.style.display = 'none'; }
 
 function handleTouchMove(clientX, clientY) {
     if (!gameState.input.active) return;
