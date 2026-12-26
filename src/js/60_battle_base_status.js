@@ -87,25 +87,25 @@ const FOE_IMG = { bear: Object.assign(new Image(), { src: '@@BLOB:image/png:a65a
     lava: Object.assign(new Image(), { src: '@@BLOB:image/png:cbd0f2584c.png@@' }),
     treasure: Object.assign(new Image(), { src: '@@BLOB:image/png:f2539e6ca3.png@@' }) };   // 敵の絵（どれも待機アニメの横並びシート）
 const ENEMIES = {
-    soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '帝国兵が襲いかかってきた！' },
-    captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
-    knight: { bg: 'nroad', name: '黒い月の騎士', hp: 400, size: 1, spr: 'knight', story: true, power: 9, gold: 0, scripted: 3, bgm: 'kaimetu', msg: '黒い月の騎士が、音もなく立ちはだかる……' },
-    hollow2: { bg: 'highway', name: 'ドーパー兵', hp: 60, count: 2, size: 1, spr: 'soldier', story: true, power: 9, gold: 25, msg: 'ドーパー兵が、群れをなして迫ってくる……' },
-    elite: { bg: 'church', name: '帝国の精鋭', hp: 300, size: 1.15, spr: 'captain', story: true, power: 12, gold: 0, scripted: 3, bgm: 'boss', msg: '帝国の精鋭が立ちはだかる！ まともに戦える相手ではない……' },
-    darkKnight: { bg: 'fort', name: '黒い月の騎士', hp: 160, size: 1.1, spr: 'knight', story: true, power: 12, gold: 50, bgm: 'boss', msg: '黒い月の騎士が、再び道をふさぐ！' },
-    fakeJimini: { bg: 'imperial', name: '偽ジミニ', hp: 140, size: 1, spr: 'jimini', flip: true, story: true, power: 12, gold: 0, bgm: 'boss', msg: '……ジミニの姿をした何かが、笑っている。' },
-    halusi: { bg: 'throne', name: 'ハルシ（偽りの王冠）', hp: 300, size: 1.35, spr: 'knight', boss: true, story: true, power: 15, gold: 0, bgm: 'boss', msg: '偽りの王冠が、黒い月の光を放つ！' },
-    bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, gold: 30, msg: '野盗が襲いかかってきた！' },
-    hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
-    slimeQ: { bg: 'forest', name: 'スライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 68, power: 8, gold: 35, story: true, msg: 'スライムが飛び出してきた！' },
-    bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 59, power: 15, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
-    green: { name: 'スライム', hp: 100, size: 1, imgRef: 'slime', imgH: 68, power: 10, gold: 35 },
-    wolf:  { name: 'オオカミ', hp: 90, size: 1, imgRef: 'wolf', imgH: 70, power: 11, gold: 30, pack: 0.4 },
-    boar:  { name: '大イノシシ', hp: 150, size: 1, imgRef: 'boar', imgH: 96, power: 14, gold: 45 },
-    wasp:  { name: '大蜂', hp: 70, size: 1, imgRef: 'wasp', imgH: 62, power: 10, gold: 28, weak: 'fire', pack: 0.3 },
-    shroom: { name: '毒キノコ', hp: 120, size: 1, imgRef: 'shroom', imgH: 79, power: 9, gold: 38, weak: 'fire' },
-    lava:  { name: 'ラヴァスライム', hp: 150, size: 1, imgRef: 'lava', imgH: 84, power: 14, gold: 60 },        // 溶岩系マップ用（未配置）
-    treasure: { name: 'トレジャースライム', hp: 320, size: 1, imgRef: 'treasure', imgH: 98, power: 20, gold: 200, boss: true },   // 宝・遺跡系マップ用（未配置）
+    soldier: { name: '帝国兵', hp: 90, size: 1, spr: 'soldier', story: true, power: 9, agi: 8, gold: 20, msg: '帝国兵が襲いかかってきた！' },
+    captain: { name: '帝国の隊長', hp: 170, size: 1, spr: 'captain', story: true, power: 13, agi: 10, gold: 40, msg: '帝国の隊長が立ちはだかる！' },
+    knight: { bg: 'nroad', name: '黒い月の騎士', hp: 400, size: 1, spr: 'knight', story: true, power: 9, agi: 16, gold: 0, scripted: 3, bgm: 'kaimetu', msg: '黒い月の騎士が、音もなく立ちはだかる……' },
+    hollow2: { bg: 'highway', name: 'ドーパー兵', hp: 60, count: 2, size: 1, spr: 'soldier', story: true, power: 9, agi: 7, gold: 25, msg: 'ドーパー兵が、群れをなして迫ってくる……' },
+    elite: { bg: 'church', name: '帝国の精鋭', hp: 300, size: 1.15, spr: 'captain', story: true, power: 12, agi: 14, gold: 0, scripted: 3, bgm: 'boss', msg: '帝国の精鋭が立ちはだかる！ まともに戦える相手ではない……' },
+    darkKnight: { bg: 'fort', name: '黒い月の騎士', hp: 160, size: 1.1, spr: 'knight', story: true, power: 12, agi: 14, gold: 50, bgm: 'boss', msg: '黒い月の騎士が、再び道をふさぐ！' },
+    fakeJimini: { bg: 'imperial', name: '偽ジミニ', hp: 140, size: 1, spr: 'jimini', flip: true, story: true, power: 12, agi: 14, gold: 0, bgm: 'boss', msg: '……ジミニの姿をした何かが、笑っている。' },
+    halusi: { bg: 'throne', name: 'ハルシ（偽りの王冠）', hp: 300, size: 1.35, spr: 'knight', boss: true, story: true, power: 15, agi: 12, gold: 0, bgm: 'boss', msg: '偽りの王冠が、黒い月の光を放つ！' },
+    bandit: { name: '野盗', hp: 70, size: 1, spr: 'soldier', story: true, power: 7, agi: 9, gold: 30, msg: '野盗が襲いかかってきた！' },
+    hollow: { bg: 'highway', name: 'ドーパー兵', hp: 80, size: 1, spr: 'soldier', story: true, power: 9, agi: 7, gold: 20, msg: '目に光のない帝国兵が、無言で迫ってくる……' },
+    slimeQ: { bg: 'forest', name: 'スライム', hp: 46, count: 3, weak: 'fire', guest: 'kuon', size: 1, imgRef: 'slime', imgH: 68, power: 8, agi: 6, gold: 35, story: true, msg: 'スライムが飛び出してきた！' },
+    bear: { bg: 'forest', name: '大熊', hp: 260, size: 1.9, imgRef: 'bear', imgH: 59, power: 15, agi: 5, gold: 300, fboss: true, msg: '大熊が、低くうなりながら立ちはだかる！' },
+    green: { name: 'スライム', hp: 100, size: 1, imgRef: 'slime', imgH: 68, power: 10, agi: 6, gold: 35 },
+    wolf:  { name: 'オオカミ', hp: 90, size: 1, imgRef: 'wolf', imgH: 70, power: 11, agi: 12, gold: 30, pack: 0.4 },
+    boar:  { name: '大イノシシ', hp: 150, size: 1, imgRef: 'boar', imgH: 96, power: 14, agi: 7, gold: 45 },
+    wasp:  { name: '大蜂', hp: 70, size: 1, imgRef: 'wasp', imgH: 62, power: 10, agi: 16, gold: 28, weak: 'fire', pack: 0.3 },
+    shroom: { name: '毒キノコ', hp: 120, size: 1, imgRef: 'shroom', imgH: 79, power: 9, agi: 4, gold: 38, weak: 'fire' },
+    lava:  { name: 'ラヴァスライム', hp: 150, size: 1, imgRef: 'lava', imgH: 84, power: 14, agi: 5, gold: 60 },        // 溶岩系マップ用（未配置）
+    treasure: { name: 'トレジャースライム', hp: 320, size: 1, imgRef: 'treasure', imgH: 98, power: 20, agi: 9, gold: 200, boss: true },   // 宝・遺跡系マップ用（未配置）
 };
 
 const BACKHERO = new Image(); BACKHERO.src = '@@BLOB:image/png:9363b2bd7c.png@@';   // 仮素材: クロド後ろ姿の待機
@@ -113,6 +113,7 @@ const BG = {};
 for (const [n, src] of Object.entries({"road": "@@BLOB:image/webp:1a77ecc271.webp@@", "town": "@@BLOB:image/jpeg:876b2fbc50.jpg@@", "ruins": "@@BLOB:image/jpeg:e2761c1353.jpg@@", "forest": "@@BLOB:image/jpeg:b941259113.jpg@@", "grass": "@@BLOB:image/jpeg:c0ec9dcc84.jpg@@", "camp": "@@BLOB:image/png:0044b759f1.png@@", "highway": "@@BLOB:image/png:a079672286.png@@", "inn": "@@BLOB:image/png:7b90f16704.png@@", "village": "@@BLOB:image/png:60f9a329f8.png@@", "nroad": "@@BLOB:image/png:f698811183.png@@", "fort": "@@BLOB:image/png:aa13e25eb5.png@@", "church": "@@BLOB:image/png:e48a94f9f2.png@@", "imperial": "@@BLOB:image/png:8644d6c702.png@@", "throne": "@@BLOB:image/png:cf9d7f01ba.png@@"})) { BG[n] = new Image(); BG[n].src = src; }
 const NORMAL_BGS = ['grass', 'forest', 'town'];
 
+// agi は行動順の速さ（仮の値）。味方は SPD（クロドは AGI＋装備）
 // ===== 味方（最大4人） =====
 // control: 'hero'=クロドのコマンド / 'ally'=ジミニのコマンド / 'auto'=自動で行動（ゲスト）。クロド以外の数値は仮。
 const PARTY_MAX = 4;
@@ -169,7 +170,7 @@ function startBattle(kind) {
     const party = makeParty([...(PP.a > 0 ? ['jimini'] : []), ...(PP.g > 0 ? [e.guest] : [])]);
     const L = layout();
     B = {
-        t: 0, over: null, overT: 0, party, ti: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
+        t: 0, over: null, overT: 0, party, ti: 0, now: null, queue: [], round: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
         msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
         bg: e.bg || (e.boss ? 'ruins' : (ENC_BG || NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)])),
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
@@ -192,7 +193,10 @@ function startBattle(kind) {
     applyHand();
     { const n = store.get('rp-battles') || 0; B.hint = n < 3; store.set('rp-battles', n + 1); }
     B.autoFrom = AUTO_ON ? performance.now() + 1500 : 0;   // AUTO継続中でも、敵を見て解除できる時間をおく
-    showMenu('main');
+    const intro = B.msg;
+    showMenu('main'); nextTurn();   // 最初の手番も速さ順
+    if (B.act && B.act.type === 'enemy') { B.msg = intro; B.act.t = -1.2; }   // 敵が先手のときは、登場の一言を見せてから
+    else if (!B.act) B.msg = intro;
 }
 
 function applyHand() { document.body.classList.toggle('lefty', !!config.lefty); [battleScreen, battlePad].forEach(el => el.classList.toggle('lefty', !!config.lefty)); }
