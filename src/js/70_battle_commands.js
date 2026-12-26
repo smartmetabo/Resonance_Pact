@@ -589,6 +589,7 @@ function updCards() {
         mp: m.control === 'hero' ? B.mp : m.mp, mm: m.control === 'hero' ? mpMax() : m.maxMp, tp: m.control === 'hero' ? Math.floor(B.tp) : undefined }));
     const bar = (cls, label, v, m, col) => `<div class="row ${cls}"><span>${label} ${v}/${m}</span><i><u style="width:${Math.max(0, Math.min(100, v / m * 100))}%;background:${col}"></u></i></div>`;
     const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}${m.hp <= 0 ? ' ko' : ''}"><b><span>${m.n}</span>${m.hp <= 0 ? '<small>戦闘不能</small>' : m.tp !== undefined ? `<small>TP ${m.tp}</small>` : m.auto ? '<small>自動</small>' : ''}</b>${bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff')}</div>`).join('');
+    partyCards.classList.toggle('n4', list.length >= 4);   // 4枚時は詰めた表示（ui.css）
     if (html !== B._cards || !partyCards.firstChild) partyCards.innerHTML = B._cards = html;
 }
 const battleRate = () => AUTO_ON ? config.autoSpeed || 3 : 1;   // AUTO中だけ早送り（速さはメニューの「設定」）
