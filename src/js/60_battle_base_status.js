@@ -117,6 +117,12 @@ const NORMAL_BGS = ['grass', 'forest', 'town'];
 // ===== 味方（最大4人） =====
 // control: 'hero'=クロドのコマンド / 'ally'=ジミニのコマンド / 'auto'=自動で行動（ゲスト）。クロド以外の数値は仮。
 const PARTY_MAX = 4;
+// 必殺（TPはキャラ別）。増やすときはここに足す。stall = 当てた敵の手番を後ろへ送る（将来ディプに引き継ぐ）
+const SP_COST = 50, TP_START = 30;
+const SPECIALS = {
+    kurodo: { name: '重撃', act: 'skill', note: '大ダメージ' },
+    jimini: { name: '足止めの矢', act: 'ally_skill', note: '敵の手番を後ろへ' }
+};
 const KO_RETURN_HP = 1;   // 仮: 戦闘不能のまま勝利・逃走したときに戻るHP（回復アイテム／施設を作るかで決める）
 const MEMBERS = {
     jimini: { name: 'ジミニ', control: 'ally', maxHp: 40, maxMp: 8, def: 10, mef: 8, spd: 14 },
@@ -124,10 +130,10 @@ const MEMBERS = {
 };
 function makeParty(ids) {
     const p = gameState.player;
-    const hero = { id: 'kurodo', name: 'クロド', control: 'hero',
+    const hero = { id: 'kurodo', name: 'クロド', control: 'hero', tp: TP_START,
         get hp() { return p.hp; }, set hp(v) { p.hp = v; }, get maxHp() { return p.maxHp; },
         get def() { return derived().DEF; }, get mef() { return derived().MEF; }, get spd() { return derived().SPD; } };
-    return [hero, ...ids.map(id => Object.assign({ id, hp: MEMBERS[id].maxHp, mp: MEMBERS[id].maxMp }, MEMBERS[id]))].slice(0, PARTY_MAX);
+    return [hero, ...ids.map(id => Object.assign({ id, tp: TP_START, hp: MEMBERS[id].maxHp, mp: MEMBERS[id].maxMp }, MEMBERS[id]))].slice(0, PARTY_MAX);
 }
 const living = () => B.party.filter(m => m.hp > 0);
 const memberOf = id => B.party.find(m => m.id === id);
@@ -170,7 +176,7 @@ function startBattle(kind) {
     const party = makeParty([...(PP.a > 0 ? ['jimini'] : []), ...(PP.g > 0 ? [e.guest] : [])]);
     const L = layout();
     B = {
-        t: 0, over: null, overT: 0, party, ti: 0, now: null, queue: [], round: 0, tp: 30, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
+        t: 0, over: null, overT: 0, party, ti: 0, now: null, queue: [], round: 0, intr: null, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
         msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
         bg: e.bg || (e.boss ? 'ruins' : (ENC_BG || NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)])),
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
