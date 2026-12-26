@@ -645,8 +645,9 @@ const headY = f => {   // 敵の頭の高さ（HPバー・対象の▼の位置�
     const fr = f.spr && SPR[f.spr] && SPR[f.spr].anims.idle && SPR[f.spr].anims.idle[0];
     return f.y - (f.imgRef ? f.imgH * f.size : (fr ? fr.ay : 100) * f.size);
 };
-// 影の形 [横ずれ(幅比), 横半径(幅比), 縦半径]：接地部分の形に合わせる（蜂は浮いているので小さく）
-const FOE_SHADOW = { bear: [0, 0.44, 14], wolf: [-0.05, 0.4, 13], boar: [-0.01, 0.4, 14], wasp: [0, 0.2, 6], shroom: [0, 0.32, 9], slime: [-0.01, 0.46, 9], lava: [0, 0.46, 9], treasure: [0, 0.45, 9] };
+// 影の形 [横ずれ(幅比), 横半径(幅比), 縦半径(幅比)]：接地部分の形に合わせる（蜂は浮いているので小さく）
+// 縦半径も表示幅に比例させる。固定値×sizeだと大きい敵ほど縦に厚くなり、浮いて見える（熊で確認）
+const FOE_SHADOW = { bear: [0, 0.44, 0.055], wolf: [-0.05, 0.4, 0.05], boar: [-0.01, 0.4, 0.05], wasp: [0, 0.2, 0.025], shroom: [0, 0.32, 0.04], slime: [-0.01, 0.46, 0.045], lava: [0, 0.46, 0.045], treasure: [0, 0.45, 0.045] };
 function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・溜め・ジャンプ・被弾フラッシュ・撃破フェード
     const im = FOE_IMG[f.imgRef]; if (!im || !im.naturalWidth) return;
     const FR = FOE_FRAMES[f.imgRef], nf = FR ? FR.n : 1, cw = im.naturalWidth / nf, ch = im.naturalHeight;
@@ -655,8 +656,12 @@ function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・
     let sx = 1 + Math.sin(B.t * 2.2) * (FR ? 0 : 0.012), sy = 1 + Math.sin(B.t * 2.2 + 1.2) * (FR ? 0 : 0.02), lift = 0;
     if (f.state === 'charge') { sx = 1.06; sy = 0.93; }
     if (f.state === 'jump') { sx = 0.96; sy = 1.05; lift = Math.sin(Math.min(1, f.st / 0.45) * Math.PI) * 34; }
-    const [ox, rx, ry] = FOE_SHADOW[f.imgRef] || [0, 0.42, 10];
-    bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(f.x + wd * ox, ground + 2, wd * rx, ry * f.size, 0, 0, 7); bctx.fill();
+    const [ox, rx, ry] = FOE_SHADOW[f.imgRef] || [0, 0.42, 0.045];
+    // 接地影: 中心は足元（描画底辺 = ground + ht*0.06）に合わせ、縁はグラデーションでぼかす
+    bctx.save(); bctx.translate(f.x + wd * ox, ground + ht * 0.06); bctx.scale(1, (wd * ry) / (wd * rx));
+    const sg = bctx.createRadialGradient(0, 0, 0, 0, 0, wd * rx);
+    sg.addColorStop(0, 'rgba(0,0,0,.28)'); sg.addColorStop(0.75, 'rgba(0,0,0,.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    bctx.fillStyle = sg; bctx.beginPath(); bctx.arc(0, 0, wd * rx, 0, 7); bctx.fill(); bctx.restore();
     if (B.over === 'win' && B.overT > 1.2) bctx.globalAlpha = Math.max(0, 1 - (B.overT - 1.2) / 0.7);
     let src = im, sxr = sxs;
     if (f.flash > 0) { const c = drawFoeImg.c || (drawFoeImg.c = document.createElement('canvas')); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.clearRect(0, 0, cw, ch); g.drawImage(im, sxs, 0, cw, ch, 0, 0, cw, ch); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over'; src = c; sxr = 0; }
