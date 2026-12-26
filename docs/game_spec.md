@@ -11,7 +11,7 @@
 | 形態 | 単一HTML（Canvas 2D / Vanilla JS / Web Audio / Tailwind CDN / Google Fonts）。Claude Artifact として公開、スマホで遊ぶ |
 | 将来目標 | Google Play（実現方法は未定） |
 | 絵柄 | タクティクスオウガ/FFT風ドット絵。フィールドはアイソメ（2:1、12x12マップ、ZOOM=1.75）。キャラは新規のチビスプライト |
-| 公開版 | https://claude.ai/artifact/1uE1gLkaHqTgEuyjbvPCbw （Version 27 時点） |
+| 公開版 | https://smartmetabo.github.io/Resonance_Pact/ （main へのマージで自動反映） |
 | 制約 | 公開ページは16MB以下。そのため公開用は `pub/index.html`＋`pub/assets/*` に分割（`build.py`）。単体ファイルは全素材埋め込み(約11MB) |
 
 ## 2. ゲーム本体の構成（src/game.html 内の節。行番号は目安）
