@@ -231,8 +231,6 @@
         #action-btn.slash { background:#a3372c; }
         #action-btn.used { opacity:.4; }
         #action-btn:active { filter:brightness(1.6); }
-        #flee-btn { position:absolute; left:10px; top:8px; height:46px; z-index:30; border-radius:8px; padding:0 14px; border:2px solid #c8b68e; background:rgba(22,24,30,.92); color:#fff; font:14px 'DotGothic16',sans-serif; touch-action:none; }
-        #flee-btn:disabled { opacity:.4; }
         #battle-screen { touch-action:none; }
         /* 左=味方カード／右=コマンド列。低い画面でもボタン44pxを保つためパッドは最低212px */
         #battle-pad { min-height:212px; }
@@ -247,7 +245,7 @@
         #foe-line { display:none; flex:none; align-items:center; gap:6px; font-size:12px; color:#fff; padding-bottom:3px; border-bottom:1px solid #3a362e; white-space:nowrap; } #foe-line b { font-weight:normal; min-width:0; overflow:hidden; text-overflow:ellipsis; } #foe-line i { flex:1; min-width:30px; height:7px; background:#000; border:1px solid #555; } #foe-line u { display:block; height:100%; background:#e5564b; } #foe-line span { font-size:11px; }
         #mini-log { flex:1; min-height:0; overflow:hidden; font:12px/1.5 'DotGothic16',sans-serif; letter-spacing:-.02em; color:#aaa393; }
         #pick-hint { display:none; flex:1; min-height:0; flex-direction:column; justify-content:center; text-align:center; font-size:13px; line-height:1.5; color:#ffd24a; }
-        #pick-hint .hold { display:block; height:10px; margin:8px 8px; background:#000; border:1px solid #c8b68e; } #pick-hint .hold u { display:block; height:100%; background:#ffd24a; animation:hold-fill 1.5s linear both; } @keyframes hold-fill { from { width:0; } to { width:100%; } }
+        #pick-hint .hold { display:block; height:10px; margin:8px 8px; background:#000; border:1px solid #c8b68e; } #pick-hint .hold u { display:block; height:100%; background:#ffd24a; animation:hold-fill 1s linear both; } @keyframes hold-fill { from { width:0; } to { width:100%; } }
         #pick-hint.big { font-size:17px; }
         #pick-hint .ti { color:#fff; margin-bottom:10px; } #pick-hint .ti b { display:block; font-size:16px; font-weight:normal; } #pick-hint .ti i { display:block; height:7px; margin:4px 8px; background:#000; border:1px solid #555; } #pick-hint .ti u { display:block; height:100%; background:#e5564b; } #pick-hint small { color:#a99a6a; font-size:11px; }
         #gesture-hint { display:none; flex:none; font-size:11px; line-height:1.55; color:#8f897a; }
@@ -268,16 +266,11 @@
         #cmd-list.away button.sel::before { content:none; }
         #cmd-list button { position:relative; }
         #cmd-list button.sel::before { content:'▶'; position:absolute; left:2px; top:50%; transform:translateY(-50%); font-size:10px; color:#ffd24a; }
-        .bbtn { position:absolute; top:8px; width:48px; height:46px; border:2px solid #c8b68e; border-radius:8px; background:rgba(22,24,30,.92); color:#fff; font:12px 'DotGothic16',sans-serif; z-index:30; touch-action:none; }
         #cmd-list.picking button:not(.sel) { opacity:.4; }
-        #flee-btn.armed, .bbtn.armed { border-color:#ffd24a; box-shadow:0 0 0 3px #ffd24a, 0 0 18px 4px rgba(255,210,74,.8); }
         /* 左手モード：全体を左右反転 */
         #battle-pad.lefty { flex-direction:row-reverse; }
-        .lefty #flee-btn { left:auto; right:10px; }
-        .lefty #log-btn { right:auto; left:10px; } .lefty #auto-btn { right:auto; left:62px; }
-        #log-btn { right:10px; } #auto-btn { right:62px; }
-        #auto-btn.on { background:#8a5a12; border-color:#ffd24a; color:#ffe9a0; }
-        #log-full { position:absolute; left:10px; right:10px; top:60px; max-height:55%; overflow:auto; z-index:35; display:none; background:rgba(10,12,18,.94); border:2px solid #c8b68e; border-radius:8px; padding:8px 10px; color:#e8e2d4; font:13px/1.55 'DotGothic16',sans-serif; }
+        #cmd-list button.hot { background:#8a5a12 !important; border-color:#ffd24a !important; color:#ffe9a0; opacity:1 !important; }
+        #log-full { position:absolute; left:10px; right:10px; top:10px; max-height:70%; overflow:auto; z-index:35; display:none; background:rgba(10,12,18,.94); border:2px solid #c8b68e; border-radius:8px; padding:8px 10px; color:#e8e2d4; font:13px/1.55 'DotGothic16',sans-serif; }
         #cmd-list button.sel { outline:3px solid #ffd24a; outline-offset:-3px; filter:brightness(1.35); }
         #front { position:absolute; inset:0; z-index:100; background:#05060a; color:#fff; font-family:'Shippori Mincho B1',serif; transition:opacity .6s; user-select:none; -webkit-user-select:none; touch-action:none; }
         #front [hidden] { display:none !important; }

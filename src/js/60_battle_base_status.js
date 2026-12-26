@@ -24,7 +24,6 @@ const mix = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const cmdList = document.getElementById('cmd-list');
 const actionBtn = document.getElementById('action-btn');
-const fleeBtn = document.getElementById('flee-btn');
 
 const HERO_DEF = 10;                       // 主人公の防御力（パリィの軽減率に影響）
 
