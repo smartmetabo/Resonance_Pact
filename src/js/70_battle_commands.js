@@ -24,6 +24,22 @@ const needsTarget = key => key === 'attack' || (key === 'skill' && B.party[B.ti]
 
 // ===== 必殺の割り込み（行動中に右ドラッグ → 停止 → 仲間 → 敵。左手モードは左右反転） =====
 const reserved = m => B.queue.some(u => u.special && u.m === m);
+// 必殺の合図を出す味方：選択中・予約中・発動中（カードの点滅と足元の輪）
+const spCue = m => !B.over && m.hp > 0 && (B.intr ? B.intr.m === m || reserved(m)
+    : reserved(m) || ((B.pick === 'skill' || (B.act && (B.act.type === 'skill' || B.act.type === 'ally_skill'))) && B.party[B.ti] === m));
+function drawSpCue() {   // 時間が止まる選択中も動くよう、実時間で回す
+    const L = layout();
+    B.party.filter(spCue).forEach(m => {
+        const x = memberPos(m).x, now = performance.now() / 600;
+        bctx.save(); bctx.lineWidth = 3;
+        for (let i = 0; i < 3; i++) {
+            const k = (now + i / 3) % 1;
+            bctx.strokeStyle = `rgba(120,200,255,${0.95 - k * 0.6})`;
+            bctx.beginPath(); bctx.ellipse(x, L.hy - k * 80, 62 - 30 * k, 14 - 6 * k, 0, 0, 7); bctx.stroke();
+        }
+        bctx.restore();
+    });
+}
 const intrAllies = () => B.party.filter(m => SPECIALS[m.id] && m.hp > 0 && m.tp >= SP_COST && !reserved(m));
 const canIntr = () => !!(B && B.act && !B.over && !B.intr && B.act.type !== 'flee' && aliveFoes().length && intrAllies().length);
 function lockSkill() {   // 行動中の「必殺」は、割り込める仲間がいるときだけ明るく
@@ -53,7 +69,7 @@ function intrBack() {   // 敵選び → 仲間選び → 取消（何も消費�
 function intrDecide() {
     const c = B.intr;
     if (c.step === 'ally' && aliveFoes().length > 1) { c.step = 'foe'; sound.playBlip(640); return pickUi(); }
-    interruptTurn({ side: 'ally', m: c.m, special: true, foe: c.foe }); sound.playBlip(980); B.log.push(c.m.name + 'が 割り込みをねらっている！'); endIntr();
+    interruptTurn({ side: 'ally', m: c.m, special: true, foe: c.foe }); sound.playBlip(980); B.log.push(c.m.name + 'が 隙を うかがっている！'); endIntr();
 }
 function intrInfo() {
     const c = B.intr, lefty = config.lefty, back = lefty ? '右' : '左';
@@ -160,7 +176,7 @@ function command(key, direct) {
         else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('ally_herb', 'ジミニがキュアハーブを使った！'); }
         return;
     }
-    if (key === 'attack') begin('attack', 'クロドのこうげき！');
+    if (key === 'attack') begin('attack', 'クロドの攻撃！');
     else if (key === 'skill' && B.party[B.ti]?.tp >= SP_COST) useSpecial(B.party[B.ti]);
     else if (key === 'fire' && B.mp >= 6) { B.mp -= 6; begin('fire', 'ファイア！'); }
     else if (key === 'cure' && B.mp >= 5) { B.mp -= 5; begin('cure', 'ヒール！'); }
@@ -204,7 +220,7 @@ function heroAttack(a, L) {
     if (a.step === 0 && fr >= 3) {
         a.step = 1;
         const D = derived(), f = B.foe;
-        if (Math.random() * 100 >= Math.min(100, Math.max(40, D.HIT + 7 - (f.eva || 0)))) { pop(f.x, f.y - 70 - 20 * f.size, 'MISS', '#cfd6ff'); sound.playBlip(260); }
+        if (Math.random() * 100 >= Math.min(100, Math.max(40, D.HIT + 7 - (f.eva || 0)))) { pop(f.x, f.y - 70 - 20 * f.size, 'MISS!', '#cfd6ff'); sound.playBlip(260); }
         else { const crit = Math.random() * 100 < D.CRT; let d = Math.round(D.ATK * 1.15 * (0.9 + Math.random() * 0.2)); if (crit) { d = Math.round(d * 1.5); pop(f.x, f.y - 100 - 20 * f.size, 'CRITICAL!', '#ffb347'); } damageFoe(d, -0.8); }
         addTp(memberOf('kurodo'), 15);
     }
@@ -341,7 +357,7 @@ function foeAttack(a, L) {
         if (a.step === 0 && k >= 0.5) {
             a.step = 1;
             const at = memberPos(m);
-            if (Math.random() * 100 < Math.min(25, m.spd * 0.5)) { pop(at.x, at.y - 110, 'かわした！', '#cfd6ff', m.name); sound.playBlip(420); }
+            if (Math.random() * 100 < Math.min(25, m.spd * 0.5)) { pop(at.x, at.y - 110, 'MISS!', '#cfd6ff', m.name); sound.playBlip(420); }
             else {
                 const v = Math.max(1, Math.round((f.power + rand(0, 3)) * 100 / (100 + (f.magic ? m.mef : m.def) * 3)));
                 m.hp = Math.max(0, m.hp - v); a.hit = true;
@@ -374,7 +390,7 @@ function nextTurn() {
     B.msg = m.name + 'のターン'; showMenu('main');
 }
 function launchFoe() {
-    begin('enemy', B.foe.name + ' のこうげき！');
+    begin('enemy', B.foe.name + ' の攻撃！');
     const T = living(); B.act.target = T[Math.floor(Math.random() * T.length)];   // 狙いは生きている味方から等確率
     B.act.t = -0.5;
     B.act.charge = 0.35 + Math.random() * (B.foe.boss ? 0.5 : 0.25);
@@ -502,6 +518,7 @@ function renderBattle() {
     // ドラクエ方式：味方は背面で画面外。敵だけを描く（味方の絵は後日）
     const SHOW_PARTY = false;
     {   // 仮: クロドの後ろ姿(待機5コマ)
+        drawSpCue();
         const im = BACKHERO, fw = 235, fi = Math.floor(B.t * 4) % 5, sc = 0.6, dw = fw * sc, dh = 235 * sc;
         if (im.complete && im.naturalWidth) {
             bctx.save(); bctx.imageSmoothingEnabled = false;
@@ -546,6 +563,7 @@ function renderBattle() {
     bctx.font = 'bold 20px DotGothic16, sans-serif';
     B.pops.forEach(o => {
         const y = o.y - ease(o.t / 0.5) * 30;
+        bctx.font = `bold ${o.text === 'CRITICAL!' ? 28 : 20}px DotGothic16, sans-serif`;
         bctx.fillStyle = '#111'; bctx.fillText(o.text, o.x + 2, y + 2);
         bctx.fillStyle = o.color; bctx.fillText(o.text, o.x, y);
     });
@@ -639,10 +657,10 @@ let AUTO_ON = false;
 const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards');
 // 味方カード（並びは戦闘画面の味方の左→右と同じ）
 function updCards() {
-    const list = B.party.map((m, i) => ({ n: m.name, hp: m.hp, mh: m.maxHp, act: (B.intr ? B.intr.m === m : B.ti === i) && m.hp > 0, auto: m.control === 'auto',
+    const list = B.party.map((m, i) => ({ sp: spCue(m), n: m.name, hp: m.hp, mh: m.maxHp, act: (B.intr ? B.intr.m === m : B.ti === i) && m.hp > 0, auto: m.control === 'auto',
         mp: m.control === 'hero' ? B.mp : m.mp, mm: m.control === 'hero' ? mpMax() : m.maxMp, tp: SPECIALS[m.id] ? Math.floor(m.tp) : undefined }));
     const bar = (cls, label, v, m, col) => `<div class="row ${cls}"><span>${label} ${v}/${m}</span><i><u style="width:${Math.max(0, Math.min(100, v / m * 100))}%;background:${col}"></u></i></div>`;
-    const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}${m.hp <= 0 ? ' ko' : ''}"><b><span>${m.n}</span>${m.hp <= 0 ? '<small>戦闘不能</small>' : m.tp !== undefined ? `<small>TP ${m.tp}</small>` : m.auto ? '<small>自動</small>' : ''}</b>${bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff')}</div>`).join('');
+    const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}${m.hp <= 0 ? ' ko' : ''}${m.sp ? ' sp' : ''}"><b><span>${m.n}</span>${m.hp <= 0 ? '<small>戦闘不能</small>' : m.tp !== undefined ? `<small>TP ${m.tp}</small>` : m.auto ? '<small>自動</small>' : ''}</b>${bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff')}</div>`).join('');
     partyCards.classList.toggle('n4', list.length >= 4);   // 4枚時は詰めた表示（ui.css）
     if (html !== B._cards || !partyCards.firstChild) partyCards.innerHTML = B._cards = html;
 }

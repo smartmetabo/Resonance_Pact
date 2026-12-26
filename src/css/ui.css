@@ -54,3 +54,8 @@ body.lefty #fm-main { flex-direction:row-reverse; }
 #party-cards.n4 .pc small { font-size:9px; }
 #party-cards.n4 .pc .row { gap:2px; }
 #party-cards.n4 .pc .row i { min-width:10px; }
+
+/* 必殺の合図：選択中・予約中・発動中の味方カードを点滅 */
+.pc.sp { animation:sp-blink .36s steps(1) infinite; }
+@keyframes sp-blink { 0% { border-color:#fff; background:#2a63b8; box-shadow:0 0 10px 2px #7cc8f8; } 50% { border-color:#ffd24a; background:rgba(14,16,22,.88); box-shadow:none; } }
+.pc.sp small { color:#fff; }
