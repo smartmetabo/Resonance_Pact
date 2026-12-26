@@ -1,7 +1,7 @@
 // ===== FF風メニュー =====
-// 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 左へドラッグ=戻る（ドラッグでは決定しない） / 空きをタップ=カーソル位置を決定
+// 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 左へドラッグ=戻る（ドラッグでは決定しない。閉じる/戻るボタンはない） / タブ列は指を滑らせて連続切替 / メインは上下がつながる / 空きをタップ=カーソル位置を決定
 const FM = { sel: 0, cur: 0, mode: 'main', tab: 0, cmds: [
-    ['items','アイテム'],['magic','魔法'],['equip','装備'],['craft','クラフト'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['config','設定'],['save','セーブ'],['close','閉じる']] };
+    ['items','アイテム'],['magic','魔法'],['equip','装備'],['craft','クラフト'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['config','設定'],['save','セーブ']] };
 const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].filter(Boolean);
 const MAT_ITEMS = () => Object.keys(MAT_DB).filter(k => (MATS()[k] || 0) > 0).map(k => ({ l: MAT_DB[k].name + '　×' + MATS()[k], d: '鍛冶屋の装備作りや調合に使う素材。' }));
 function fmParty() {
@@ -13,12 +13,12 @@ function fmParty() {
 const fmEl = id => document.getElementById(id);
 function fmMsg(t) { fmEl('fm-msg').textContent = t || ''; }
 function fmBar(v, m, c) { return '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, v / m * 100)) + '%;background:' + c + '"></i></div>'; }
-function fmEls() { return FM.mode === 'main' ? [...document.querySelectorAll('#fm-cmds .fm-c')] : [...document.querySelectorAll('#fm-sub .fm-tab, #fm-sub .fm-row, #fm-sub .fm-btn')]; }
+function fmEls() { return FM.mode === 'main' ? [...document.querySelectorAll('#fm-cmds .fm-c')] : [...document.querySelectorAll('#fm-sub .fm-tab, #fm-sub .fm-row')]; }
 function fmCur() { const L = fmEls(); L.forEach((e, i) => e.classList.toggle('sel', i === FM.cur)); const e = L[FM.cur]; if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }
 function fmMove(d) {
     const n = fmEls().length; if (!n) return;
     const prev = FM.cur, nt = FM.mode === 'main' ? 0 : fmEls().filter(x => x.classList.contains('fm-tab')).length;
-    FM.cur = Math.max(0, Math.min(n - 1, FM.cur + d));
+    FM.cur = FM.mode === 'main' ? (FM.cur + d + n) % n : Math.max(0, Math.min(n - 1, FM.cur + d));   // メインは上下がつながる
     if (nt) { if (prev < nt && d > 0) FM.cur = Math.min(nt, n - 1); else if (prev === nt && d < 0) FM.cur = FM.tab; }   // タブ列は1段扱い（下へ=先頭の行、上へ=今のタブ）
     if (FM.mode === 'main') FM.sel = FM.cur;
     if (FM.cur !== prev) sound.playBlip(500);
@@ -35,20 +35,20 @@ function fmRenderMain() {
 }
 function fmSub(title, rows, onRow, tabs, keep) {
     fmEl('fm-main').classList.add('off'); const sb = fmEl('fm-sub'); sb.classList.add('on');
-    if (FM.mode === 'main') { FM.mode = 'sub'; FM.cur = 0; } else if (!keep) FM.cur = Math.min(FM.cur, rows.length + (tabs ? tabs.length : 0));
+    if (FM.mode === 'main') { FM.mode = 'sub'; FM.cur = 0; }
     FM.mode = 'sub';
     sb.innerHTML = '<div style="color:#ffd24a;border-bottom:2px solid #fff;padding-bottom:4px">' + title + '</div>' +
         (tabs ? '<div style="display:flex;gap:8px">' + tabs.map((t, i) => '<div class="fm-tab' + (i === FM.tab ? ' on' : '') + '" data-r="tab' + i + '">' + t + '</div>').join('') + '</div>' : '') +
-        (rows.length ? rows.map((r, i) => '<div class="fm-row' + (r.off ? ' off' : '') + '" data-r="' + i + '"><span>' + r.l + '</span><span>' + (r.r || '') + '</span></div>').join('') : '<div style="color:#8b93c9;padding:10px 4px">何もない</div>') +
-        '<div class="fw fm-btn" data-r="back">戻る</div>';
+        (rows.length ? rows.map((r, i) => '<div class="fm-row' + (r.off ? ' off' : '') + '" data-r="' + i + '"><span>' + r.l + '</span><span>' + (r.r || '') + '</span></div>').join('') : '<div style="color:#8b93c9;padding:10px 4px">何もない</div>');
     sb.onclick = e => { const t = e.target.closest('[data-r]'); if (!t) return; e.stopPropagation(); sound.playBlip(600);
         const els = fmEls(); FM.cur = Math.max(0, els.indexOf(t)); fmCur();
-        if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); fmRefresh(); } else onRow(+t.dataset.r); };
+        if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); fmRefresh(); } else onRow(+t.dataset.r); };
+    FM.cur = Math.max(0, Math.min(FM.cur, fmEls().length - 1));
     fmCur();
 }
 const fmBackDir = () => config.lefty ? 1 : -1;
 function fmHoriz(dir) {
-    const el = fmEls()[FM.cur]; if (!el) return;
+    const el = fmEls()[FM.cur]; if (!el) { if (dir === fmBackDir()) fmBack(); return; }   // 項目が無い画面でも戻れる
     if (el.classList.contains('fm-tab')) {          // 横に並ぶ列（タブ）: 行ける所まで横移動、行けなければ「もどる」
         const n = fmEls().filter(x => x.classList.contains('fm-tab')).length, nt = (+el.dataset.r.slice(3)) + dir;
         if (nt >= 0 && nt < n) { sound.playBlip(500); FM.tab = nt; FM.cur = nt; fmMsg(''); fmRefresh(); }
@@ -138,7 +138,7 @@ function fmCmd(i) {
     const c = FM.cmds[i]; FM.sel = i; sound.playBlip(560); fmMsg('');
     if (c[0] === 'craft' && !CRAFT_OPEN()) { fmMsg('まだ何も作れない。'); return fmRenderMain(); }
     if (c[2] && !(c[0] === 'pact' && flags.pact1)) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
-    ({ craft: () => fmCraft(false), equip: () => fmEquip(false), pact: fmPact, config: () => fmConfig(false), items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
+    ({ craft: () => fmCraft(false), equip: () => fmEquip(false), pact: fmPact, config: () => fmConfig(false), items: () => fmItems(false), magic: fmMagic, status: fmStatus,
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
 }
 
