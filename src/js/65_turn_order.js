@@ -7,12 +7,12 @@ const unitAlive = u => u.side === 'ally' ? u.m.hp > 0 : (!u.o.dead && u.o.hp > 0
 const unitAgi = u => u.side === 'ally' ? u.m.spd : (u.o.agi ?? 8);
 function roundOrder() {   // 生きている全員を速い順に。同じ速さなら味方が先（元の並び順）
     return [...B.party.map(m => ({ side: 'ally', m })), ...B.foes.map(o => ({ side: 'foe', o }))]
-        .filter(unitAlive).sort((a, b) => unitAgi(b) - unitAgi(a));
+        .filter(unitAlive).sort((a, b) => !!a.o?.late - !!b.o?.late || unitAgi(b) - unitAgi(a));   // 足止めされた敵は最後
 }
 function takeTurn() {   // 次の手番を取り出して B.now にする。ラウンドが変わったら true
     let fresh = false;
     B.queue = B.queue.filter(unitAlive);
-    if (!B.queue.length) { B.queue = roundOrder(); B.round++; fresh = true; }
+    if (!B.queue.length) { B.queue = roundOrder(); B.foes.forEach(o => { o.late = false; }); B.round++; fresh = true; }
     B.now = B.queue.shift();
     return fresh;
 }
@@ -21,8 +21,12 @@ function forecastTurns(n) {   // 現在の手番から n 手先まで（状態�
     while (next.length && L.length < n) L.push(...next);
     return L.slice(0, n);
 }
-// 将来の「必殺で割り込み」用: 次の手番に差し込む（通常の手番は残る）
-function interruptTurn(unit) { B.queue.unshift(unit); }
+// 必殺の割り込み: 今の行動の直後に差し込む（通常の手番は残る）。複数予約は予約した順
+function interruptTurn(unit) { let i = 0; while (B.queue[i]?.special) i++; B.queue.splice(i, 0, unit); }
+function delayFoe(o) {   // 足止め: このラウンドの残りの最後へ。もう動いた／最後の敵は、次のラウンドで最後
+    const i = B.queue.findIndex(u => u.side === 'foe' && u.o === o);
+    if (i >= 0 && i < B.queue.length - 1) B.queue.push(...B.queue.splice(i, 1)); else o.late = true;
+}
 
 // ----- 行動順バー（画面左端・仮） -----
 const foeIconCache = {};
@@ -39,7 +43,7 @@ const allyIcon = m => FACES[m.id === 'kurodo' ? (flags.done ? 'normal' : 'nb_nor
 function updOrderBar() {
     const el = document.getElementById('order-bar');
     const L = B && !B.over && B.now ? forecastTurns(ORDER_SHOW) : [];
-    const items = L.map(u => u.side === 'ally' ? { c: 'al', src: allyIcon(u.m), t: '' } : { c: 'fo', src: foeIcon(u.o), t: u.o.tag || '' });
+    const items = L.map(u => u.side === 'ally' ? { c: 'al', src: allyIcon(u.m), t: u.special ? '必' : '' } : { c: 'fo', src: foeIcon(u.o), t: u.o.tag || '' });
     const key = items.map(i => i.c + i.t + (i.src || '').length + (i.src || '').slice(-12)).join('|');
     if (el._key === key) return; el._key = key;
     el.innerHTML = items.map((i, n) => `<div class="ob ${i.c}${n ? '' : ' now'}">${i.src ? `<img src="${i.src}">` : ''}<b>${i.t}</b></div>`).join('');

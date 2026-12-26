@@ -1,12 +1,12 @@
 // ---- コマンド欄 ----
 function showMenu(name) {
     B.menu = name; B.pick = null; B.focus = null;
-    const full = !hurtMember(), ally = B.turn === 'ally';
+    const full = !hurtMember(), ally = B.turn === 'ally', noSp = !(B.party[B.ti]?.tp >= SP_COST);
     const items = ally ? {
-        main: [['attack', '弓攻撃', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
+        main: [['attack', '弓攻撃', '', 'atk'], ['skill', '必殺', '', 'skl', noSp], ['item', 'アイテム', '', 'itm']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full]]
     }[name] : {
-        main: [['attack', '攻撃', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['magic', '魔法', '', 'mag'], ['item', 'アイテム', '', 'itm']],
+        main: [['attack', '攻撃', '', 'atk'], ['skill', '必殺', '', 'skl', noSp], ['magic', '魔法', '', 'mag'], ['item', 'アイテム', '', 'itm']],
         magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full]],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length]],
         craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; })
@@ -14,13 +14,56 @@ function showMenu(name) {
     const lock = !!(B.act || B.over);
     cmdList.innerHTML = items.map(([k, label, sub, cls, off]) =>
         `<button data-key="${k}" class="${cls}" ${off || lock ? 'disabled' : ''}>${label}<small>${sub}</small></button>`).join('');
-    B.cur = 0; bcmdCur(); pickUi();
+    // 行動中はカーソルを「必殺」に固定（右ドラッグの割り込みが間に合うように）
+    B.cur = B.act && !B.over ? items.findIndex(i => i[0] === 'skill') : 0; B._sp = null; lockSkill(); bcmdCur(); pickUi();
 }
 
 // 対象選択：敵が2体以上なら、攻撃系コマンドのあとに左右ドラッグで選んでタップで確定
 const aliveFoes = () => B.foes.filter(o => !o.dead && o.hp > 0).sort((a, b) => a.ox - b.ox);
-const needsTarget = key => B.turn === 'ally' ? (key === 'attack' || (key === 'skill' && B.tp >= 30))
-    : (key === 'attack' || (key === 'skill' && B.tp >= 30) || (key === 'fire' && B.mp >= 6));
+const needsTarget = key => key === 'attack' || (key === 'skill' && B.party[B.ti]?.tp >= SP_COST) || (B.turn === 'hero' && key === 'fire' && B.mp >= 6);
+
+// ===== 必殺の割り込み（行動中に右ドラッグ → 停止 → 仲間 → 敵。左手モードは左右反転） =====
+const reserved = m => B.queue.some(u => u.special && u.m === m);
+const intrAllies = () => B.party.filter(m => SPECIALS[m.id] && m.hp > 0 && m.tp >= SP_COST && !reserved(m));
+const canIntr = () => !!(B && B.act && !B.over && !B.intr && B.act.type !== 'flee' && aliveFoes().length && intrAllies().length);
+function lockSkill() {   // 行動中の「必殺」は、割り込める仲間がいるときだけ明るく
+    if (!B || !B.act || B.over || B.menu !== 'main') return;
+    const on = canIntr(); if (B._sp === on) return; B._sp = on;
+    const el = cmdList.querySelector('button[data-key="skill"]'); if (el) el.disabled = !on;
+    pickUi();
+}
+function startIntr() {
+    if (!canIntr()) return false;
+    const foes = aliveFoes(), al = intrAllies();
+    // 仲間の初期選択は「戻る」側の端（開いてすぐ逆ドラッグで取消できる）
+    B.intr = { step: 'ally', m: al[config.lefty ? al.length - 1 : 0], foe: foes.includes(B.foe) ? B.foe : foes[0] };
+    sound.playBlip(880); pickUi(); return true;
+}
+function endIntr() { B.intr = null; B._sp = null; lockSkill(); pickUi(); }
+const intrList = () => B.intr.step === 'ally' ? intrAllies() : aliveFoes();
+const intrKey = () => B.intr.step === 'ally' ? 'm' : 'foe';
+function intrMove(d) {
+    const L = intrList(), k = intrKey(), i = L.indexOf(B.intr[k]), n = Math.max(0, Math.min(L.length - 1, i + d));
+    if (n !== i) { B.intr[k] = L[n]; sound.playBlip(620); pickUi(); }
+}
+function intrBack() {   // 敵選び → 仲間選び → 取消（何も消費しない）
+    sound.playBlip(420);
+    if (B.intr.step === 'foe') { B.intr.step = 'ally'; pickUi(); } else endIntr();
+}
+function intrDecide() {
+    const c = B.intr;
+    if (c.step === 'ally' && aliveFoes().length > 1) { c.step = 'foe'; sound.playBlip(640); return pickUi(); }
+    interruptTurn({ side: 'ally', m: c.m, special: true, foe: c.foe }); sound.playBlip(980); B.log.push(c.m.name + 'が 割り込みをねらっている！'); endIntr();
+}
+function intrInfo() {
+    const c = B.intr, lefty = config.lefty, back = lefty ? '右' : '左';
+    const who = c.step === 'ally' ? `<div class="ti"><b>${c.m.name}：${SPECIALS[c.m.id].name}</b><span>${SPECIALS[c.m.id].note}　TP ${Math.floor(c.m.tp)}</span></div>◀▶ ドラッグで仲間`
+        : `<div class="ti"><b>${c.foe.name}</b><i><u style="width:${Math.max(0, c.foe.hp / c.foe.max * 100)}%"></u></i><span>HP ${Math.max(0, Math.ceil(c.foe.hp))}/${c.foe.max}</span></div>◀▶ ドラッグで対象`;
+    return who + `<br>タップで決定<br><small>${back}端からさらに${back}で${c.step === 'foe' ? '戻る' : '取消'}</small>`;
+}
+function useSpecial(m) { const sp = SPECIALS[m.id]; m.tp -= SP_COST; begin(sp.act, m.name + 'の' + sp.name + '！'); }
+const addTp = (m, v) => { if (m) m.tp = Math.min(100, m.tp + v); };
+
 function targetInfo() {   // 対象選択中：選んでいる敵のデータ
     const t = B.foe, lefty = config.lefty;
     return `<div class="ti"><b>${t.name}</b><i><u style="width:${Math.max(0, t.hp / t.max * 100)}%"></u></i><span>HP ${Math.max(0, Math.ceil(t.hp))}/${t.max}${t.weak === 'fire' ? '　弱点：炎' : ''}</span></div>`
@@ -48,7 +91,7 @@ function pickUi() {
     }
     const msg = f === 'log' ? (ready ? '指を離すと 詳細ログ' : wait('詳細ログ')) : f === 'flee' ? (ready ? '指を離すと 逃げる<br>（上へ戻すと取消）' : wait('逃げる'))
         : f === 'auto' ? (ready ? '指を離すと AUTO ON<br>（下へ戻すと取消）' : wait('AUTO ON'))
-        : B && B.pick ? targetInfo() : '';
+        : B && B.intr ? intrInfo() : B && B.pick ? targetInfo() : '';
     const ph = document.getElementById('pick-hint');
     if (ph._m !== msg) ph.innerHTML = ph._m = msg;
     ph.style.display = msg ? 'flex' : 'none';
@@ -58,9 +101,9 @@ function pickUi() {
     cmdList.classList.toggle('sub', !!(B && B.menu !== 'main'));
     const gh = document.getElementById('gesture-hint'), sm = !!(B && B.menu !== 'main');
     if (!gh._main) gh._main = gh.innerHTML;
-    const gt = sm ? (config.lefty ? '右' : '左') + 'ドラッグで戻る' : gh._main;
+    const sp = !!(B && B.act && canIntr()), gt = sp ? (config.lefty ? '左' : '右') + 'ドラッグで<br>必殺の割り込み' : sm ? (config.lefty ? '右' : '左') + 'ドラッグで戻る' : gh._main;
     if (gh._t !== gt) gh.innerHTML = gh._t = gt;
-    gh.style.display = B && !msg && !B.over && !B.act && (sm || (B.hint && !on)) ? 'block' : 'none';
+    gh.style.display = B && !msg && !B.over && (sp || (!B.act && (sm || (B.hint && !on)))) ? 'block' : 'none';
     document.getElementById('auto-note').style.display = AUTO_ON && B && !B.over && !msg ? 'block' : 'none';
 }
 function goBack() {
@@ -113,12 +156,12 @@ function command(key, direct) {
     if (key === 'flee') return flee();
     if (B.turn === 'ally') {
         if (key === 'attack') begin('ally_bow', 'ジミニの弓！');
-        else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('ally_skill', 'ジミニの連続斬り！'); }
+        else if (key === 'skill' && B.party[B.ti]?.tp >= SP_COST) useSpecial(B.party[B.ti]);
         else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('ally_herb', 'ジミニがキュアハーブを使った！'); }
         return;
     }
     if (key === 'attack') begin('attack', 'クロドのこうげき！');
-    else if (key === 'skill' && B.tp >= 30) { B.tp -= 30; begin('skill', '疾風剣！'); }
+    else if (key === 'skill' && B.party[B.ti]?.tp >= SP_COST) useSpecial(B.party[B.ti]);
     else if (key === 'fire' && B.mp >= 6) { B.mp -= 6; begin('fire', 'ファイア！'); }
     else if (key === 'cure' && B.mp >= 5) { B.mp -= 5; begin('cure', 'ヒール！'); }
     else if (key === 'herb' && B.herbs > 0) { B.herbs--; begin('herb', 'キュアハーブを使った！'); }
@@ -163,24 +206,22 @@ function heroAttack(a, L) {
         const D = derived(), f = B.foe;
         if (Math.random() * 100 >= Math.min(100, Math.max(40, D.HIT + 7 - (f.eva || 0)))) { pop(f.x, f.y - 70 - 20 * f.size, 'MISS', '#cfd6ff'); sound.playBlip(260); }
         else { const crit = Math.random() * 100 < D.CRT; let d = Math.round(D.ATK * 1.15 * (0.9 + Math.random() * 0.2)); if (crit) { d = Math.round(d * 1.5); pop(f.x, f.y - 100 - 20 * f.size, 'CRITICAL!', '#ffb347'); } damageFoe(d, -0.8); }
-        B.tp = Math.min(100, B.tp + 15);
+        addTp(memberOf('kurodo'), 15);
     }
     return t >= 0.75;
 }
 
-// 必殺：その場で3連撃（コマ1・3・5で命中）
+// クロドの必殺「重撃」：ためてから単発の大ダメージ
 function heroSkill(a, L) {
     const h = B.hero, t = a.t;
-    const fr = Math.min(5, Math.floor(t / 0.13));
-    HF(h, 'special', fr);
-    const AT = derived().ATK, hits = [[1, Math.round(AT * 0.55), -0.9], [3, Math.round(AT * 0.55), 0.7], [5, Math.round(AT * 0.95), -0.1]];
-    if (a.step < 3 && fr >= hits[a.step][0]) {
-        const [, d, ang] = hits[a.step];
-        damageFoe(d, ang);
-        if (a.step === 2) 
-        a.step++;
+    HF(h, 'special', t < 0.45 ? Math.min(2, Math.floor(t / 0.15)) : Math.min(5, 3 + Math.floor((t - 0.45) / 0.06)));
+    if (a.step === 0 && t >= 0.57) {
+        a.step = 1;
+        const f = B.foe;
+        damageFoe(Math.round(derived().ATK * 2.7 * (0.95 + Math.random() * 0.1)), -0.8);
+        B.fx.push({ kind: 'slash', x: f.x, y: f.y - 34 * f.size, a: 0.8, t: 0 }); B.shake = 0.45;
     }
-    return t >= 0.95;
+    return t >= 1.1;
 }
 
 function guestFire(a, L) {
@@ -256,16 +297,23 @@ function allyBow(a, L) {
     if (a.step === 1) {
         const k = Math.min(1, (t - 0.6) / 0.25);
         al.arrow = { x: mix(L.ax, f.x, k), y: mix(L.ay - 60, f.y - 48 * f.size, k), x0: L.ax, y0: L.ay - 60 };
-        if (k >= 1) { a.step = 2; al.arrow = null; damageFoe(rand(12, 16), 0.4); B.tp = Math.min(100, B.tp + 10); }
+        if (k >= 1) { a.step = 2; al.arrow = null; damageFoe(rand(12, 16), 0.4); addTp(memberOf('jimini'), 15); }
     }
     return t >= 1.1;
 }
-function allySkill(a, L) {
-    const al = B.ally, t = a.t, fr = Math.min(5, Math.floor(t / 0.13));
-    HF(al, 'special', fr);
-    const hits = [[1, 10], [3, 10], [5, 18]];
-    if (a.step < 3 && fr >= hits[a.step][0]) { damageFoe(hits[a.step][1], 0.5 - a.step * 0.6); a.step++; }
-    return t >= 0.95;
+function allySkill(a, L) {   // ジミニの必殺「足止めの矢」：小ダメージ＋敵の手番を後ろへ
+    const al = B.ally, f = B.foe, t = a.t;
+    HF(al, 'bow', t < 0.6 ? Math.min(2, Math.floor(t / 0.2)) : 4);
+    if (a.step === 0 && t >= 0.6) { a.step = 1; sound.playBlip(900); }
+    if (a.step === 1) {
+        const k = Math.min(1, (t - 0.6) / 0.25);
+        al.arrow = { x: mix(L.ax, f.x, k), y: mix(L.ay - 60, f.y - 48 * f.size, k), x0: L.ax, y0: L.ay - 60 };
+        if (k >= 1) {
+            a.step = 2; al.arrow = null; damageFoe(rand(10, 14), 0.4);
+            if (f.hp > 0) { delayFoe(f); pop(f.x, f.y - 95 - 20 * f.size, '足止め！', '#8fd0ff'); B.log.push(f.name + 'の手番を 後ろへ送った！'); }
+        }
+    }
+    return t >= 1.2;
 }
 function allyHerb(a, L) {
     const al = B.ally;
@@ -298,7 +346,7 @@ function foeAttack(a, L) {
                 const v = Math.max(1, Math.round((f.power + rand(0, 3)) * 100 / (100 + (f.magic ? m.mef : m.def) * 3)));
                 m.hp = Math.max(0, m.hp - v); a.hit = true;
                 pop(at.x, at.y - 110, String(v), '#ff8a80', m.name); B.hurt = 0.3;
-                sound.playHit(); B.shake = 0.25; B.tp = Math.min(100, B.tp + 8);
+                sound.playHit(); B.shake = 0.25; addTp(m, 8);
                 if (m.hp <= 0) B.log.push(m.name + 'は たおれた！');
             }
         }
@@ -318,6 +366,10 @@ function nextTurn() {
     if (u.side === 'foe') { B.tgt = B.foe; B.foe = u.o; B.turn = 'hero'; B.ti = -1; return launchFoe(); }
     const m = u.m;
     B.ti = B.party.indexOf(m); B.turn = m.control === 'ally' ? 'ally' : 'hero';
+    if (u.special) {   // 割り込み：狙った敵が倒れていたら、残っている敵へ
+        B.foe = u.foe && !u.foe.dead && u.foe.hp > 0 ? u.foe : aliveFoes()[0];
+        return m.tp >= SP_COST ? useSpecial(m) : nextTurn();
+    }
     if (m.control === 'auto') return begin('ally_' + m.id, m.name + 'のファイア！');   // ゲストは今のところ自動
     B.msg = m.name + 'のターン'; showMenu('main');
 }
@@ -329,7 +381,8 @@ function launchFoe() {
 }
 
 function updateBattle(dt) {
-    if (!B) return;
+    if (!B || B.intr) return;   // 割り込みの選択中は時間を止める
+    lockSkill();
     const L = layout(), h = B.hero, f = B.foe, p = gameState.player, al = B.ally;
     B.t += dt; autoPlay(dt); updMiniLog();
     B.shake = Math.max(0, B.shake - dt); B.hurt = Math.max(0, (B.hurt || 0) - dt);
@@ -461,6 +514,7 @@ function renderBattle() {
         if (B.guest) guest();
     }
     if (B.pick) { const t = B.foe; bctx.strokeStyle = '#ffd24a'; bctx.lineWidth = 3; bctx.beginPath(); bctx.ellipse(t.x, t.y + 2, 52 * t.size, 12 * t.size, 0, 0, 7); bctx.stroke(); }   // 対象の輪は敵の後ろに描く
+    if (B.intr && B.intr.step === 'foe') { const t = B.intr.foe; bctx.strokeStyle = '#7cc8f8'; bctx.lineWidth = 3; bctx.beginPath(); bctx.ellipse(t.x, t.y + 2, 52 * t.size, 12 * t.size, 0, 0, 7); bctx.stroke(); }
     [...B.foes.map(o => [o.y, () => foe(o)]), ...(SHOW_PARTY ? [[h.y, hero], [B.ally ? B.ally.y : -1e9, ally], [B.guest ? B.guest.y : -1e9, guest]] : [])].sort((u, v) => u[0] - v[0]).forEach(o => o[1]());
     if (B.foes.filter(o => !o.dead).length > 1 && !B.over && !B.act) {   // 攻撃対象のしるし
         bctx.fillStyle = '#ffd24a'; const t = B.foe, ty = headY(t) - 14 + Math.sin(B.t * 8) * 3;
@@ -539,8 +593,8 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
         if (!B || B.over || e.target.closest('#log-full')) return;
         // pick: この指の動きが対象選択中に始まったか。edge: 開始時点で「戻る」側の端の敵だったか
         if (B.focus) setFocus(null);
-        const L = B.pick ? aliveFoes() : [];
-        d = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, moved: false, fired: false, over: 0, t: e.target, pick: !!B.pick, edge: !!B.pick && L[config.lefty ? L.length - 1 : 0] === B.foe };
+        const L = B.intr ? intrList() : B.pick ? aliveFoes() : [], sel = B.intr ? B.intr[intrKey()] : B.foe, choosing = !!(B.pick || B.intr);
+        d = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, moved: false, fired: false, over: 0, t: e.target, act: !!B.act, pick: choosing, edge: choosing && L[config.lefty ? L.length - 1 : 0] === sel };
         FINGER_DOWN = true;
     };
     const mv = e => {
@@ -548,10 +602,16 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
         if (!d.moved && Math.hypot(dx, dy) > 12) d.moved = true;
         if (!d.moved) return; e.preventDefault();
         if (d.pick) {
-            if (!B.pick) return;
-            if (d.edge && dx * hand < -55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.pick = false; d.fired = true; goBack(); return; }
-            while (e.clientX - d.ax >= XSTEP) { if (hand > 0) d.edge = false; pickMove(1); d.ax += XSTEP; }
-            while (e.clientX - d.ax <= -XSTEP) { if (hand < 0) d.edge = false; pickMove(-1); d.ax -= XSTEP; }
+            if (!B.pick && !B.intr) return;
+            if (d.edge && dx * hand < -55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.pick = false; d.fired = true; B.intr ? intrBack() : goBack(); return; }
+            const step = v => B.intr ? intrMove(v) : pickMove(v);
+            while (e.clientX - d.ax >= XSTEP) { if (hand > 0) d.edge = false; step(1); d.ax += XSTEP; }
+            while (e.clientX - d.ax <= -XSTEP) { if (hand < 0) d.edge = false; step(-1); d.ax -= XSTEP; }
+            return;
+        }
+        if (B.intr) return;
+        if (d.act || B.act) {   // 行動中：右ドラッグで割り込み（この指はここまで。次の操作で仲間を選ぶ）
+            if (!d.fired && dx * hand > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) d.fired = startIntr();
             return;
         }
         if (B.pick) return;
@@ -569,7 +629,8 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
         }
         if (w.t.closest && w.t.closest('#cmd-list')) return;   // コマンド列は表示専用（操作はパッド面）
         const pad = w.t.closest && w.t.closest('#battle-pad');
-        if (pad) { if (B.pick) pickDecide(); else bcmdDecide(); }
+        if (pad) { if (B.intr) intrDecide(); else if (B.pick) pickDecide(); else bcmdDecide(); }
+        else if (B.intr) { const hit = B.intr.step === 'foe' && w.t === bCanvas && foeAt(e); if (hit) { B.intr.foe = hit; intrDecide(); } }
         else if (B.pick && w.t === bCanvas) { const hit = foeAt(e); if (hit) { B.foe = hit; pickDecide(); } }
     };
     [battleScreen, battlePad].forEach(el => { el.addEventListener('pointerdown', stopAuto, true); el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { end(); setFocus(null); }); });
@@ -578,8 +639,8 @@ let AUTO_ON = false;
 const miniLog = document.getElementById('mini-log'), partyCards = document.getElementById('party-cards');
 // 味方カード（並びは戦闘画面の味方の左→右と同じ）
 function updCards() {
-    const list = B.party.map((m, i) => ({ n: m.name, hp: m.hp, mh: m.maxHp, act: B.ti === i && m.hp > 0, auto: m.control === 'auto',
-        mp: m.control === 'hero' ? B.mp : m.mp, mm: m.control === 'hero' ? mpMax() : m.maxMp, tp: m.control === 'hero' ? Math.floor(B.tp) : undefined }));
+    const list = B.party.map((m, i) => ({ n: m.name, hp: m.hp, mh: m.maxHp, act: (B.intr ? B.intr.m === m : B.ti === i) && m.hp > 0, auto: m.control === 'auto',
+        mp: m.control === 'hero' ? B.mp : m.mp, mm: m.control === 'hero' ? mpMax() : m.maxMp, tp: SPECIALS[m.id] ? Math.floor(m.tp) : undefined }));
     const bar = (cls, label, v, m, col) => `<div class="row ${cls}"><span>${label} ${v}/${m}</span><i><u style="width:${Math.max(0, Math.min(100, v / m * 100))}%;background:${col}"></u></i></div>`;
     const html = list.map(m => `<div class="pc${m.act && !B.over ? ' act' : ''}${m.hp < m.mh * 0.3 ? ' low' : ''}${m.hp <= 0 ? ' ko' : ''}"><b><span>${m.n}</span>${m.hp <= 0 ? '<small>戦闘不能</small>' : m.tp !== undefined ? `<small>TP ${m.tp}</small>` : m.auto ? '<small>自動</small>' : ''}</b>${bar('hp', 'HP', m.hp, m.mh, '#35c96a') + bar('mp', 'MP', m.mp, m.mm, '#6f8cff')}</div>`).join('');
     partyCards.classList.toggle('n4', list.length >= 4);   // 4枚時は詰めた表示（ui.css）
