@@ -60,3 +60,10 @@
 - 実機で熊の影が縦に厚い楕円になり浮いて見えたため、`src/js/70_battle_commands.js` の `FOE_SHADOW` 縦半径を「固定値×size」から「表示幅比」に変更（熊 0.055、他も比例）。横半径は従来どおり（熊は表示幅の0.88倍の直径）。
 - 影の中心を足元（描画底辺 = ground + ht*0.06）に合わせ、放射グラデーションで縁をぼかし、不透明度は最大0.28。
 - ユーザー確認済みの見え方（幅0.88・高さは幅の約13%）に合わせた。マージ後のビルド・公開反映はClaude側。実機確認はユーザー。
+
+## 公開先をGitHub Pagesへ（2026-12-26）
+- 公開は `.github/workflows/pages.yml` が main への push で自動実行する（join.py → build_pub.py → pub/ を Pages へデプロイ）。
+- 公開URLは https://smartmetabo.github.io/Resonance_Pact/ 。Claude／ミュゼどちらが作業しても、main にマージすれば公開版に反映される。チャット上のページ公開は不要。
+- 初回のみ、リポジトリ Settings → Pages → Source を「GitHub Actions」に設定する必要がある（ユーザー）。
+- セーブデータは公開URLのオリジンに紐づくため、旧公開ページのセーブは引き継がれない（ユーザー了承済み）。
+- ユーザー方針：ミュゼでできる作業は基本的にミュゼが担い、Claudeの稼働を温存する。
