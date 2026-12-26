@@ -310,20 +310,16 @@ function foeAttack(a, L) {
     return t >= charge + dur + 0.25;
 }
 
-// 行動順: 味方を並び順に（倒れた味方は飛ばす）→ 敵。from は直前に行動した味方の番号
-function nextActor(from) {
-    for (let i = from + 1; i < B.party.length; i++) {
-        const m = B.party[i];
-        if (m.hp <= 0) continue;
-        B.ti = i; B.turn = m.control === 'ally' ? 'ally' : 'hero';
-        if (m.control === 'auto') return begin('ally_' + m.id, m.name + 'のファイア！');   // ゲストは今のところ自動
-        B.msg = m.name + 'のターン'; return showMenu('main');
-    }
-    startEnemyTurn();
-}
-function startEnemyTurn() {
-    B.tgt = B.foe; B.queue = B.foes.filter(o => !o.dead && o.hp > 0); B.foe = B.queue.shift(); B.turn = 'hero'; B.ti = -1;
-    launchFoe();
+// 次の手番を実行する（順番の計算は 65_turn_order.js）
+function nextTurn() {
+    const fresh = takeTurn();
+    if (fresh && B.round > 1) { const f = B.foes.find(o => o.scripted); if (f && B.round > f.scripted) { endBattle(); return; } }   // 勝てない戦いは規定ラウンドで終了
+    const u = B.now;
+    if (u.side === 'foe') { B.tgt = B.foe; B.foe = u.o; B.turn = 'hero'; B.ti = -1; return launchFoe(); }
+    const m = u.m;
+    B.ti = B.party.indexOf(m); B.turn = m.control === 'ally' ? 'ally' : 'hero';
+    if (m.control === 'auto') return begin('ally_' + m.id, m.name + 'のファイア！');   // ゲストは今のところ自動
+    B.msg = m.name + 'のターン'; showMenu('main');
 }
 function launchFoe() {
     begin('enemy', B.foe.name + ' のこうげき！');
@@ -367,8 +363,7 @@ function updateBattle(dt) {
     h.x = L.hx; h.y = L.hy; h.flip = true; idleAnim(h);
     B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; o.lift = 0; o.state = 'walk'; o.anim = 'idle'; if (o.hp <= 0) o.dead = true; });
     const alive = B.foes.filter(o => !o.dead);
-    const midQueue = a.type === 'enemy' && B.queue && B.queue.length;
-    if (!midQueue && alive.length) { const keep = (a.type === 'enemy' ? B.tgt : B.foe); B.foe = (keep && !keep.dead) ? keep : alive[0]; }
+    if (alive.length) { const keep = (a.type === 'enemy' ? B.tgt : B.foe); B.foe = (keep && !keep.dead) ? keep : alive[0]; }
     if (!living().length) { B.over = 'lose'; HF(h, 'down', 0); showMenu('main'); }   // 全滅したときだけ敗北
     else if (!alive.length) {
         B.over = 'win';
@@ -380,9 +375,7 @@ function updateBattle(dt) {
         B.lvUp = gainExp(B.expTotal); if (B.lvUp) { recalcMax(); B.msg = 'レベルが ' + PL().lv + ' に上がった！ SP+' + (B.lvUp * 5); }
         document.getElementById('hud-gold').textContent = p.gold;
         showMenu('main');
-    } else if (midQueue) { B.foe = B.queue.shift(); launchFoe(); }
-    else if (a.type === 'enemy' && f.scripted && (B.rounds = (B.rounds || 0) + 1) >= f.scripted) { endBattle(); return; }
-    else nextActor(a.type === 'enemy' ? -1 : a.actor);
+    } else nextTurn();
 }
 
 function bar(x, y, w, rate, color) {
@@ -507,7 +500,7 @@ function renderBattle() {
     bctx.font = 'bold 13px DotGothic16, sans-serif';
     // 上：メッセージ
     // ログは下の操作パッド右側(#mini-log)に表示
-    updCards(); updFoeLine();
+    updCards(); updFoeLine(); updOrderBar();
 
     if (B.over) {
         bctx.textAlign = 'center';
