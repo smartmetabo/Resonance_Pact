@@ -4,9 +4,9 @@ const MAT_DB = { scrap: { name: 'さびた鉄片', price: 12 }, jelly: { name: '
 const MATS = () => (flags.mats = flags.mats || {});
 const RECIPES = [{ id: 'w4', gold: 200, mat: { scrap: 4, bone: 2 } }, { id: 'a4', gold: 180, mat: { scrap: 5, jelly: 3 } }, { id: 'c6', gold: 150, mat: { crystal: 3 } }];
 const SHOPS = {
-    smith: { name: '鍛冶屋', tabs: ['かう', 'つくる', 'うる'], buy: ['w1', 'w3', 'a1', 'a3', 'c1', 'c5'] },
-    goods: { name: 'よろず屋', tabs: ['かう', 'うる'], buy: ['herb', 'ether'] },
-    herb: { name: '薬草屋', tabs: ['かう', 'うる', 'レシピ'], buy: ['herb', 'ether', 'leaf', 'dew'] }
+    smith: { name: '鍛冶屋', tabs: ['買う', '作る', '売る'], buy: ['w1', 'w3', 'a1', 'a3', 'c1', 'c5'] },
+    goods: { name: 'よろず屋', tabs: ['買う', '売る'], buy: ['herb', 'ether'] },
+    herb: { name: '薬草屋', tabs: ['買う', '売る', 'レシピ'], buy: ['herb', 'ether', 'leaf', 'dew'] }
 };
 const ITEM_DB = { leaf: { name: '薬草の葉', price: 10, get: () => MATS().leaf || 0, add: n => { MATS().leaf = (MATS().leaf || 0) + n; } }, dew: { name: '朝露の雫', price: 14, get: () => MATS().dew || 0, add: n => { MATS().dew = (MATS().dew || 0) + n; } }, herb: { name: 'キュアハーブ', price: 20, get: () => flags.herbs ?? 3, add: n => { flags.herbs = (flags.herbs ?? 3) + n; } }, ether: { name: 'エーテル', price: 50, get: () => flags.ethers ?? 2, add: n => { flags.ethers = (flags.ethers ?? 2) + n; } } };
 
@@ -109,7 +109,7 @@ function openShop(id) {
 function fmShop(keep) {
     const P = PL(), g = gameState.player.gold, S = SHOPS[FM.shop], tabs = S.tabs, tab = tabs[FM.tab];
     const hdr = () => fmEl('fm-sub').firstChild.insertAdjacentHTML('afterend', '<div style="color:#ffd24a;font-size:14px;padding:2px 0">所持金　' + gameState.player.gold + ' G</div>');
-    if (tab === 'かう') {
+    if (tab === '買う') {
         const rows = S.buy.map(id => { const it = ITEM_DB[id], eq = EQUIP_DB[id], price = it ? it.price : eq.price, owned = it ? it.get() : (P.inv.includes(id) ? 1 : 0);
             return { l: (it ? it.name : eq.name) + (it ? '　×' + owned : (owned ? '　(所持)' : '')) + (eq ? '<br><small style="color:#aeb6e8">' + eqText(eq) + '</small>' : ''), r: price + ' G', off: g < price || (!!eq && owned) }; });
         fmSub(S.name, rows, i => {
@@ -123,13 +123,13 @@ function fmShop(keep) {
         const rs = CRAFT_RECIPES.filter(r => r.price > 0);
         const rows = rs.map(r => ({ l: CRAFT_ITEMS[r.id].name + '　のレシピ<br><small style="color:#aeb6e8">' + [CRAFT_ITEMS[r.id].hp ? 'HP+' + CRAFT_ITEMS[r.id].hp : '', CRAFT_ITEMS[r.id].mp ? 'MP+' + CRAFT_ITEMS[r.id].mp : ''].filter(Boolean).join('　') + '　素材 ' + matText(r.cost).replace(/\(\d+\)/g, '') + '</small>', r: craftKnown(r) ? '習得済み' : r.price + ' G', off: craftKnown(r) || g < r.price }));
         fmSub(S.name, rows, i => { const r = rs[i]; if (craftKnown(r)) return fmMsg('もう覚えている。'); if (gameState.player.gold < r.price) return fmMsg('ゴートが足りない。'); gold(-r.price); (flags.recipes = flags.recipes || {})[r.id] = 1; sound.playBlip(900); fmMsg(CRAFT_ITEMS[r.id].name + 'のレシピを覚えた！'); fmShop(true); }, tabs, keep);
-    } else if (tab === 'つくる') {
+    } else if (tab === '作る') {
         const rows = RECIPES.map(r => { const eq = EQUIP_DB[r.id], have = P.inv.includes(r.id), ok = Object.keys(r.mat).every(k => (MATS()[k] || 0) >= r.mat[k]) && g >= r.gold;
             return { l: eq.name + (have ? '　(所持)' : '') + '<br><small style="color:#aeb6e8">' + eqText(eq) + '</small><br><small style="color:#cfd6ff">' + matText(r.mat) + '　' + r.gold + 'G</small>', r: '', off: have || !ok }; });
         fmSub(S.name, rows, i => {
             const r = RECIPES[i], eq = EQUIP_DB[r.id];
             if (P.inv.includes(r.id)) return fmMsg('もう持っている。');
-            if (!Object.keys(r.mat).every(k => (MATS()[k] || 0) >= r.mat[k])) return fmMsg('ざいりょうが足りない。');
+            if (!Object.keys(r.mat).every(k => (MATS()[k] || 0) >= r.mat[k])) return fmMsg('材料が足りない。');
             if (gameState.player.gold < r.gold) return fmMsg('ゴートが足りない。');
             Object.keys(r.mat).forEach(k => MATS()[k] -= r.mat[k]); gold(-r.gold); P.inv.push(r.id); flags.newEq = 1;
             sound.playBlip(1000); fmMsg(eq.name + 'ができた！'); fmShop(true);

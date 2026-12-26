@@ -21,8 +21,8 @@
         </div>
         <button id="fr-tap" class="fr-full"><span>TAP TO START</span></button>
         <div id="fr-title" class="fr-menu" hidden>
-            <button id="btn-new">はじめから</button>
-            <button id="btn-continue">つづきから</button>
+            <button id="btn-new">初めから</button>
+            <button id="btn-continue">続きから</button>
             <button id="btn-chap">チャプター選択（調整用）</button>
             <button id="btn-medit">マップ編集（調整用）</button>
             <button id="btn-settings">設定</button>
@@ -31,8 +31,8 @@
         <div id="fr-chap" class="fr-menu" hidden></div>
         <div id="fr-confirm" class="fr-menu" hidden>
             <p>はじめから遊ぶと、今のセーブは上書きされます。</p>
-            <button id="btn-new-yes">はじめから遊ぶ</button>
-            <button id="btn-new-no">もどる</button>
+            <button id="btn-new-yes">初めから遊ぶ</button>
+            <button id="btn-new-no">戻る</button>
         </div>
         <div id="fr-settings" class="fr-menu" hidden>
             <button id="set-bgm"></button>
@@ -40,7 +40,7 @@
             <button id="set-speed"></button>
             <button id="set-lefty"></button>
             <button id="set-delete"></button>
-            <button id="btn-back">もどる</button>
+            <button id="btn-back">戻る</button>
         </div>
         <div id="fr-movie" class="fr-full" hidden>
             <video id="fr-video" playsinline muted preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video>
@@ -95,9 +95,10 @@
     <div id="control-pad">
         <div id="control-hint">
             【操作エリア】<br>
-            ドラッグ：移動<br>タップ：話す・調べる
+            ドラッグ：移動<br>タップ：話す・調べる<br>長押しして離す：メニュー
         </div>
         <div id="cmd-panel"></div>
+        <div id="hold-menu">指を離すと メニュー</div>
         <div id="joystick-base">
             <div id="joystick-knob"></div>
         </div>
@@ -119,7 +120,7 @@
         <div id="pad-surface">
             <div id="foe-line"></div><div id="mini-log"></div>
             <div id="pick-hint"></div>
-            <div id="gesture-hint">上下ドラッグ＝えらぶ／タップ＝決定<br>下の先＝にげる／上の先＝AUTO<br>こうげきで左＝詳細ログ</div>
+            <div id="gesture-hint">上下ドラッグ＝選ぶ／タップ＝決定<br>下の先＝逃げる／上の先＝AUTO<br>攻撃で左＝詳細ログ</div>
             <div id="auto-note">AUTO中：画面タップで解除</div>
         </div>
         <div id="action-area"><button id="action-btn" style="visibility:hidden"></button></div>

@@ -3,10 +3,10 @@ function showMenu(name) {
     B.menu = name; B.pick = null; B.focus = null;
     const p = gameState.player, full = p.hp >= p.maxHp, ally = B.turn === 'ally';
     const items = ally ? {
-        main: [['attack', '弓こうげき', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
+        main: [['attack', '弓攻撃', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['item', 'アイテム', '', 'itm']],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full]]
     }[name] : {
-        main: [['attack', 'こうげき', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['magic', '魔法', '', 'mag'], ['item', 'アイテム', '', 'itm']],
+        main: [['attack', '攻撃', '', 'atk'], ['skill', '必殺', '', 'skl', B.tp < 30], ['magic', '魔法', '', 'mag'], ['item', 'アイテム', '', 'itm']],
         magic: [['fire', 'ファイア', 'MP6', 'atk', B.mp < 6], ['cure', 'ヒール', 'MP5', 'itm', B.mp < 5 || full]],
         item: [['herb', 'キュアハーブ', '×' + B.herbs, 'itm', B.herbs <= 0 || full], ['ether', 'エーテル', '×' + B.ethers, 'mag', B.ethers <= 0 || B.mp >= mpMax()], ['craft', '調合品', craftKeys().length ? '' : 'なし', 'itm', !craftKeys().length]],
         craft: craftKeys().map(k => { const v = craftVal(k); return ['cr:' + k, craftName(k), '×' + craftBag()[k], 'itm', !((v.hp && !full) || (v.mp && B.mp < mpMax()))]; })
@@ -38,13 +38,14 @@ function pickUi() {
         first.firstChild.nodeValue = auto ? 'AUTO' : log ? 'LOG' : first.dataset.label;
         first.classList.toggle('hot', auto || log);
     }
-    const msg = f === 'log' ? (ready ? '指を離すと 詳細ログ' : wait('詳細ログ')) : f === 'flee' ? (ready ? '指を離すと にげる<br>（上へ戻すと取消）' : wait('にげる'))
+    const msg = f === 'log' ? (ready ? '指を離すと 詳細ログ' : wait('詳細ログ')) : f === 'flee' ? (ready ? '指を離すと 逃げる<br>（上へ戻すと取消）' : wait('逃げる'))
         : f === 'auto' ? (ready ? '指を離すと AUTO ON<br>（下へ戻すと取消）' : wait('AUTO ON'))
         : B && B.pick ? targetInfo() : '';
     const ph = document.getElementById('pick-hint');
     if (ph._m !== msg) ph.innerHTML = ph._m = msg;
     ph.style.display = msg ? 'flex' : 'none';
     ph.classList.toggle('big', !!f);
+    ph.classList.toggle('ready', !!f && ready);
     miniLog.style.display = msg ? 'none' : '';
     cmdList.classList.toggle('sub', !!(B && B.menu !== 'main'));
     const gh = document.getElementById('gesture-hint'), sm = !!(B && B.menu !== 'main');
@@ -68,7 +69,7 @@ function pickMove(d) {
 function pickDecide() { const k = B.pick; B.pick = null; pickUi(); command(k, true); }
 // AUTO／にげる は「列の先」にある。指を乗せて離すと決定
 const canFlee = () => B && !B.over && !B.act && !B.pick && B.menu === 'main' && B.turn === 'hero';
-const HOLD_MS = 1000;   // にげる／AUTO／詳細ログ は、この時間合わせてから指を離すと実行（暴発よけ）
+const HOLD_MS = 700;   // にげる／AUTO／詳細ログ は、この時間合わせてから指を離すと実行（暴発よけ）
 const focusReady = () => !!(B && B.focus && performance.now() - B.focusAt >= HOLD_MS);
 let holdTimer = 0;
 function setFocus(f) {
@@ -538,11 +539,10 @@ let FINGER_DOWN = false;   // 操作中は AUTO に先を越させない
             return;
         }
         if (B.pick) return;
-        if (B.focus === 'log' && dx * hand > -30) { setFocus(null); d.noDecide = true; }   // 戻すと取消
+        if (B.focus === 'log' && dx * hand > -30) { setFocus(null); d.fired = false; }   // 戻すと取消
         while (e.clientY - d.ay >= STEP) { vstep(1); d.ay += STEP; }
         while (e.clientY - d.ay <= -STEP) { vstep(-1); d.ay -= STEP; }
-        if (!d.fired && !B.focus && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.fired = true; if (dx * hand > 0) { if (!d.noDecide) bcmdDecide(); } else if (B.menu !== 'main') goBack(); else if (B.cur === 0) setFocus('log'); }
-        else if (d.noDecide && !B.focus && B.menu === 'main' && B.cur === 0 && dx * hand < -55) setFocus('log');
+        if (!d.fired && !B.focus && dx * hand < -55 && Math.abs(dx) > Math.abs(dy) * 1.6) { d.fired = true; if (dx * hand < 0) { if (B.menu !== 'main') goBack(); else if (B.cur === 0) setFocus('log'); } }
     };
     const up = e => {
         if (!d) return; const w = d; end(); if (!B) return;
@@ -645,6 +645,8 @@ const headY = f => {   // 敵の頭の高さ（HPバー・対象の▼の位置�
     const fr = f.spr && SPR[f.spr] && SPR[f.spr].anims.idle && SPR[f.spr].anims.idle[0];
     return f.y - (f.imgRef ? f.imgH * f.size : (fr ? fr.ay : 100) * f.size);
 };
+// 影の形 [横ずれ(幅比), 横半径(幅比), 縦半径]：接地部分の形に合わせる（蜂は浮いているので小さく）
+const FOE_SHADOW = { bear: [0, 0.44, 14], wolf: [-0.05, 0.4, 13], boar: [-0.01, 0.4, 14], wasp: [0, 0.2, 6], shroom: [0, 0.32, 9], slime: [-0.01, 0.46, 9], lava: [0, 0.46, 9], treasure: [0, 0.45, 9] };
 function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・溜め・ジャンプ・被弾フラッシュ・撃破フェード
     const im = FOE_IMG[f.imgRef]; if (!im || !im.naturalWidth) return;
     const FR = FOE_FRAMES[f.imgRef], nf = FR ? FR.n : 1, cw = im.naturalWidth / nf, ch = im.naturalHeight;
@@ -653,7 +655,8 @@ function drawFoeImg(f, ground) {   // 静止画／コマ送りの敵：呼吸・
     let sx = 1 + Math.sin(B.t * 2.2) * (FR ? 0 : 0.012), sy = 1 + Math.sin(B.t * 2.2 + 1.2) * (FR ? 0 : 0.02), lift = 0;
     if (f.state === 'charge') { sx = 1.06; sy = 0.93; }
     if (f.state === 'jump') { sx = 0.96; sy = 1.05; lift = Math.sin(Math.min(1, f.st / 0.45) * Math.PI) * 34; }
-    bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(f.x, ground + 2, wd * 0.42, 10, 0, 0, 7); bctx.fill();
+    const [ox, rx, ry] = FOE_SHADOW[f.imgRef] || [0, 0.42, 10];
+    bctx.fillStyle = 'rgba(0,0,0,.3)'; bctx.beginPath(); bctx.ellipse(f.x + wd * ox, ground + 2, wd * rx, ry * f.size, 0, 0, 7); bctx.fill();
     if (B.over === 'win' && B.overT > 1.2) bctx.globalAlpha = Math.max(0, 1 - (B.overT - 1.2) / 0.7);
     let src = im, sxr = sxs;
     if (f.flash > 0) { const c = drawFoeImg.c || (drawFoeImg.c = document.createElement('canvas')); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.clearRect(0, 0, cw, ch); g.drawImage(im, sxs, 0, cw, ch, 0, 0, cw, ch); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over'; src = c; sxr = 0; }
