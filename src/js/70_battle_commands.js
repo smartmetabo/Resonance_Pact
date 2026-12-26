@@ -363,7 +363,7 @@ function foeAttack(a, L) {
                 m.hp = Math.max(0, m.hp - v); a.hit = true;
                 pop(at.x, at.y - 110, String(v), '#ff8a80', m.name); B.hurt = 0.3;
                 sound.playHit(); B.shake = 0.25; addTp(m, 8);
-                if (m.hp <= 0) B.log.push(m.name + 'は たおれた！');
+                if (m.hp <= 0) B.log.push(m.name + 'は 倒れた！');
             }
         }
         if (a.hit && m.hp > 0 && t < charge + dur + 0.3) {

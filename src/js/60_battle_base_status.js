@@ -227,10 +227,10 @@ function logPop(t, c, who) {   // ダメージ・回復などをログにも残�
     if (!B || !B.log) return; let m = null;
     if (c === '#fff3a0') m = (B.foe ? B.foe.name : '敵') + 'に ' + t + ' のダメージ！';
     else if (c === '#ff8a80') m = who + 'は ' + t + ' のダメージ！';
-    else if (c === '#7dff9a') m = who + 'のHPが ' + t.replace('+', '') + ' かいふく！';
-    else if (c === '#8fe3ff') m = 'MPが ' + t.replace('MP+', '') + ' かいふく！';
+    else if (c === '#7dff9a') m = who + 'のHPが ' + t.replace('+', '') + ' 回復！';
+    else if (c === '#8fe3ff') m = 'MPが ' + t.replace('MP+', '') + ' 回復！';
     else if (t === 'MISS!') m = who ? who + 'は 身を かわした！' : '攻撃は はずれた！';   // who がある＝味方が敵の攻撃を回避
-    else if (t === 'CRITICAL!') m = 'CRITICAL!';
+    else if (t === 'CRITICAL!') m = '会心の一撃！';
     if (m) B.log.push(m);
 }
 
