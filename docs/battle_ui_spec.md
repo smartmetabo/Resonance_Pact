@@ -37,6 +37,6 @@
 
 ## 引き継ぎメモ（他のAI向け）
 - 本体: `src/game.html`（メディアは `@@BLOB:...@@`、`@@JSON:npc_lines.json@@`）。ビルドは `python3 tools/join.py out.html`。
-- テスト: Playwright 縦390×780。大きな変更のみ通しテスト(ch1〜10)、他は構文チェック＋小テスト。
+- テスト: `docs/handoff.md` 冒頭の「テスト方針」に従う（基本はユーザーが確認）。
 - マップ調整はユーザーがエディタで行う。Claudeはシェル作成とJSON取り込み。
 - 敵素材: マゼンタ背景・横一列。コマ送りは `FOE_FRAMES`（wolf 6 / wasp 4 / lava 6）。
