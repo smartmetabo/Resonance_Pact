@@ -177,7 +177,7 @@ function startBattle(kind) {
     const L = layout();
     B = {
         t: 0, over: null, overT: 0, party, ti: 0, now: null, queue: [], round: 0, intr: null, mp: (typeof flags.mp === 'number' ? flags.mp : mpMax()), herbs: (typeof flags.herbs === 'number' ? flags.herbs : 3), ethers: (typeof flags.ethers === 'number' ? flags.ethers : 2), pops: [], fx: [], act: null, shake: 0,
-        msg: e.msg || (e.name + ' があらわれた！'), warn: 0, menu: 'main', turn: 'hero',
+        msg: e.msg || (e.name + ' が現れた！'), warn: 0, menu: 'main', turn: 'hero',
         bg: e.bg || (e.boss ? 'ruins' : (ENC_BG || NORMAL_BGS[Math.floor(Math.random() * NORMAL_BGS.length)])),
         who: (typeof flags !== 'undefined' && flags.done) ? 'kurodo' : 'kurodo_nb',
         hero: { x: L.hx, y: L.hy, anim: 'idle', fi: 0, flip: true, ghosts: [] },
@@ -194,7 +194,7 @@ function startBattle(kind) {
     B.foes.forEach(o => { o.x = L.fx + o.ox; o.y = L.fy + o.oy; });
     B.foes.forEach(o => { const fr = o.spr && SPR[o.spr] && SPR[o.spr].anims.idle[0]; if (fr) o.size = Math.min(o.size, (o.y - (o.boss ? 80 : 56)) / fr.ay); });
     if (n > 1) B.foes.forEach((o, i) => { o.tag = 'ABC'[i]; o.name = e.name + ' ' + o.tag; });
-    B.msg = (e.count > 1) ? (e.name + ' たちがあらわれた！') : B.msg;
+    B.msg = (e.count > 1) ? (e.name + ' たちが現れた！') : B.msg;
     B.log = [B.msg];
     applyHand();
     { const n = store.get('rp-battles') || 0; B.hint = n < 3; store.set('rp-battles', n + 1); }
@@ -222,16 +222,15 @@ function endBattle() {
     if (cb) cb();
 }
 
-function pop(x, y, text, color, who) { B.pops.push({ x, y, text, color, t: 0 }); logPop(String(text), color, who || 'クロド'); }
+function pop(x, y, text, color, who) { B.pops.push({ x, y, text, color, t: 0 }); logPop(String(text), color, who); }
 function logPop(t, c, who) {   // ダメージ・回復などをログにも残す
     if (!B || !B.log) return; let m = null;
     if (c === '#fff3a0') m = (B.foe ? B.foe.name : '敵') + 'に ' + t + ' のダメージ！';
     else if (c === '#ff8a80') m = who + 'は ' + t + ' のダメージ！';
     else if (c === '#7dff9a') m = who + 'のHPが ' + t.replace('+', '') + ' かいふく！';
     else if (c === '#8fe3ff') m = 'MPが ' + t.replace('MP+', '') + ' かいふく！';
-    else if (t === 'MISS') m = 'こうげきは はずれた！';
-    else if (t === 'かわした！') m = who + 'は こうげきを かわした！';
-    else if (t === 'CRITICAL!') m = '会心の一撃！';
+    else if (t === 'MISS!') m = who ? who + 'は 身を かわした！' : '攻撃は はずれた！';   // who がある＝味方が敵の攻撃を回避
+    else if (t === 'CRITICAL!') m = 'CRITICAL!';
     if (m) B.log.push(m);
 }
 
