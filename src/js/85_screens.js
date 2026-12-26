@@ -30,7 +30,7 @@ function renderChapSelect() {
     Object.keys(CHAPTERS).map(Number).sort((a, b) => a - b).forEach(n => {
         const b = document.createElement('button'); b.textContent = (n === 10 ? '終章' : '第' + n + '章') + '　' + (CHAPTERS[n].title || '').replace(/^.*?　/, ''); b.onclick = () => { sound.init(); sound.playBlip(720); JUMP = true; enterField(chapterState(n)); }; box.appendChild(b);
     });
-    const back = document.createElement('button'); back.textContent = 'もどる'; back.onclick = () => { sound.playBlip(520); show('title'); }; box.appendChild(back);
+    const back = document.createElement('button'); back.textContent = '戻る'; back.onclick = () => { sound.playBlip(520); show('title'); }; box.appendChild(back);
 }
 
 function openFront(screen) {

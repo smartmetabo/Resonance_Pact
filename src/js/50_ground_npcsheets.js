@@ -110,7 +110,13 @@ function handleTouchStart(clientX, clientY) {
     joystickBase.style.top = `${y}px`;
     joystickBase.style.display = 'block';
     joystickKnob.style.transform = `translate(-50%, -50%)`;
+    clearHold(); padMoved = false;
+    padTimer = setTimeout(() => { if (gameState.input.active && !padMoved && gameState.mode === 'FIELD' && !evActive && !warping) { padArmed = true; holdMenu.style.display = 'block'; sound.playBlip(880); } }, HOLD_MS);
 }
+// 動かさずに押し続ける → 点滅表示 → 指を離すとメニュー（ずらすと取消）
+let padTimer = 0, padArmed = false, padMoved = false;
+const holdMenu = document.getElementById('hold-menu');
+function clearHold() { clearTimeout(padTimer); padArmed = false; holdMenu.style.display = 'none'; }
 
 function handleTouchMove(clientX, clientY) {
     if (!gameState.input.active) return;
@@ -122,6 +128,8 @@ function handleTouchMove(clientX, clientY) {
     let dy = y - gameState.input.startY;
     const dist = Math.hypot(dx, dy);
 
+    if (dist > maxRadius * 0.25) { padMoved = true; clearHold(); }
+
     if (dist > maxRadius) {
         dx = (dx / dist) * maxRadius;
         dy = (dy / dist) * maxRadius;
@@ -132,7 +140,7 @@ function handleTouchMove(clientX, clientY) {
     gameState.input.moveY = dy / maxRadius;
 }
 
-function handleTouchEnd() {
+function handleTouchEnd(cancel) {
     if (!gameState.input.active) return;
     const elapsed = performance.now() - gameState.input.touchStartTime;
     const dragDist = Math.hypot(gameState.input.moveX, gameState.input.moveY);
@@ -141,6 +149,8 @@ function handleTouchEnd() {
     gameState.input.moveX = 0;
     gameState.input.moveY = 0;
     joystickBase.style.display = 'none';
+    const open = padArmed && !cancel; clearHold();
+    if (open) return openMenu();
 
     if (elapsed < 260 && dragDist < 0.25) {
         handleActionTap();
@@ -164,7 +174,7 @@ controlPad.addEventListener('touchend', e => {
     handleTouchEnd();
 });
 
-controlPad.addEventListener('touchcancel', () => handleTouchEnd());
+controlPad.addEventListener('touchcancel', () => handleTouchEnd(true));
 
 controlPad.addEventListener('mousedown', e => handleTouchStart(e.clientX, e.clientY));
 window.addEventListener('mousemove', e => handleTouchMove(e.clientX, e.clientY));

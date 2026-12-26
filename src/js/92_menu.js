@@ -1,8 +1,9 @@
 // ===== FF風メニュー =====
-// 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 右へドラッグ=決定 / 左へドラッグ=もどる / 空きをタップ=カーソル位置を決定
+// 操作: タップ=その項目を決定 / 画面のどこでもドラッグ(バーチャルパッド式)でカーソル移動 / 左へドラッグ=戻る（ドラッグでは決定しない） / 空きをタップ=カーソル位置を決定
 const FM = { sel: 0, cur: 0, mode: 'main', tab: 0, cmds: [
-    ['items','アイテム'],['magic','まほう'],['equip','そうび'],['craft','クラフト'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['config','設定'],['save','セーブ'],['close','とじる']] };
-const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].concat(Object.keys(MAT_DB).filter(k => (MATS()[k] || 0) > 0).map(k => ({ l: MAT_DB[k].name + '　×' + MATS()[k], d: '鍛冶屋で装備の製造に使う素材。' }))).filter(Boolean);
+    ['items','アイテム'],['magic','魔法'],['equip','装備'],['craft','クラフト'],['status','ステータス'],['pact','盟約','準備中'],['form','陣形','準備中'],['config','設定'],['save','セーブ'],['close','閉じる']] };
+const KEY_ITEMS = () => [flags.bandana ? { l: '青いバンダナ', d: 'ジミニに託されたバンダナ。' } : null].filter(Boolean);
+const MAT_ITEMS = () => Object.keys(MAT_DB).filter(k => (MATS()[k] || 0) > 0).map(k => ({ l: MAT_DB[k].name + '　×' + MATS()[k], d: '鍛冶屋の装備作りや調合に使う素材。' }));
 function fmParty() {
     const p = gameState.player, mp = typeof flags.mp === 'number' ? flags.mp : mpMax();
     const L = [{ id: 'kurodo', name: 'クロド', job: '風使いの戦士', lv: PL().lv, face: flags.done ? 'normal' : 'nb_normal', hp: p.hp, mhp: p.maxHp, mp, mmp: mpMax() }];
@@ -38,8 +39,8 @@ function fmSub(title, rows, onRow, tabs, keep) {
     FM.mode = 'sub';
     sb.innerHTML = '<div style="color:#ffd24a;border-bottom:2px solid #fff;padding-bottom:4px">' + title + '</div>' +
         (tabs ? '<div style="display:flex;gap:8px">' + tabs.map((t, i) => '<div class="fm-tab' + (i === FM.tab ? ' on' : '') + '" data-r="tab' + i + '">' + t + '</div>').join('') + '</div>' : '') +
-        (rows.length ? rows.map((r, i) => '<div class="fm-row' + (r.off ? ' off' : '') + '" data-r="' + i + '"><span>' + r.l + '</span><span>' + (r.r || '') + '</span></div>').join('') : '<div style="color:#8b93c9;padding:10px 4px">なにもない</div>') +
-        '<div class="fw fm-btn" data-r="back">もどる</div>';
+        (rows.length ? rows.map((r, i) => '<div class="fm-row' + (r.off ? ' off' : '') + '" data-r="' + i + '"><span>' + r.l + '</span><span>' + (r.r || '') + '</span></div>').join('') : '<div style="color:#8b93c9;padding:10px 4px">何もない</div>') +
+        '<div class="fw fm-btn" data-r="back">戻る</div>';
     sb.onclick = e => { const t = e.target.closest('[data-r]'); if (!t) return; e.stopPropagation(); sound.playBlip(600);
         const els = fmEls(); FM.cur = Math.max(0, els.indexOf(t)); fmCur();
         if (t.dataset.r === 'back') fmBack(); else if (t.dataset.r.startsWith('tab')) { FM.tab = +t.dataset.r.slice(3); FM.cur = FM.tab; fmMsg(''); fmRefresh(); } else onRow(+t.dataset.r); };
@@ -53,11 +54,11 @@ function fmHoriz(dir) {
         else if (dir < 0) fmBack();
         return;
     }
-    if (dir > 0) el.click(); else fmBack();         // 列が1つなら 右=決定 / 左=もどる（メイン画面ならメニューを閉じる）
+    if (dir < 0) fmBack();                          // 左=戻る（メイン画面ならメニューを閉じる）。決定はタップのみ
 }
 function fmBack() { if (FM.shop) { FM.shop = null; return closeMenu(); } if (FM.mode === 'main') return closeMenu(); fmMsg(''); if (FM.up) { const u = FM.up; FM.up = null; return u(false); } fmRenderMain(); }
 function fmItems(keep) {
-    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['どうぐ', 'たいせつなもの'];
+    const p = gameState.player, h = flags.herbs ?? 3, e = flags.ethers ?? 2, mp = flags.mp ?? mpMax(), tabs = ['道具', '素材', '大切な物'];
     if (FM.mode === 'main') FM.tab = 0;
     const CR = craftRows();
     if (FM.tab === 0) fmSub('アイテム', [{ l: 'キュアハーブ', r: '×' + h, off: h <= 0 || p.hp >= p.maxHp }, { l: 'エーテル', r: '×' + e, off: e <= 0 || mp >= mpMax() }].concat(CR.map(c => { const v = craftVal(c.key); return { l: c.l, r: c.r, off: !((v.hp && p.hp < p.maxHp) || (v.mp && mp < mpMax())) }; })), i => {
@@ -67,7 +68,7 @@ function fmItems(keep) {
         else { fmMsg('いまは使えない。'); return; }
         fmItems(true);
     }, tabs, keep);
-    else { const K = KEY_ITEMS(); fmSub('アイテム', K.map(k => ({ l: k.l })), i => fmMsg(K[i].d), tabs, keep); }
+    else { const K = FM.tab === 1 ? MAT_ITEMS() : KEY_ITEMS(); fmSub('アイテム', K.map(k => ({ l: k.l })), i => fmMsg(K[i].d), tabs, keep); }
 }
 function craftRecipeRows(known) {
     return known.map(r => ({ l: CRAFT_ITEMS[r.id].name + '　<small style="color:#ffd24a">' + starStr(craftStars(r.id)) + '</small><br><small style="color:#aeb6e8">' + [CRAFT_ITEMS[r.id].hp ? 'HP+' + CRAFT_ITEMS[r.id].hp : '', CRAFT_ITEMS[r.id].mp ? 'MP+' + CRAFT_ITEMS[r.id].mp : ''].filter(Boolean).join('　') + '　作成' + craftCount(r.id) + '回</small><br><small style="color:#cfd6ff">' + matText(r.cost) + '</small>', r: '', off: !craftCan(r) }));
@@ -85,7 +86,7 @@ function fmCraft(keep) {
 const fmRefresh = () => FM.shop ? fmShop(true) : FM.craft ? fmCraft(true) : fmItems(true);
 function fmMagic() {
     const p = gameState.player, mp = flags.mp ?? mpMax();
-    fmSub('まほう', [{ l: 'ファイア', r: 'MP6', off: true }, { l: 'ヒール', r: 'MP5', off: mp < 5 || p.hp >= p.maxHp }], i => {
+    fmSub('魔法', [{ l: 'ファイア', r: 'MP6', off: true }, { l: 'ヒール', r: 'MP5', off: mp < 5 || p.hp >= p.maxHp }], i => {
         if (i === 1 && mp >= 5 && p.hp < p.maxHp) { flags.mp = mp - 5; p.hp = Math.min(p.maxHp, p.hp + 25); fmEl('hud-hp').textContent = p.hp; fmMsg('ヒール！ クロドのHPが回復した！'); fmMagic(); }
         else fmMsg(i === 0 ? 'ファイアは戦闘中に使える。' : 'いまは使えない。');
     });
@@ -102,7 +103,7 @@ function fmConfig(keep) {
     fmMsg('項目を選ぶと切り替わる。');
 }
 function fmPact() {
-    const P = [flags.pact1 ? { l: '神獣ベクト', d: '約束の欠片。敗北の底で結んだ最初の盟約。そうび・習得は準備中。' } : null].filter(Boolean);
+    const P = [flags.pact1 ? { l: '神獣ベクト', d: '約束の欠片。敗北の底で結んだ最初の盟約。装備・習得は準備中。' } : null].filter(Boolean);
     fmSub('盟約', P.map(k => ({ l: k.l })), i => fmMsg(P[i].d));
 }
 function fmStatus(keep) {
@@ -118,23 +119,23 @@ function fmStatus(keep) {
 function fmEquip(keep) {
     const P = PL(); FM.up = null; flags.newEq = 0;
     const rows = ['weapon', 'armor', 'acc'].map(sl => { const it = EQUIP_DB[P.eq[sl]]; return { l: SLOT_NAME[sl] + '　' + (it ? it.name : '（なし）'), r: it ? eqText(it) : '' }; });
-    fmSub('そうび', rows, i => fmEquipPick(['weapon', 'armor', 'acc'][i]), null, keep);
+    fmSub('装備', rows, i => fmEquipPick(['weapon', 'armor', 'acc'][i]), null, keep);
     const D = derived();
     fmEl('fm-sub').firstChild.insertAdjacentHTML('afterend', '<div style="font-size:13px;color:#dfe4ff;line-height:1.5">ATK ' + D.ATK + '　MTK ' + D.MTK + '　DEF ' + D.DEF + '　MEF ' + D.MEF + '<br>HIT ' + D.HIT + '　SPD ' + D.SPD + '　CRT ' + D.CRT + '%</div>');
 }
 function fmEquipPick(sl) {
     const P = PL(), ids = P.inv.filter(id => EQUIP_DB[id].slot === sl);
     const rows = ids.map(id => ({ l: (P.eq[sl] === id ? '▶ ' : '') + EQUIP_DB[id].name, r: eqText(EQUIP_DB[id]) }));
-    if (sl === 'acc') rows.push({ l: 'はずす', r: '' });
+    if (sl === 'acc') rows.push({ l: '外す', r: '' });
     fmSub(SLOT_NAME[sl], rows, i => {
         P.eq[sl] = ids[i] || null; recalcMax(); sound.playBlip(640);
-        fmMsg(ids[i] ? EQUIP_DB[ids[i]].name + 'をそうびした！' : 'はずした。'); fmEquip(true);
+        fmMsg(ids[i] ? EQUIP_DB[ids[i]].name + 'を装備した！' : '外した。'); fmEquip(true);
     });
     FM.up = fmEquip;
 }
 function fmCmd(i) {
     const c = FM.cmds[i]; FM.sel = i; sound.playBlip(560); fmMsg('');
-    if (c[0] === 'craft' && !CRAFT_OPEN()) { fmMsg('まだ何もつくれない。'); return fmRenderMain(); }
+    if (c[0] === 'craft' && !CRAFT_OPEN()) { fmMsg('まだ何も作れない。'); return fmRenderMain(); }
     if (c[2] && !(c[0] === 'pact' && flags.pact1)) { fmMsg(c[1] + 'は準備中です。'); return fmRenderMain(); }
     ({ craft: () => fmCraft(false), equip: () => fmEquip(false), pact: fmPact, config: () => fmConfig(false), items: () => fmItems(false), magic: fmMagic, status: fmStatus, close: closeMenu,
        save: () => { saveGame(); fmMsg('セーブしました。'); fmRenderMain(); } })[c[0]]();
