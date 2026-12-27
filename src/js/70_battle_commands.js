@@ -982,11 +982,11 @@ function renderPic(now) {
     const kf = SPR.kurodo && SPR.kurodo.anims.idle_se[0], PSC = kf ? HC / kf.h : 0.5;
     const label = (t, x, y) => { ctx.font = '22px DotGothic16, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,12,4,.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff3c8'; ctx.fillText(t, x, y); };
     interactables.forEach(o => list.push({ y: o.gy, draw: () => {
-        if (!(o.type === 'GATE' && o.hidden && !MEDIT.on)) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, 30, 11, 0, 0, 7); ctx.fill(); }
+        if (!(o.type === 'GATE' && o.hidden && !MEDIT.on)) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(o.gx, o.gy, o.size ? o.size * 0.33 : 30, o.size ? o.size * 0.1 : 11, 0, 0, 7); ctx.fill(); }
         if (o.type === 'NPC') {
             if (o.sheet && NPCSHEET[o.sheet]) {
                 const dx = pl.gx - o.gx, dy = pl.gy - o.gy, dist = Math.hypot(dx, dy); o._near = dist < (o._near ? 470 : 400); const ix = o.dir8 !== undefined ? o.dir8 : o._near ? (8 - Math.round(Math.atan2(-dx, dy) / (Math.PI / 4)) + 8) % 8 : 0;
-                drawNpcFrame(ctx, o.sheet, ix, o.gx - 62, o.gy + 6 - 124, 124);
+                const s = o.size || 124; drawNpcFrame(ctx, o.sheet, ix, o.gx - s / 2, o.size ? o.gy + 4 - s * 308 / 316 : o.gy + 6 - s, s);
             } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else if (o.img) { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
             if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);

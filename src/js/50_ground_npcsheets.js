@@ -232,6 +232,8 @@ NPCSHEET.jimini = new Image(); NPCSHEET.jimini.src = '@@BLOB:image/png:f936ebbfc
 NPCSHEET.ropikku = new Image(); NPCSHEET.ropikku.src = '@@BLOB:image/png:d6c6172abf.png@@';
 NPCSHEET.kuon = new Image(); NPCSHEET.kuon.src = '@@BLOB:image/png:b621222c2e.png@@';
 NPCSHEET.wagon = new Image(); NPCSHEET.wagon.src = '@@BLOB:image/png:99d78716df.png@@';
+NPCSHEET.chappy = new Image(); NPCSHEET.chappy.src = '@@BLOB:image/webp:94fae03806.webp@@';
+NPCSHEET.chappy_blue = new Image(); NPCSHEET.chappy_blue.src = '@@BLOB:image/webp:76f1c65336.webp@@';
 NPCSHEET.drunk = new Image(); NPCSHEET.drunk.src = '@@BLOB:image/png:8b79e35b11.png@@';
 ['smith', 'veteran'].forEach(k => { NPCSHEET[k] = new Image(); NPCSHEET[k].src = k === 'smith' ? '@@BLOB:image/png:753ec6793f.png@@' : '@@BLOB:image/png:f9a70531d1.png@@'; });
 const dialogFace = document.getElementById('dialog-face');
