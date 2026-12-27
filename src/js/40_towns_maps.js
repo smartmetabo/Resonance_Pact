@@ -89,7 +89,7 @@ TOWNS.camp = {
         poly: [[160,590],[330,600],[560,570],[620,490],[800,440],[1180,440],[1190,505],[1430,545],[1450,605],[1590,650],[1590,760],[1700,880],[1780,1010],[1850,1110],[1700,1110],[1560,1040],[1300,960],[1000,870],[800,830],[560,760],[330,700],[160,650]],
         obst: [[1040,548,115,40]],
         saved: @@JSON:data/map_camp.json@@,
-        pos: { '隊商の商人': [640,530], 'ジミニ': [860,615], '団長ロピック': [1010,650], 'クオン': [1230,650], '古びた宝箱': [1480,690], '薬草の村方面へ': [30,560] }
+        pos: { '隊商の商人': [640,530], 'チャッピィ（緑）': [500,600], 'チャッピィ（青）': [345,625], 'ジミニ': [860,615], '団長ロピック': [1010,650], 'クオン': [1230,650], '古びた宝箱': [1480,690], '薬草の村方面へ': [30,560] }
     },
     make: () => CAMP.it.slice()
 };
@@ -255,7 +255,7 @@ function picInit(P, id) {
 function picWalk(x, y) {
     const P = PICMAP, cx = Math.floor(x / P.cell), cy = Math.floor(y / P.cell);
     if (cx < 0 || cy < 0 || cx >= P.cols || cy >= P.rows || !P.mask[cy * P.cols + cx]) return false;
-    for (const o of interactables) if (o.type !== 'GATE' && ((x - o.gx) / 30) ** 2 + ((y - o.gy) / 16) ** 2 < 1) return false;
+    for (const o of interactables) if (o.type !== 'GATE' && ((x - o.gx) / (o.solid || 30)) ** 2 + ((y - o.gy) / 16) ** 2 < 1) return false;
     return true;
 }
 function townWalk(x, y) {

@@ -108,6 +108,9 @@ const interactables = [
         sheet: 'wagon',
         talk: () => talkMerchant()
     },
+    // チャッピィ: size = 1コマの表示サイズ（足元はコマの下から8/316）。solid = 当たり判定の横半径
+    ...[['チャッピィ（緑）', 'chappy'], ['チャッピィ（青）', 'chappy_blue']].map(([name, sheet], i) =>
+        ({ type: 'NPC', name, gx: 4.5 - i, gy: 5.5, h: 2, sheet, size: 168, solid: 45, talk: () => talkChappy() })),
     {
         type: 'NPC',
         name: 'ジミニ',
