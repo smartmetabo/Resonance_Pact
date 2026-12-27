@@ -142,3 +142,7 @@
 - 荷馬車はスプライトで制作予定。
 - 旧メエタ・ミストラ・団員の絵は失敗作（服装が旧クロドに引っ張られている）。作り直すので、新しく流用しない。
 - 素材一覧は `docs/ch1_assets.md`。
+
+## 街道フィールドマップ（2026-12-28、ミュゼ）
+- 護衛パート用の街道を昼・夕・夜の3版、同じ構図で用意した（各2000×1125）。道は左端から右端へ抜け、荷馬車と護衛が並んで歩ける幅。画風・見下ろし角度・縮尺は `camp_no_wagon.webp` に合わせた。
+- 受け渡し用base64は `docs/highway_day.webp.b64.txt` / `docs/highway_evening.webp.b64.txt` / `docs/highway_night.webp.b64.txt`。デコードして `assets/maps/highway_day.webp` / `highway_evening.webp` / `highway_night.webp` に置き、base64ファイルは削除すること。コードの組み込みはClaude担当。
