@@ -33,10 +33,36 @@ function talkChappy() {
     runSteps(steps);
 }
 
+// メエタとミストラの掛け合い（キャラ絵ができるまでは名札だけ）
+function talkMeeta() {
+    const E1 = t => ({ say: 'メエタ', t, f: 'meeta_normal' }), S = t => ({ say: 'ミストラ', t, f: 'mistora_normal' });
+    const steps = !flags.meeta
+        ? [E1('ねえクロド、チャッピィにおやつあげてもいい？'), { say: H, t: '荷には手をつけるな。', f: 'normal' }, E1('大丈夫だよぉ。ぼくのパンを半分こするから。'),
+            S('あんたが半分も残すわけないでしょ。……ほら、チャッピィの分。'), E1('わあ、ありがとうミストラ！ ……これ、おいしいね。'), S('あんたが食べてどうすんのよ！')]
+        : [E1('チャッピィって、色んな色の子がいるんだって。見てみたいなぁ。'), S('あんた、味も違うのかなって考えてるでしょ。'), E1('……考えてないよぉ。'), S('今の間はなに。')];
+    flags.meeta = 1;
+    runSteps(steps);
+}
+
 // セーブ内容に合わせて、ワールドの状態を整える
+// 商人が出発したら、野営地から荷馬車（背景）・商人・チャッピィを撤収する
+const campGone = () => !!(flags.campGone || flags.done || flags.ch > 1);
+function applyCamp() {
+    const P = TOWNS.camp.pic, gone = campGone() && !MEDIT.on;
+    if (!P.imgGone) { P.imgGone = new Image(); P.imgGone.src = P.srcGone; P.imgFull = P.img; }
+    const img = gone ? P.imgGone : P.imgFull;
+    if (P.img !== img) { P.img = img; P.fgDirty = P.waterDirty = true; }
+    P.gone = gone;
+    CAMP.it.filter(o => o.name === '隊商の商人' || o.name.startsWith('チャッピィ')).forEach(o => {
+        const i = interactables.indexOf(o);
+        if (gone && i >= 0) interactables.splice(i, 1);
+        if (!gone && i < 0) interactables.push(o);
+    });
+}
 function applyWorld() {
     if (CUR !== 'camp') return;
-    [ELIO, ROPIKKU, KUON].forEach(o => {
+    applyCamp();
+    [ELIO, ROPIKKU, KUON, MEETA].forEach(o => {
         const has = interactables.includes(o);
         if (flags.done && has && !MEDIT.on) interactables.splice(interactables.indexOf(o), 1);
         if ((!flags.done || MEDIT.on) && !has) interactables.push(o);
@@ -59,7 +85,7 @@ function startStory(data) {
     townBar(); applyWorld();
     if (flags.done) return;
     if (!flags.ch) flags.ch = 1;
-    if (flags.ch === 1 && flags.c1a) { setGoal('隊商の商人と話す'); return; }   // 野営地イベント後（商人待ち）から再開
+    if (flags.ch === 1 && flags.c1a) { setGoal('商人と話す'); return; }   // 野営地イベント後（商人待ち）から再開
     runChapter(flags.ch);
 }
 

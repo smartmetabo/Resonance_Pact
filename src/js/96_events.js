@@ -7,11 +7,11 @@ let evActive = false, dialogNext = null, battleDone = null;
 const DEV = { fast: false };   // 管理用：イベント早送り
 const questEl = document.getElementById('hud-quest');
 const EVBG = { cur: null };
-function setEvBg(name, a) {
+function setEvBg(name, a, rgb) {
     const el = document.getElementById('ev-bg'); if (!el) return;
-    EVBG.cur = name ? { n: name, a } : null;
+    EVBG.cur = name ? { n: name, a, rgb } : null;
     if (!name) { el.style.opacity = 0; return; }
-    const t = 'rgba(0,0,24,' + (a || 0) + ')';
+    const t = 'rgba(' + (rgb || '0,0,24') + ',' + (a || 0) + ')';
     el.style.backgroundImage = 'linear-gradient(' + t + ',' + t + '), url(' + BG[name].src + ')'; el.style.opacity = 1;
 }
 const evFade = document.getElementById('ev-fade'), evCard = document.getElementById('ev-card');

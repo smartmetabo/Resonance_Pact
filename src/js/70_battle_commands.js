@@ -960,6 +960,7 @@ function drawLights(P, now) {
     if (!P.lights || !P.lights.length) return; const t = now / 1000;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     P.lights.forEach((l, i) => {
+        if (P.gone && l.x < 850 && l.y < 560) return;   // 撤収した荷馬車まわりの灯り
         const T = LTYPES[l.t] || LTYPES.lamp, s = l.s || 1, ph = i * 1.7;
         const f = 1 + T.amp * (0.6 * Math.sin(t * T.sp + ph) + 0.4 * Math.sin(t * T.sp * 2.7 + ph * 2.3) + 0.25 * Math.sin(t * T.sp * 5.1 + ph * 3));
         const r = T.r * s * (0.94 + 0.06 * f), a = Math.min(.8, T.a * f);
@@ -973,7 +974,7 @@ function drawLights(P, now) {
 function renderPic(now) {
     const P = PICMAP, dpr = window.devicePixelRatio || 1, cw = canvas.width, ch = canvas.height, pl = gameState.player;
     const Z = Math.max(ch / P.H, cw / P.W) * 1.18;
-    const camX = Math.min(0, Math.max(cw - P.W * Z, cw / 2 - pl.gx * Z)), camY = Math.min(0, Math.max(ch - P.H * Z, ch * 0.46 - pl.gy * Z));
+    const camX = Math.min(0, Math.max(cw - P.W * Z, cw / 2 - (EVCAM || pl).gx * Z)), camY = Math.min(0, Math.max(ch - P.H * Z, ch * 0.46 - (EVCAM || pl).gy * Z));
     ctx.save(); ctx.translate(camX, camY); ctx.scale(Z, Z);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     if (P.img && P.img.complete && P.img.naturalWidth) ctx.drawImage(P.img, 0, 0, P.W, P.H);
@@ -989,7 +990,7 @@ function renderPic(now) {
                 const s = o.size || 124; drawNpcFrame(ctx, o.sheet, ix, o.gx - s / 2, o.size ? o.gy + 4 - s * 308 / 316 : o.gy + 6 - s, s);
             } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else if (o.img) { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
-            if (SHOW_NPC_NAMES) label(o.name, o.gx, o.gy - 106);
+            if (SHOW_NPC_NAMES || o.mark) label(o.name, o.gx, o.mark ? o.gy - 30 : o.gy - 106);   // mark: 絵がまだ無い人は名札で代用
         } else if (o.type === 'CHEST') {
             const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
         } else if (o.type === 'FBOSS') {   // 戦闘と同じ絵をそのまま置く（呼吸だけ動く）。背景に馴染むよう色を落とす

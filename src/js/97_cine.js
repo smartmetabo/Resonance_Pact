@@ -66,16 +66,34 @@ function cine(kind, done) {
         requestAnimationFrame(loop);
     }
 }
+// 野営地: 画面の外から歩いてくる（カメラは焚き火の近くに固定）
+let EVCAM = null;
+function placeAt(x, y) { if (CUR !== 'camp') return; Object.assign(gameState.player, { gx: x, gy: y }); EVCAM = { gx: 1040, gy: 640 }; }
+function walkIn(w, ms, done) {
+    if (CUR !== 'camp') return done();
+    const [x0, y0] = w.from, [x1, y1] = w.to, T0 = performance.now(), dur = DEV.fast ? 30 : ms, p = gameState.player, inp = gameState.input;
+    placeAt(x0, y0);
+    const step = () => {
+        const k = Math.min(1, (performance.now() - T0) / dur);
+        p.gx = x0 + (x1 - x0) * k; p.gy = y0 + (y1 - y0) * k;
+        faceH = Math.sign(x1 - x0) || 1; faceV = 1; inp.moveX = k < 1 ? 0.5 * faceH : 0; inp.moveY = 0;
+        if (k < 1) return requestAnimationFrame(step);
+        EVCAM = null; done();
+    };
+    step();
+}
 function runSteps(steps, done) {
     const q = steps.slice();
     evActive = true;
     const next = () => {
         const s = q.shift();
         if (!s) { narrEnd(); setEvBg(''); evActive = false; DEV.fast = false; gameState.mode = 'FIELD'; if (done) done(); return; }
+        if (s.sub !== undefined) { narrEnd(); dialogNext = next; showDialog('', s.sub); return; }   // 背景を映したままの地の文
         if (s.say === '') { dialogNext = next; showNarration(s.t); return; }
         if (s.say !== undefined) { narrEnd(); dialogNext = next; showDialog(s.say, s.t, s.f); return; }
         gameState.mode = 'EVENT';
         if (s.cine) { cine(s.cine, next); }
+        else if (s.walk) walkIn(s.walk, s.ms || 3000, next);
         else if (s.fn) { s.fn(); next(); }
         else if (s.wait) setTimeout(next, DEV.fast ? 20 : s.wait);
         else if (s.fade) {
@@ -87,7 +105,7 @@ function runSteps(steps, done) {
         }
         else if (s.card !== undefined) { NARR.on = false; clearInterval(NARR.timer); evCard.classList.remove('narr'); evCard.textContent = s.card; evCard.style.opacity = s.card ? 1 : 0; setTimeout(next, DEV.fast ? 60 : (s.ms || 2500)); }
         else if (s.shake) { shake(s.shake); boom(); setTimeout(next, DEV.fast ? 30 : s.shake); }
-        else if (s.battle) { narrEnd(); const keepBg = EVBG.cur; setEvBg(''); battleDone = () => { if (keepBg) setEvBg(keepBg.n, keepBg.a); next(); }; startBattle(s.battle); if (DEV.fast) setTimeout(devSkipBattle, 150); }
+        else if (s.battle) { narrEnd(); const keepBg = EVBG.cur; setEvBg(''); battleDone = () => { if (keepBg) setEvBg(keepBg.n, keepBg.a, keepBg.rgb); next(); }; startBattle(s.battle); if (DEV.fast) setTimeout(devSkipBattle, 150); }
         else next();
     };
     next();
