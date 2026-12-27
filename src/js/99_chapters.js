@@ -27,8 +27,8 @@ function talkElio() {
 function talkChappy() {
     const C = t => ({ say: 'チャッピィ', t }), J = (t, f) => flags.done ? [] : [{ say: E, t, f }], K = (t, f) => ({ say: H, t, f });
     const steps = !flags.chappy
-        ? [C('モチロンデス！'), ...J('まだ何も頼んでないけど？', 'jimini_normal'), K('……安請け合いだな。', 'normal')]
-        : [K('……頼んでない。', 'normal'), C('タノンデナイ！'), ...J('ははっ、そっくりじゃん！', 'jimini_smile'), ...(flags.done ? [] : [K('やめさせろ。', 'angry')])];
+        ? [C('モチロンデス！'), ...J('まだ何も頼んでないけど？', 'jimini_normal'), K('安請け合いだな。', 'normal')]
+        : [K('頼んでない。', 'normal'), C('タノンデナイ！'), ...J('ははっ、そっくりじゃん！', 'jimini_smile'), ...(flags.done ? [] : [K('やめさせろ。', 'angry')])];
     flags.chappy = 1;
     runSteps(steps);
 }
