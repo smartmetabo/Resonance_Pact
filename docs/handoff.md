@@ -142,3 +142,9 @@
 - 荷馬車はスプライトで制作予定。
 - 旧メエタ・ミストラ・団員の絵は失敗作（服装が旧クロドに引っ張られている）。作り直すので、新しく流用しない。
 - 素材一覧は `docs/ch1_assets.md`。
+
+## 街道の護衛シーン（2026-12-28、Claude）
+- 1章の昼→夕→夜は、街道マップ（`assets/maps/highway_day/evening/night.webp`）の上を荷馬車の隊列が右へ進む演出（`src/js/97a_road.js`、`setEvBg('road_day')` など）。野盗の出現で停止。操作して歩くマップではない。
+- 隊列は `assets/objects/chappy_wagon_walk_v3.png`（1コマ424×301、横15コマ、100ms、影なし）。等倍でマップに置く。速さ・道の高さは `ROAD_SPD` / `ROAD_LINE`。
+- ゲームが読むのは `src/blobs/` の同じ画像（隊列は可逆WebP化）。素材を差し替えるときは blob と `97a_road.js` の参照も直す。
+- 旧6コマ版（`wagon_convoy_walk_sheet`、PR #35 の本文にあった受け渡し）は不採用で、main には入れていない。

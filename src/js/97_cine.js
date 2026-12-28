@@ -84,6 +84,7 @@ function walkIn(w, ms, done) {
 }
 function runSteps(steps, done) {
     const q = steps.slice();
+    ROAD.kind = null;   // 隊列の位置はイベントごとに最初から
     evActive = true;
     const next = () => {
         const s = q.shift();

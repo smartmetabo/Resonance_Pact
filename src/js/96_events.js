@@ -10,6 +10,8 @@ const EVBG = { cur: null };
 function setEvBg(name, a, rgb) {
     const el = document.getElementById('ev-bg'); if (!el) return;
     EVBG.cur = name ? { n: name, a, rgb } : null;
+    if (name && name.startsWith('road_')) { el.style.opacity = 0; roadShow(name.slice(5)); return; }
+    roadHide();
     if (!name) { el.style.opacity = 0; return; }
     const t = 'rgba(' + (rgb || '0,0,24') + ',' + (a || 0) + ')';
     el.style.backgroundImage = 'linear-gradient(' + t + ',' + t + '), url(' + BG[name].src + ')'; el.style.opacity = 1;
