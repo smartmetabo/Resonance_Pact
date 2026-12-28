@@ -6,6 +6,8 @@ function npcSay(id, key) {
     showDialog(n.name || id, t, n.face || undefined);
 }
 
+// 384px の顔グラは縮小表示なので、なめらかに縮める（pixelated だとドットが欠ける）
+document.addEventListener('load', e => { const i = e.target; if (i.tagName === 'IMG' && i.naturalWidth === 384) i.style.imageRendering = 'auto'; else if (i.id === 'dialog-face') i.style.imageRendering = 'pixelated'; }, true);
 function showDialog(speaker, text, face) {
     gameState.mode = 'DIALOG';
     if (face && typeof flags !== 'undefined' && !flags.done && FACES['nb_' + face]) face = 'nb_' + face;
