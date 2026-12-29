@@ -14,7 +14,7 @@ function roadY(x) {
     return ROAD_LINE[ROAD_LINE.length - 1][1];
 }
 function roadShow(kind) {
-    if (ROAD.kind !== kind) Object.assign(ROAD, { kind, walk: true, x: ROAD_X0, t: 0 });
+    if (ROAD.kind !== kind) Object.assign(ROAD, { kind, walk: true, x: ROAD_X0, t: 0, looped: false });
     if (!ROAD.cv) {
         const cv = ROAD.cv = document.createElement('canvas');
         cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:27;pointer-events:none';
@@ -27,7 +27,10 @@ function roadShow(kind) {
     const loop = now => {
         if (!ROAD.on) return;
         const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
-        if (ROAD.walk && ROAD.x < ROAD_X1) { ROAD.x = Math.min(ROAD_X1, ROAD.x + ROAD_SPD * dt); ROAD.t += dt * 1000; }
+        if (ROAD.walk) {
+            ROAD.x += ROAD_SPD * dt; ROAD.t += dt * 1000;
+            if (ROAD.x >= ROAD_X1) { ROAD.x = ROAD_X0; ROAD.looped = true; }   // 会話を放置しても止まらないようにループ
+        }
         roadDraw();
         requestAnimationFrame(loop);
     };
@@ -48,5 +51,8 @@ function roadDraw() {
     const f = Math.floor(ROAD.t / WAGON.MS) % WAGON.N;
     g.drawImage(sh, f * WAGON.W, 0, WAGON.W, WAGON.H,
         (ROAD.x - WAGON.W / 2 - camX) * s, oy + (roadY(ROAD.x) - WAGON.H) * s, WAGON.W * s, WAGON.H * s);
+    // 折り返しの瞬間が目立たないよう、前後を短く暗転する
+    const d = Math.min(ROAD_X1 - ROAD.x, ROAD.looped ? ROAD.x - ROAD_X0 : Infinity), fade = ROAD_SPD * 0.6;
+    if (ROAD.walk && d < fade) { g.fillStyle = `rgba(0,0,0,${1 - Math.max(0, d) / fade})`; g.fillRect(0, 0, W, H); }
 }
 function roadHide() { ROAD.on = false; if (ROAD.cv) ROAD.cv.style.display = 'none'; }
