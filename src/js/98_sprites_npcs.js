@@ -18,7 +18,7 @@ const FIELD_SC = 0.45;
 // ---- 序章のNPC ----
 const MERCHANT = interactables.find(o => o.name === '隊商の商人');
 const ELIO = interactables.find(o => o.name === E);
-const MEETA = interactables.find(o => o.name === 'メエタ');
+const MEETA = interactables.find(o => o.name === 'メエタ'), MISTORA = interactables.find(o => o.name === 'ミストラ');
 const ROPIKKU = interactables.find(o => o.name === '団長ロピック'), KUON = interactables.find(o => o.name === 'クオン');
 
 function bgm(name) { stopTheme(); if (name && sound.isInitialized) playTheme(name); }

@@ -205,7 +205,7 @@ const NPCSHEET = {};
 // 周囲に透明1pxの余白を付け、キーは シート名:向き で完全に分離。読み込み前は null（別の絵で代用しない）
 const NPCFR = {};
 function npcFrame(key, ix) {
-    const im = NPCSHEET[key]; if (!im || !im.complete || !im.naturalWidth || !im.naturalHeight) return null;
+    const im = NPCSHEET[key]; if (!im || !im.complete || !im.naturalWidth || im.naturalHeight < 2) return null;
     const cs = im.naturalHeight, k = key + ':' + ix + ':' + cs + ':' + im.naturalWidth; let c = NPCFR[k]; if (c) return c;
     c = document.createElement('canvas'); c.width = c.height = cs + 2; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(im, ix * cs, 0, cs, cs, 1, 1, cs, cs);
     // Firefox系でデコード結果が捨てられた状態だと空白が焼き付く。空白ならキャッシュせず次フレームで再試行する
@@ -231,6 +231,10 @@ NPCSHEET.herb = new Image(); NPCSHEET.herb.src = '@@BLOB:image/png:8ab60a9ebf.pn
 NPCSHEET.jimini = new Image(); NPCSHEET.jimini.src = '@@BLOB:image/png:f936ebbfc5.png@@';
 NPCSHEET.ropikku = new Image(); NPCSHEET.ropikku.src = '@@BLOB:image/png:d6c6172abf.png@@';
 NPCSHEET.kuon = new Image(); NPCSHEET.kuon.src = '@@BLOB:image/png:b621222c2e.png@@';
+// メエタ・ミストラ: 固定名の8方向シート（今は1×1の仮画像。絵が届いたら src/blobs/ の2ファイルを上書きするだけで表示される）
+NPCSHEET.meeta = new Image(); NPCSHEET.meeta.src = '@@BLOB:image/png:meeta_field.png.b64.txt@@';
+NPCSHEET.mistora = new Image(); NPCSHEET.mistora.src = '@@BLOB:image/png:mistora_field.png.b64.txt@@';
+const hasSheet = k => !!(NPCSHEET[k] && NPCSHEET[k].naturalHeight > 1);
 NPCSHEET.wagon = new Image(); NPCSHEET.wagon.src = '@@BLOB:image/png:99d78716df.png@@';
 NPCSHEET.chappy = new Image(); NPCSHEET.chappy.src = '@@BLOB:image/webp:94fae03806.webp@@';
 NPCSHEET.chappy_blue = new Image(); NPCSHEET.chappy_blue.src = '@@BLOB:image/webp:76f1c65336.webp@@';
