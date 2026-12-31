@@ -111,7 +111,8 @@ const interactables = [
     // チャッピィ: size = 1コマの表示サイズ（足元はコマの下から8/316）。solid = 当たり判定の横半径
     ...[['チャッピィ（緑）', 'chappy'], ['チャッピィ（青）', 'chappy_blue']].map(([name, sheet], i) =>
         ({ type: 'NPC', name, gx: 4.5 - i, gy: 5.5, h: 2, sheet, size: 168, solid: 45, talk: () => talkChappy() })),
-    { type: 'NPC', name: 'メエタ', gx: 3.5, gy: 7.5, h: 2, mark: true, talk: () => talkMeeta() },
+    { type: 'NPC', name: 'メエタ', gx: 3.5, gy: 7.5, h: 2, sheet: 'meeta', talk: () => talkMeeta() },
+    { type: 'NPC', name: 'ミストラ', gx: 4.5, gy: 7.5, h: 2, sheet: 'mistora', talk: () => talkMeeta() },
     {
         type: 'NPC',
         name: 'ジミニ',

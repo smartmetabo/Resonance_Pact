@@ -990,7 +990,8 @@ function renderPic(now) {
                 const s = o.size || 124; drawNpcFrame(ctx, o.sheet, ix, o.gx - s / 2, o.size ? o.gy + 4 - s * 308 / 316 : o.gy + 6 - s, s);
             } else if (o.spr) drawSpr(ctx, o.spr, 'idle_' + (o.dir || 'se'), Math.floor(now / 450), o.gx, o.gy + 4, PSC, !!o.flip);
             else if (o.img) { const h = 96, w = o.img.width * h / o.img.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(o.img, o.gx - w / 2, o.gy - h + 4 + Math.sin(now * 0.004) * 1.5, w, h); ctx.imageSmoothingEnabled = true; }
-            if (SHOW_NPC_NAMES || o.mark) label(o.name, o.gx, o.mark ? o.gy - 30 : o.gy - 106);   // mark: 絵がまだ無い人は名札で代用
+            const noArt = (o.sheet === 'meeta' || o.sheet === 'mistora') && !hasSheet(o.sheet);
+            if (SHOW_NPC_NAMES || noArt) label(o.name, o.gx, noArt ? o.gy - 30 : o.gy - 106);   // 絵がまだ無い人は名札で代用
         } else if (o.type === 'CHEST') {
             const im = o.opened ? chestOpenImg : chestClosedImg, w = 64, h = im.height * w / im.width; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, o.gx - w / 2, o.gy - h + 8, w, h); ctx.imageSmoothingEnabled = true;
         } else if (o.type === 'FBOSS') {   // 戦闘と同じ絵をそのまま置く（呼吸だけ動く）。背景に馴染むよう色を落とす

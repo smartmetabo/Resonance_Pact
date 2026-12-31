@@ -33,7 +33,7 @@ function talkChappy() {
     runSteps(steps);
 }
 
-// メエタとミストラの掛け合い（キャラ絵ができるまでは名札だけ）
+// メエタとミストラの掛け合い（どちらに話しかけても同じ会話）
 function talkMeeta() {
     const E1 = t => ({ say: 'メエタ', t, f: 'meeta_normal' }), S = t => ({ say: 'ミストラ', t, f: 'mistora_normal' });
     const steps = !flags.meeta
@@ -62,7 +62,7 @@ function applyCamp() {
 function applyWorld() {
     if (CUR !== 'camp') return;
     applyCamp();
-    [ELIO, ROPIKKU, KUON, MEETA].forEach(o => {
+    [ELIO, ROPIKKU, KUON, MEETA, MISTORA].forEach(o => {
         const has = interactables.includes(o);
         if (flags.done && has && !MEDIT.on) interactables.splice(interactables.indexOf(o), 1);
         if ((!flags.done || MEDIT.on) && !has) interactables.push(o);
