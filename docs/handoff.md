@@ -195,3 +195,5 @@
 - 野営地にミストラをメエタの隣へ追加（どちらに話しかけても同じ `talkMeeta`）。
 - `NPCSHEET.meeta` / `mistora` は固定名の `src/blobs/{meeta,mistora}_field.png.b64.txt` を読む（blobのハッシュ名の例外）。今は1×1の仮画像で、その間は名札を表示。絵（1024×128、128px×8方向）で上書きすれば表示される。コード変更は不要。
 - ミュゼへの依頼文は `docs/muse_meeta_mistora_field.md`。
+
+- メエタ・ミストラのフィールド絵（2026-12-31）：`docs/muse_meeta_mistora_field.md` の依頼どおり、立ち姿8方向シート（1024×128透過PNG、128pxコマ×8、下→右下→右→右上→上→左上→左→左下、足裏122px・中心64px・高さ約116px）を `src/blobs/meeta_field.png.b64.txt` / `src/blobs/mistora_field.png.b64.txt` に上書き。生成元の大きい絵は `assets/characters/{meeta,mistora}/v4/field/*_field_source.webp.b64.txt`。メエタは肩当て本人の右肩だけ・袋は左腰・背中に大斧、ミストラは両腰に短剣・肩当てなし。コード変更なし。
